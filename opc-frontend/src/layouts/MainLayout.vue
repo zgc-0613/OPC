@@ -36,6 +36,7 @@
       </main>
     </div>
     <main v-else class="atlas-home-main"><RouterView /></main>
+    <SiteCompanion />
     <button v-if="showBackToTop" class="atlas-back-top" type="button" aria-label="返回页面顶部" @click="scrollToTop"><ArrowUp :size="19" /></button>
   </div>
 </template>
@@ -45,6 +46,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ArrowRight, ArrowUp, ArrowUpRight, BarChart3, BriefcaseBusiness, ChevronsLeft, ChevronsRight, GraduationCap, House, Landmark, Layers3, Menu, UserRound, X } from 'lucide-vue-next'
 import BrandMark from '@/components/BrandMark.vue'
+import SiteCompanion from '@/components/SiteCompanion.vue'
 import { isUserAuthenticated } from '@/api/auth'
 
 const route = useRoute()

@@ -24,6 +24,15 @@ spring:
             enable: true
 
 opc:
+  companion:
+    deepseek-api-key: ${OPC_COMPANION_DEEPSEEK_API_KEY:}
+    deepseek-model: ${OPC_COMPANION_DEEPSEEK_MODEL:deepseek-flash}
+    web-search-api-key: ${OPC_COMPANION_TAVILY_API_KEY:}
+    policy-rag:
+      jdbc-url: ${OPC_POLICY_RAG_JDBC_URL:}
+      username: ${OPC_POLICY_RAG_USERNAME:}
+      password: ${OPC_POLICY_RAG_PASSWORD:}
+      embedding-url: ${OPC_POLICY_RAG_EMBEDDING_URL:http://127.0.0.1:55433}
   ai:
     settings-master-key: ${OPC_AI_SETTINGS_MASTER_KEY:}
     trusted-provider-origins: ${OPC_AI_TRUSTED_PROVIDER_ORIGINS:https://api.deepseek.com}
