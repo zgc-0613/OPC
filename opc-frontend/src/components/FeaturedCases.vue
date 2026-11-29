@@ -169,7 +169,7 @@ onUnmounted(() => {
 .case-carousel-viewport::after { content: ''; position: absolute; z-index: 1; top: 2px; bottom: 14px; width: clamp(10px, 1.8vw, 24px); pointer-events: none; }
 .case-carousel-viewport::before { left: 0; background: linear-gradient(to right, #fff, transparent); }
 .case-carousel-viewport::after { right: 0; background: linear-gradient(to left, #fff, transparent); }
-.case-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, calc((100% - 40px) / 3.12)); gap: 20px; margin: 0; padding: 2px 2px 14px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line-strong, #b5c7bf) transparent; }
+.case-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 40px) / 3.12); gap: 20px; margin: 0; padding: 2px 2px 14px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line-strong, #b5c7bf) transparent; }
 .case-card { display: flex; flex-direction: column; overflow: hidden; min-width: 0; border: 1px solid var(--line, #dbe5df); border-radius: 15px; background: var(--paper, #fff); scroll-snap-align: start; }
 .case-card:focus-within { outline: 2px solid var(--accent, #3e6053); outline-offset: -2px; }
 .case-link { display: flex; flex-direction: column; flex: 1; color: inherit; }
