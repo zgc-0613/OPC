@@ -10,10 +10,11 @@
 
     <div v-if="cards.length" class="case-carousel">
       <ul id="featured-case-track" ref="track" class="case-track" @scroll.passive="updatePosition">
-        <li v-for="card in cards" :key="card.id" class="case-card" :class="{ 'case-card-text-only': !card.cover || unavailableCovers.has(card.id) }">
+        <li v-for="card in cards" :key="card.id" class="case-card">
           <RouterLink :to="{ name: 'case-detail', params: { id: card.id } }" class="case-link">
-            <div v-if="card.cover && !unavailableCovers.has(card.id)" class="case-media">
-              <img :src="card.cover.src" :alt="card.cover.alt" loading="lazy" decoding="async" @error="unavailableCovers.add(card.id)" />
+            <div class="case-media" :class="card.scene">
+              <img v-if="card.cover && !unavailableCovers.has(card.id)" :src="card.cover.src" :alt="card.cover.alt" class="case-cover-original" loading="lazy" decoding="async" @error="unavailableCovers.add(card.id)" />
+              <img v-else src="/media/featured-case-cover-fallbacks.webp" alt="" class="case-cover-fallback" loading="lazy" decoding="async" />
             </div>
             <div class="case-copy">
               <p class="case-meta">{{ [card.subcategory || card.category, card.regionName].filter(Boolean).join(' · ') }}</p>
@@ -39,13 +40,13 @@ import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-vue-next'
 import { getCases } from '@/api/case'
 
 const selection = [
-  { id: 44 },
-  { id: 4, cover: {
+  { id: 44, scene: 'cover-animation' },
+  { id: 4, scene: 'cover-coffee', cover: {
     src: 'https://mediabluk.cnr.cn/img/cnr/CNRCDP/2025/1219/833915662dd04176611212079817781410.png?auth=323f0c77fb529966b5fe68294e2bb5b2',
     alt: '苏州人工智能产业园 9㎡ 咖啡店，相城元和街道供图',
   } },
-  { id: 11 },
-  { id: 28, cover: {
+  { id: 11, scene: 'cover-architecture' },
+  { id: 28, scene: 'cover-retail', cover: {
     src: 'https://cms.justailab.xyz/uploads/opc_to_waic_justai_founder_lucas_01_b45591faa4.png',
     alt: 'JustAI 官网发布的世界人工智能大会案例配图',
   } },
@@ -123,15 +124,16 @@ onUnmounted(() => {
 .case-card:focus-within { outline: 2px solid var(--accent, #3e6053); outline-offset: -2px; }
 .case-link { display: flex; flex-direction: column; flex: 1; color: inherit; }
 .case-link:hover h3 { color: var(--accent, #3e6053); }
-.case-media { overflow: hidden; aspect-ratio: 3 / 2; background: var(--soft-2, #eaf0ec); }
-.case-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.case-media { position: relative; overflow: hidden; aspect-ratio: 3 / 2; background: var(--soft-2, #eaf0ec); }
+.case-cover-original { display: block; width: 100%; height: 100%; object-fit: cover; }
+.case-cover-fallback { position: absolute; max-width: none; width: 200%; height: 200%; left: var(--cover-x, 0%); top: var(--cover-y, 0%); }
+.cover-coffee, .cover-retail { --cover-x: -100%; }
+.cover-architecture, .cover-retail { --cover-y: -100%; }
 .case-copy { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 18px; }
 .case-copy p, .case-copy h3 { margin: 0; }
 .case-copy h3 { font-size: 1.14rem; line-height: 1.45; overflow-wrap: anywhere; }
 .case-meta { color: var(--muted, #52685f); font-size: .8rem; }
 .case-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--text, #3f554a); font-size: .9rem; line-height: 1.65; }
-.case-card-text-only .case-summary { -webkit-line-clamp: 6; }
-.case-card-text-only .case-copy { padding-top: clamp(24px, 4vw, 42px); }
 .case-details { margin-top: auto; padding-top: 9px; font-size: .86rem; }
 .case-carousel-controls { display: flex; justify-content: end; gap: 9px; padding-top: 8px; }
 .case-carousel-controls button { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid var(--line-strong, #b5c7bf); border-radius: 50%; background: var(--paper, #fff); color: var(--accent, #3e6053); cursor: pointer; }
