@@ -8,23 +8,28 @@
       <RouterLink class="all-cases" to="/cases">查看全部案例 <ArrowUpRight :size="17" aria-hidden="true" /></RouterLink>
     </header>
 
-    <div v-if="cards.length" class="case-carousel">
-      <ul id="featured-case-track" ref="track" class="case-track" @scroll.passive="updatePosition">
-        <li v-for="card in cards" :key="card.id" class="case-card">
-          <RouterLink :to="{ name: 'case-detail', params: { id: card.id } }" class="case-link">
-            <div class="case-media" :class="card.scene">
-              <img v-if="card.cover && !unavailableCovers.has(card.id)" :src="card.cover.src" :alt="card.cover.alt" class="case-cover-original" loading="lazy" decoding="async" @error="unavailableCovers.add(card.id)" />
-              <img v-else src="/media/featured-case-cover-fallbacks.webp" alt="" class="case-cover-fallback" loading="lazy" decoding="async" />
-            </div>
-            <div class="case-copy">
-              <p class="case-meta">{{ [card.subcategory || card.category, card.regionName].filter(Boolean).join(' · ') }}</p>
-              <h3>{{ card.title }}</h3>
-              <p class="case-summary">{{ card.summary }}</p>
-              <span class="case-details">阅读案例 <ArrowUpRight :size="15" aria-hidden="true" /></span>
-            </div>
-          </RouterLink>
-        </li>
-      </ul>
+    <div v-if="cards.length" class="case-carousel" @mouseenter="hovered = true" @mouseleave="hovered = false"
+      @focusin="focused = true" @focusout="handleFocusOut">
+      <div class="case-carousel-viewport">
+        <ul id="featured-case-track" ref="track" class="case-track" @scroll.passive="updatePosition"
+          @pointerdown="deferAutoplay" @wheel.passive="deferAutoplay">
+          <li v-for="(card, index) in trackCards" :key="index < cards.length ? card.id : `${card.id}-repeat`"
+            class="case-card" :aria-hidden="index >= cards.length || undefined">
+            <RouterLink :to="{ name: 'case-detail', params: { id: card.id } }" class="case-link" :tabindex="index >= cards.length ? -1 : undefined">
+              <div class="case-media" :class="card.scene">
+                <img v-if="card.cover && !unavailableCovers.has(card.id)" :src="card.cover.src" :alt="card.cover.alt" class="case-cover-original" loading="lazy" decoding="async" @error="unavailableCovers.add(card.id)" />
+                <img v-else src="/media/featured-case-cover-fallbacks.webp" alt="" class="case-cover-fallback" loading="lazy" decoding="async" />
+              </div>
+              <div class="case-copy">
+                <p class="case-meta">{{ [card.subcategory || card.category, card.regionName].filter(Boolean).join(' · ') }}</p>
+                <h3>{{ card.title }}</h3>
+                <p class="case-summary">{{ card.summary }}</p>
+                <span class="case-details">阅读案例 <ArrowUpRight :size="15" aria-hidden="true" /></span>
+              </div>
+            </RouterLink>
+          </li>
+        </ul>
+      </div>
       <div v-if="canGoBack || canGoForward" class="case-carousel-controls">
         <button type="button" :disabled="!canGoBack" aria-label="上一个案例" aria-controls="featured-case-track" @click="move(-1)"><ArrowLeft :size="19" aria-hidden="true" /></button>
         <button type="button" :disabled="!canGoForward" aria-label="下一个案例" aria-controls="featured-case-track" @click="move(1)"><ArrowRight :size="19" aria-hidden="true" /></button>
@@ -58,15 +63,39 @@ const loaded = ref(false)
 const unavailableCovers = ref(new Set())
 const canGoBack = ref(false)
 const canGoForward = ref(false)
+const hovered = ref(false)
+const focused = ref(false)
+const visible = ref(false)
+const prefersReducedMotion = ref(false)
 const cards = computed(() => {
   const byId = new Map(cases.value.map(item => [Number(item.id), item]))
   return selection.filter(item => byId.has(item.id)).map(item => ({ ...byId.get(item.id), ...item }))
 })
+const loops = computed(() => cards.value.length === selection.length && !prefersReducedMotion.value)
+const trackCards = computed(() => loops.value ? [...cards.value, ...cards.value] : cards.value)
 let observer
+let autoplay
+let motionPreference
+let requested = false
+let resumeAutoplayAt = 0
+
+function handleFocusOut(event) {
+  focused.value = event.currentTarget.contains(event.relatedTarget)
+}
+
+function deferAutoplay() {
+  resumeAutoplayAt = performance.now() + 6500
+}
 
 function updatePosition() {
-  if (!track.value) return
-  const { scrollLeft, scrollWidth, clientWidth } = track.value
+  const row = track.value
+  if (!row) return
+  const firstRepeat = loops.value ? row.children[cards.value.length] : null
+  if (firstRepeat) {
+    const loopWidth = firstRepeat.offsetLeft - row.firstElementChild.offsetLeft
+    if (loopWidth > 0 && row.scrollLeft >= loopWidth - 1) row.scrollLeft = Math.max(0, row.scrollLeft - loopWidth)
+  }
+  const { scrollLeft, scrollWidth, clientWidth } = row
   canGoBack.value = scrollLeft > 2
   canGoForward.value = scrollWidth - clientWidth - scrollLeft > 2
 }
@@ -76,12 +105,17 @@ function move(direction) {
   const cardWidth = row?.firstElementChild?.getBoundingClientRect().width
   if (!cardWidth) return
   const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  row.scrollBy({ left: direction * (cardWidth + gap), behavior: reducedMotion ? 'instant' : 'smooth' })
+  row.scrollBy({ left: direction * (cardWidth + gap), behavior: prefersReducedMotion.value ? 'instant' : 'smooth' })
+}
+
+function syncMotionPreference() {
+  prefersReducedMotion.value = motionPreference?.matches ?? false
+  nextTick(updatePosition)
 }
 
 async function loadCases() {
-  observer?.disconnect()
+  if (requested) return
+  requested = true
   try {
     const result = await getCases({ ids: selection.map(item => item.id).join(',') })
     cases.value = Array.isArray(result) ? result : []
@@ -96,18 +130,29 @@ async function loadCases() {
 
 onMounted(() => {
   window.addEventListener('resize', updatePosition)
+  motionPreference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  motionPreference?.addEventListener('change', syncMotionPreference)
+  syncMotionPreference()
+  autoplay = window.setInterval(() => {
+    if (loops.value && visible.value && !hovered.value && !focused.value && !document.hidden
+      && performance.now() >= resumeAutoplayAt) move(1)
+  }, 4500)
   if (!('IntersectionObserver' in window)) {
+    visible.value = true
     loadCases()
     return
   }
   observer = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) loadCases()
-  }, { rootMargin: '240px 0px' })
+    visible.value = entries.some(entry => entry.isIntersecting)
+    if (visible.value) loadCases()
+  }, { threshold: 0.08 })
   observer.observe(section.value)
 })
 
 onUnmounted(() => {
   observer?.disconnect()
+  window.clearInterval(autoplay)
+  motionPreference?.removeEventListener('change', syncMotionPreference)
   window.removeEventListener('resize', updatePosition)
 })
 </script>
@@ -119,6 +164,11 @@ onUnmounted(() => {
 .featured-heading p { margin: 12px 0 0; color: var(--muted, #52685f); line-height: 1.65; }
 .all-cases, .case-details { display: inline-flex; align-items: center; gap: 7px; color: var(--accent, #3e6053); font-weight: 600; }
 .all-cases:hover { text-decoration: underline; text-underline-offset: 4px; }
+.case-carousel-viewport { position: relative; }
+.case-carousel-viewport::before,
+.case-carousel-viewport::after { content: ''; position: absolute; z-index: 1; top: 2px; bottom: 14px; width: clamp(10px, 1.8vw, 24px); pointer-events: none; }
+.case-carousel-viewport::before { left: 0; background: linear-gradient(to right, #fff, transparent); }
+.case-carousel-viewport::after { right: 0; background: linear-gradient(to left, #fff, transparent); }
 .case-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, calc((100% - 40px) / 3.12)); gap: 20px; margin: 0; padding: 2px 2px 14px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line-strong, #b5c7bf) transparent; }
 .case-card { display: flex; flex-direction: column; overflow: hidden; min-width: 0; border: 1px solid var(--line, #dbe5df); border-radius: 15px; background: var(--paper, #fff); scroll-snap-align: start; }
 .case-card:focus-within { outline: 2px solid var(--accent, #3e6053); outline-offset: -2px; }
