@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -22,8 +23,10 @@ public class CaseItemController {
     private final CaseItemService caseItemService;
 
     @GetMapping
-    public Result<List<CaseItemListVO>> listCaseItems(@ModelAttribute CaseItemQueryDTO query) {
-        return Result.success(caseItemService.listPublicCaseItems(query));
+    public Result<List<CaseItemListVO>> listCaseItems(@ModelAttribute CaseItemQueryDTO query,
+                                                      @RequestParam(name = "ids", required = false) List<Long> ids) {
+        return Result.success(ids == null ? caseItemService.listPublicCaseItems(query)
+                : caseItemService.listPublicCaseItems(query, ids));
     }
 
     @GetMapping("/{id}")

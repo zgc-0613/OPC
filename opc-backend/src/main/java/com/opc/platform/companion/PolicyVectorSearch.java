@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Duration;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,14 @@ public class PolicyVectorSearch {
                    CASE WHEN material_type = 'policy_full_text' AND source_type = 'reprint'
                         THEN 'policy_reprint' ELSE material_type END AS material_type
             FROM policy_search.policy_passage
+            %s
+            ORDER BY distance, passage_id
+            LIMIT 30
+            """;
+    private static final String CASE_SEARCH = """
+            SELECT case_id, title, content, source_url, embedding <=> CAST(? AS vector) AS distance
+            FROM case_search.case_passage
+            WHERE evidence_stamp = ANY (?)
             ORDER BY distance, passage_id
             LIMIT 30
             """;
@@ -41,6 +50,9 @@ public class PolicyVectorSearch {
     private final Properties connectionProperties = new Properties();
     private final RestClient embeddingClient;
     private final ObjectMapper objectMapper;
+
+    @Value("${OPC_COMPANION_CASE_RAG_ENABLED:false}")
+    private boolean caseSearchEnabled;
 
     public PolicyVectorSearch(ObjectMapper objectMapper,
                               @Value("${opc.companion.policy-rag.jdbc-url:}") String jdbcUrl,
@@ -60,30 +72,75 @@ public class PolicyVectorSearch {
     }
 
     public List<Hit> search(String question) {
+        return search(question, List.of());
+    }
+
+    public List<Hit> search(String question, Collection<Long> policyIds) {
         if (jdbcUrl.isBlank() || question == null || question.isBlank()) {
             return List.of();
         }
         try {
-            byte[] request = objectMapper.writeValueAsBytes(Map.of("text", question));
-            byte[] response = embeddingClient.post().uri("/embed").contentType(MediaType.APPLICATION_JSON)
-                    .contentLength(request.length).body(request).retrieve().body(byte[].class);
-            if (response == null) {
-                throw new IllegalArgumentException("Empty policy embedding response");
-            }
-            return query(vectorLiteral(objectMapper.readValue(response, Embedding.class)));
+            return query(embedQuestion(question), policyIds);
         } catch (RestClientException | SQLException | IOException | IllegalArgumentException exception) {
             LOG.warn("Policy vector search unavailable, using site search ({})", exception.getClass().getSimpleName());
             return List.of();
         }
     }
 
-    private List<Hit> query(String vector) throws SQLException {
+    public boolean isCaseSearchEnabled() {
+        return caseSearchEnabled && !jdbcUrl.isBlank();
+    }
+
+    public List<CaseHit> searchCases(String question, Collection<String> evidenceStamps) {
+        if (!isCaseSearchEnabled() || question == null || question.isBlank() || evidenceStamps.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, CaseHit> hits = new LinkedHashMap<>();
+        try {
+            String vector = embedQuestion(question);
+            try (var connection = DriverManager.getConnection(jdbcUrl, connectionProperties)) {
+                connection.setReadOnly(true);
+                try (var statement = connection.prepareStatement(CASE_SEARCH)) {
+                    statement.setQueryTimeout(2);
+                    statement.setString(1, vector);
+                    statement.setArray(2, connection.createArrayOf("text", evidenceStamps.toArray(String[]::new)));
+                    try (var results = statement.executeQuery()) {
+                        while (hits.size() < RESULT_LIMIT && results.next() && results.getDouble("distance") <= MAX_COSINE_DISTANCE) {
+                            long id = results.getLong("case_id");
+                            hits.putIfAbsent(id, new CaseHit(id, new CompanionReference("case", results.getString("title"),
+                                    results.getString("source_url"), results.getString("content"), "case_summary", null)));
+                        }
+                    }
+                }
+            }
+        } catch (RestClientException | SQLException | IOException | IllegalArgumentException exception) {
+            LOG.warn("Case vector search unavailable, using site search ({})", exception.getClass().getSimpleName());
+            return List.of();
+        }
+        return List.copyOf(hits.values());
+    }
+
+    private String embedQuestion(String question) throws IOException {
+        byte[] request = objectMapper.writeValueAsBytes(Map.of("text", question));
+        byte[] response = embeddingClient.post().uri("/embed").contentType(MediaType.APPLICATION_JSON)
+                .contentLength(request.length).body(request).retrieve().body(byte[].class);
+        if (response == null) {
+            throw new IllegalArgumentException("Empty embedding response");
+        }
+        return vectorLiteral(objectMapper.readValue(response, Embedding.class));
+    }
+
+    private List<Hit> query(String vector, Collection<Long> policyIds) throws SQLException {
         Map<Long, Hit> hits = new LinkedHashMap<>();
+        String sql = SEARCH.formatted(policyIds.isEmpty() ? "" : "WHERE policy_id = ANY (?)");
         try (var connection = DriverManager.getConnection(jdbcUrl, connectionProperties)) {
             connection.setReadOnly(true);
-            try (var statement = connection.prepareStatement(SEARCH)) {
+            try (var statement = connection.prepareStatement(sql)) {
                 statement.setQueryTimeout(2);
                 statement.setString(1, vector);
+                if (!policyIds.isEmpty()) {
+                    statement.setArray(2, connection.createArrayOf("int8", policyIds.toArray(Long[]::new)));
+                }
                 try (var results = statement.executeQuery()) {
                     while (hits.size() < RESULT_LIMIT && results.next() && results.getDouble("distance") <= MAX_COSINE_DISTANCE) {
                         long policyId = results.getLong("policy_id");
@@ -114,5 +171,6 @@ public class PolicyVectorSearch {
     }
 
     public record Hit(long policyId, CompanionReference reference) { }
+    public record CaseHit(long caseId, CompanionReference reference) { }
     public record Embedding(String model, double[] vector) { }
 }

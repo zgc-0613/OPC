@@ -115,7 +115,12 @@ public class CaseItemService {
     }
 
     public List<CaseItemListVO> listCaseItems(CaseItemQueryDTO query) {
+        return listCaseItems(query, List.of());
+    }
+
+    private List<CaseItemListVO> listCaseItems(CaseItemQueryDTO query, List<Long> ids) {
         List<CaseItem> caseItems = caseItemMapper.selectList(buildQueryWrapper(query)
+                .in(!ids.isEmpty(), CaseItem::getId, ids)
                 .orderByDesc(CaseItem::getAccessedAt)
                 .orderByDesc(CaseItem::getId));
 
@@ -128,6 +133,17 @@ public class CaseItemService {
     }
 
     public List<CaseItemListVO> listPublicCaseItems(CaseItemQueryDTO query) {
+        return listPublicCaseItems(query, null);
+    }
+
+    public List<String> listEligibleVectorEvidenceStamps() {
+        return caseItemMapper.selectEligibleAnalyticsVersionStamps();
+    }
+
+    public List<CaseItemListVO> listPublicCaseItems(CaseItemQueryDTO query, List<Long> ids) {
+        if (ids != null && (ids.isEmpty() || ids.size() > 20 || ids.stream().anyMatch(id -> id == null || id < 1))) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "Provide 1 to 20 valid case IDs");
+        }
         CaseItemQueryDTO publicQuery = new CaseItemQueryDTO();
         if (query != null) {
             publicQuery.setKeyword(query.getKeyword());
@@ -136,7 +152,7 @@ public class CaseItemService {
             publicQuery.setCategory(query.getCategory());
         }
         publicQuery.setStatus(PUBLISHED_STATUS);
-        return listCaseItems(publicQuery);
+        return ids == null ? listCaseItems(publicQuery) : listCaseItems(publicQuery, ids);
     }
 
     public CaseItemDetailVO getCaseItemDetail(Long id) {

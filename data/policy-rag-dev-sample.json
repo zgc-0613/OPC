@@ -1,0 +1,38 @@
+[
+  {
+    "id": 900001,
+    "title": "杭州市打造全国“AI+OPC”创业新高地若干政策措施",
+    "region_id": 900101,
+    "region": "浙江省",
+    "publisher": "杭州市人民政府办公厅",
+    "date": "2026-11-05",
+    "level": "city",
+    "url": "https://zfgb.hangzhou.gov.cn/10/111220263/t104220263114/530877.shtml",
+    "summary": "杭州市面向依法登记的 OPC、OPC 社区及其他支持对象出台创业措施。支持内容包括算力券、模型与数据资源、初创项目支持和 OPC 社区建设，具体资助比例和对象以原文条款为准。",
+    "probe": "杭州的 OPC 创业支持里面有哪些算力券和数据资源措施？"
+  },
+  {
+    "id": 900002,
+    "title": "苏州工业园区关于加快打造全球领先的人工智能OPC创业首选区的若干措施",
+    "region_id": 900102,
+    "region": "江苏省",
+    "publisher": "苏州工业园区管理委员会",
+    "date": "2025-11-27",
+    "level": "district",
+    "url": "https://sst.suzhou.gov.cn/ndaservplat/Apps/psp/index.php?s=%2FHome%2FEpAppPolicySearch%2Fpolicydetail%2Fid%2F113193",
+    "summary": "苏州工业园区面向人工智能 OPC 建设创业生态，通过创业载体、人才支持和产业资源对接等措施支持符合条件的创业者。该文件适用范围是苏州工业园区。",
+    "probe": "苏州工业园区面向人工智能一人公司的创业载体和人才支持是什么？"
+  },
+  {
+    "id": 900003,
+    "title": "湖北省支持人工智能OPC发展若干措施（试行）",
+    "region_id": 900103,
+    "region": "湖北省",
+    "publisher": "湖北省人民政府办公厅",
+    "date": "2026-05-15",
+    "level": "provincial",
+    "url": "https://www.hubei.gov.cn/xxgk/gb/202606/W020260601396685473164.pdf",
+    "summary": "湖北省试行措施鼓励在工业领域开发专用模型，支持人工智能 OPC 参与重点行业场景应用。研发支持及项目条件以相应条款和申报通知为准。",
+    "probe": "湖北的工业企业开发行业专用模型，有什么研发支持？"
+  }
+]

@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import datetime, timezone
 import hashlib
 from importlib.metadata import version
+from importlib.util import find_spec
 import json
 import os
 from pathlib import Path
@@ -73,7 +74,7 @@ def read_passages(corpus, records):
 
 def embedder(model_cache):
     local_tools = PILOT / 'tools'
-    if local_tools.is_dir():
+    if find_spec('fastembed') is None and local_tools.is_dir():
         sys.path.insert(0, str(local_tools))
     os.environ.setdefault('HF_HUB_DISABLE_IMPLICIT_TOKEN', '1')
     os.environ.setdefault('HF_HOME', str(PILOT / 'hf-cache'))

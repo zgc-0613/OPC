@@ -25,17 +25,6 @@
 .analysis-overview-page .archive-analysis-grid .section-header { margin-bottom: 24px; }
 .analysis-overview-page .archive-analysis-grid .section-header h2 { color: #0a3545; font-size: 1.24rem; letter-spacing: -.025em; }
 .analysis-overview-page .archive-analysis-grid .section-header p { color: #69828e; font-size: .78rem; line-height: 1.65; }
-.analysis-overview-page .public-visit-layout { grid-template-columns: 1.35fr 1fr 1.05fr; gap: 14px; }
-.analysis-overview-page .public-visit-summary,.analysis-overview-page .public-visit-trend,.analysis-overview-page .public-visit-hot { min-height: 200px; border: 1px solid #e0eeee; border-radius: 12px; background: #fff; box-shadow: none; backdrop-filter: none; }
-.analysis-overview-page .public-visit-summary { padding: 20px; }
-.analysis-overview-page .public-visit-summary div { padding-left: 12px; border-left: 2px solid #5ad6ca; }
-.analysis-overview-page .public-visit-summary span,.analysis-overview-page .public-visit-summary small,.analysis-overview-page .public-visit-trend > span,.analysis-overview-page .public-visit-hot span { color: #5a7a87; font-size: .73rem; }
-.analysis-overview-page .public-visit-summary strong { color: #073a47; font-size: clamp(1.4rem,2vw,2rem); font-variant-numeric: tabular-nums; }
-.analysis-overview-page .public-visit-bars { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 6px; min-height: 125px; }
-.analysis-overview-page .public-visit-bars > span { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px; height: 125px; min-width: 0; }
-.analysis-overview-page .public-visit-bars i { width: min(100%,19px); min-height: 5px; max-height: 100px; border-radius: 4px 4px 0 0; background: linear-gradient(180deg,#20d6c8,#0b7e85); box-shadow: none; }
-.analysis-overview-page .public-visit-bars small { color: #698a93; font-size: .58rem; white-space: nowrap; }
-.analysis-overview-page .public-visit-hot strong { color: #143d4d; }
 .analysis-overview-page .rank-chart { gap: 4px; }
 .analysis-overview-page .rank-row { grid-template-columns: 24px minmax(68px,100px) minmax(0,1fr) 42px; gap: 12px; padding: 10px 2px; border-bottom: 1px solid #e9f1f1; }
 .analysis-overview-page .rank-row:last-child { border-bottom: 0; }
@@ -70,28 +59,22 @@
 .atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid > .analysis-panel:hover { border-color: #8fd5d0 !important; background: #fff !important; }
 .atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .section-header h2 { color: #0a665f !important; -webkit-text-fill-color: #0a665f !important; }
 .atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .rank-track { background: #e8f3f2 !important; }
-.atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .rank-track span,
-.atlas-shell.route-analysis-overview .analysis-overview-page .public-visit-bars i { background: linear-gradient(90deg,#0b8e94,#50d8ca) !important; box-shadow: none !important; }
+.atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .rank-track span { background: linear-gradient(90deg,#0b8e94,#50d8ca) !important; box-shadow: none !important; }
 .atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .trend-chart svg { background: #fff !important; }
 .atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .trend-line { stroke: #099f9a !important; }
 .atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .trend-dot { fill: #0bb9ad !important; }
 .atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .compact-recent-list .list-row { border-color: #dcebe8 !important; background: #fff !important; box-shadow: none !important; }
-.atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .insight-list p,
-.atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .public-visit-summary,
-.atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .public-visit-trend,
-.atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .public-visit-hot { border-color: #e0efec !important; background: #fff !important; }
+.atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid .insight-list p { border-color: #e0efec !important; background: #fff !important; }
 @media (min-width: 1101px) {
-  .atlas-shell.route-analysis-overview .analysis-overview-page .public-visit-panel { grid-column: 1 / -1 !important; grid-row: 1 !important; }
-  .atlas-shell.route-analysis-overview .analysis-overview-page .region-ranking-panel { grid-column: 1 !important; grid-row: 2 !important; }
-  .atlas-shell.route-analysis-overview .analysis-overview-page .insight-panel { grid-column: 2 !important; grid-row: 2 !important; }
-  .atlas-shell.route-analysis-overview .analysis-overview-page .policy-trend-panel { grid-column: 1 / -1 !important; grid-row: 3 !important; }
-  .atlas-shell.route-analysis-overview .analysis-overview-page .archive-recent-panel { grid-column: 1 / -1 !important; grid-row: 4 !important; }
+  .atlas-shell.route-analysis-overview .analysis-overview-page .region-ranking-panel { grid-column: 1 !important; grid-row: 1 !important; }
+  .atlas-shell.route-analysis-overview .analysis-overview-page .insight-panel { grid-column: 2 !important; grid-row: 1 !important; }
+  .atlas-shell.route-analysis-overview .analysis-overview-page .policy-trend-panel { grid-column: 1 / -1 !important; grid-row: 2 !important; }
+  .atlas-shell.route-analysis-overview .analysis-overview-page .archive-recent-panel { grid-column: 1 / -1 !important; grid-row: 3 !important; }
 }
 @media (max-width: 1100px) { .atlas-shell.route-analysis-overview .analysis-overview-page .archive-analysis-grid { grid-template-columns: 1fr !important; } }
-@media (max-width: 1250px) { .analysis-overview-page .public-visit-layout { grid-template-columns: 1fr; } .analysis-overview-page .public-visit-summary,.analysis-overview-page .public-visit-trend,.analysis-overview-page .public-visit-hot { min-height: 0; } }
 @media (max-width: 900px) { .analysis-overview-intro { grid-template-columns: 1fr; } .analysis-overview-snapshot { grid-template-columns: repeat(3,minmax(0,1fr)); padding: 16px 0 0; border-top: 1px solid rgba(158,232,223,.28); border-left: 0; } .analysis-overview-snapshot div { display: grid; gap: 9px; padding: 12px; border-bottom: 0; } }
 @media (max-width: 680px) { .analysis-overview-intro { padding: 27px 22px; border-radius: 16px; } .analysis-overview-intro h2 { font-size: 2rem; } .analysis-overview-intro p { font-size: .83rem; } .analysis-overview-snapshot dd { font-size: 1.5rem; } .analysis-overview-page .archive-analysis-grid .panel { padding: 22px; } .analysis-overview-page .compact-recent-list { grid-template-columns: 1fr; } .analysis-overview-page .rank-row { grid-template-columns: 20px minmax(52px,82px) minmax(0,1fr) 36px; gap: 7px; } }
-@media (prefers-reduced-motion: reduce) { .analysis-overview-page .public-visit-bars i,.analysis-overview-page .rank-track span,.analysis-overview-page .trend-line,.analysis-overview-page .trend-dot { animation: none; } .analysis-overview-intro-links a { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .analysis-overview-page .rank-track span,.analysis-overview-page .trend-line,.analysis-overview-page .trend-dot { animation: none; } .analysis-overview-intro-links a { transition: none; } }
 
 /* Five live totals retain the existing atlas rhythm without crowding the hero. */
 .analysis-overview-snapshot div { min-width: 0; padding-block: 10px; }

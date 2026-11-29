@@ -1,0 +1,313 @@
+:root {
+  --canvas: oklch(97% 0.008 152);
+  --paper: oklch(99.5% 0.003 145);
+  --soft: oklch(98% 0.006 152);
+  --soft-2: oklch(94% 0.013 152);
+  --ink: oklch(27% 0.016 154);
+  --text: oklch(36% 0.017 154);
+  --muted: oklch(46% 0.019 154);
+  --line: oklch(91% 0.012 151);
+  --line-strong: oklch(83% 0.018 151);
+  --accent: oklch(43% 0.044 157);
+  --accent-hover: oklch(36% 0.041 157);
+  --accent-soft: oklch(94% 0.022 151);
+  --command: oklch(36% 0.021 156);
+  --chart-accent: oklch(57% 0.053 155);
+  --prisma-canvas: var(--canvas);
+  --prisma-surface: var(--paper);
+  --prisma-card: var(--paper);
+  --prisma-text: var(--ink);
+  --prisma-primary: var(--accent);
+  --prisma-muted: var(--muted);
+  --prisma-border: var(--line);
+  --prisma-border-strong: var(--line-strong);
+}
+
+body::before { opacity: 0; }
+:focus-visible { outline-color: var(--accent); }
+
+/* Keep the working area light from the navigation through the data surface. */
+.atlas-shell .atlas-topbar {
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.atlas-shell .atlas-topbrand strong { color: var(--ink) !important; }
+.atlas-shell .atlas-topbrand .atlas-brand-solo { color: var(--muted) !important; }
+.atlas-shell .atlas-brand-divider { background: var(--line-strong); }
+.atlas-shell .atlas-topnav { background: var(--soft); border-color: var(--line); }
+.atlas-shell .atlas-topnav a { color: var(--muted); }
+.atlas-shell .atlas-topnav a:hover { background: var(--soft-2); color: var(--ink); }
+.atlas-shell .atlas-topnav a.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+  box-shadow: none;
+}
+
+.atlas-shell .atlas-topnav a:focus-visible,
+.atlas-shell .atlas-sidebar-collapse:focus-visible {
+  outline-color: var(--accent);
+}
+
+.atlas-shell .atlas-top-cta {
+  background: var(--command);
+  color: var(--paper);
+  box-shadow: none;
+}
+
+.atlas-shell .atlas-top-cta:hover { background: var(--accent); color: var(--paper); }
+.atlas-shell :is(.atlas-account-link, .atlas-menu-toggle, .atlas-sidebar-collapse, .atlas-back-top) {
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.atlas-shell :is(.atlas-account-link, .atlas-menu-toggle, .atlas-sidebar-collapse, .atlas-back-top):hover {
+  border-color: var(--line-strong);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.atlas-shell :is(.atlas-workspace, .atlas-main) { background: var(--canvas); }
+.atlas-shell .atlas-main { padding-top: 0; }
+.atlas-shell .atlas-main::before, .atlas-shell .atlas-sidebar::after { content: none; }
+.atlas-shell .atlas-sidebar { background: var(--paper); border-color: var(--line); color: var(--text); }
+.atlas-shell .atlas-sidebar-label { color: var(--muted); }
+.atlas-shell .atlas-sidebar nav a {
+  min-height: 59px;
+  margin-inline: 10px;
+  padding-inline: 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--text);
+}
+
+.atlas-shell .atlas-sidebar nav a:hover { background: var(--soft); }
+.atlas-shell .atlas-sidebar nav a.is-active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent-hover);
+}
+
+.atlas-shell :is(.atlas-side-icon, .atlas-side-copy strong) { color: inherit; }
+.atlas-shell :is(.atlas-side-copy small, .atlas-sidebar-foot a) { color: var(--muted); }
+.atlas-shell .atlas-sidebar-foot { border-color: var(--line); }
+.atlas-shell .atlas-sidebar-foot a:hover { color: var(--accent); }
+.atlas-shell .atlas-workspace-surface {
+  min-height: calc(100dvh - 78px);
+  border-radius: 0;
+  background: var(--canvas);
+  box-shadow: none;
+}
+
+.atlas-shell .atlas-page-heading :is(h1, p) { color: var(--ink); }
+.atlas-shell .atlas-page-heading p { color: var(--muted); }
+.atlas-shell .panel { border-color: var(--line); background: var(--paper); }
+.atlas-shell .section-header h2 { color: var(--ink); }
+.atlas-shell :is(input, select, textarea, .custom-select-trigger) { border-color: var(--line-strong); }
+.atlas-shell .custom-select-trigger:focus-visible { outline-color: var(--accent); }
+.atlas-shell .atlas-topnav { scrollbar-color: var(--line-strong) transparent; }
+
+.atlas-shell .policy-search {
+  background: var(--paper);
+  border-color: var(--line-strong);
+  box-shadow: none;
+}
+
+.atlas-shell .policy-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.atlas-shell .policy-search button { background: var(--command); color: var(--paper); }
+.atlas-shell .policy-search button:hover { background: var(--accent); }
+.atlas-shell :is(.policy-explorer-status button, .policy-explorer-table td:first-child svg,
+  .policy-explorer-table td:last-child a, .policy-preview-tabs span.is-active,
+  .policy-preview-placeholder svg, .policy-preview-detail-link) { color: var(--accent); }
+.atlas-shell .policy-explorer-table thead { background: var(--soft-2); }
+.atlas-shell .policy-explorer-table tbody tr:hover { background: var(--soft); }
+.atlas-shell .policy-explorer-table tbody tr.is-selected { background: var(--accent-soft); }
+.atlas-shell :is(.policy-preview, .policy-preview-section p, .policy-preview-section a) {
+  border-color: var(--line);
+  background: var(--paper);
+}
+
+.atlas-shell .policy-preview { box-shadow: none; }
+.atlas-shell .policy-preview-top span:first-child { background: var(--accent-soft); color: var(--accent-hover); }
+.atlas-shell .policy-preview-tabs span.is-active::after { background: var(--accent); }
+.atlas-shell .policy-preview-detail-link { border-color: var(--line-strong); }
+.atlas-shell .policy-preview-detail-link:hover { background: var(--accent-soft); }
+.atlas-shell .atlas-region-preview-links a { background: var(--soft); border-color: var(--line); color: var(--accent); }
+.atlas-shell .atlas-region-preview-links a:hover { background: var(--accent-soft); border-color: var(--line-strong); }
+
+.atlas-shell .platform-directory-card { border-color: var(--line); background: var(--paper); box-shadow: none; }
+.atlas-shell .platform-directory-card:hover { border-color: var(--line-strong); box-shadow: none; }
+.atlas-shell :is(.platform-directory-logo, .platform-directory-card-category) {
+  border-color: var(--line);
+  background: var(--soft);
+  color: var(--accent);
+}
+
+.atlas-shell :is(.platform-directory-visit, .platform-directory-group-no, .platform-directory-eyebrow) {
+  border-color: var(--line);
+  color: var(--accent);
+}
+
+.atlas-shell.route-university-opc .university-opc-page :is(.university-opc-stats, .university-opc-workspace) {
+  background: var(--paper);
+  border-color: var(--line);
+  box-shadow: none;
+}
+
+.atlas-shell.route-university-opc .university-opc-page .stat-item:is(:hover, .active) { background: var(--soft); }
+.atlas-shell.route-university-opc .university-opc-page .stat-item.active::after { background: var(--chart-accent); }
+.atlas-shell.route-university-opc .university-opc-page .university-opc-record.is-selected {
+  background: var(--accent-soft);
+  border-color: var(--line);
+}
+
+.atlas-shell.route-university-opc .university-opc-page :is(.eyebrow, .university-preview-source,
+  .university-opc-record.is-selected .record-heading h4) { color: var(--accent); }
+
+.atlas-shell .analysis-overview-intro {
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.atlas-shell .analysis-overview-intro::before,
+.atlas-shell .analysis-overview-page .analysis-panel::before { content: none; }
+.atlas-shell :is(.analysis-overview-kicker, .analysis-overview-intro h2 em) { color: var(--accent); }
+.atlas-shell :is(.analysis-overview-intro p, .analysis-overview-snapshot dt, .analysis-overview-snapshot small) { color: var(--muted); }
+.atlas-shell .analysis-overview-snapshot dd { color: var(--ink); }
+.atlas-shell :is(.analysis-overview-snapshot, .analysis-overview-snapshot div) { border-color: var(--line); }
+.atlas-shell .analysis-overview-intro-links a { border-color: var(--line-strong); color: var(--accent-hover); }
+.atlas-shell .analysis-overview-intro-links a:hover { background: var(--accent-soft); border-color: var(--line-strong); }
+.atlas-shell .analysis-overview-intro-links a:first-child { background: var(--command); border-color: var(--command); color: var(--paper); }
+.atlas-shell .analysis-overview-intro-links a:first-child:hover { background: var(--accent); }
+.atlas-shell .analysis-overview-intro-links a:focus-visible { outline-color: var(--accent); }
+.atlas-shell .analysis-overview-page .archive-analysis-grid .panel,
+.atlas-shell .analysis-overview-page .archive-analysis-grid .panel:hover { border-color: var(--line); box-shadow: none; }
+.atlas-shell .analysis-overview-page :is(.rank-track span, .public-visit-bars i) { background: var(--chart-accent); }
+.atlas-shell .analysis-overview-page .trend-line { stroke: var(--chart-accent); }
+.atlas-shell .analysis-overview-page .trend-dot { fill: var(--accent); }
+.atlas-shell .analysis-overview-page .policy-trend-range button.is-active {
+  border-color: var(--line-strong);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+/* The home image carries the brand; controls and reading sections use the same paper palette. */
+.atlas-hero { background: var(--ink); }
+.atlas-hero-image { filter: saturate(.58); }
+.atlas-hero h1 em { color: oklch(87% 0.044 153) !important; }
+.atlas-hero .atlas-button-primary { background: var(--paper); color: var(--ink); box-shadow: none; }
+.atlas-hero .atlas-button-primary:hover { background: var(--accent-soft); color: var(--ink); }
+.atlas-hero .atlas-map-symbol {
+  border-color: oklch(84% 0.041 151 / .72);
+  background: oklch(26% 0.022 157 / .87);
+  color: var(--paper);
+  box-shadow: none;
+}
+
+.atlas-hero .atlas-map-symbol::after { border-color: oklch(85% 0.038 153 / .52); }
+.atlas-hero .atlas-map-label:hover, .atlas-hero .atlas-map-label:focus-visible {
+  border-color: oklch(85% 0.038 153 / .7);
+  background: oklch(25% 0.024 154 / .88);
+}
+
+.atlas-hero .atlas-map-label:is(:hover, :focus-visible) .atlas-map-symbol {
+  background: var(--command);
+  box-shadow: none;
+}
+
+.atlas-hero :is(.atlas-map-arrow, .atlas-hero-scroll) { color: oklch(91% 0.019 151); }
+.atlas-home { background: var(--canvas); }
+.atlas-home .atlas-path-card { border-color: var(--line); background: var(--paper); color: var(--ink); }
+.atlas-home .atlas-path-card:first-child { background: var(--soft); }
+.atlas-home .atlas-path-card:is(:hover, :focus-visible) { background: var(--accent-soft); border-color: var(--line-strong); }
+.atlas-home .atlas-path-card :is(h3, p) { color: var(--text); }
+.atlas-home .atlas-path-card :is(svg, .atlas-path-index) { color: var(--accent); }
+.atlas-home .atlas-home-secondary { background: var(--soft); }
+.atlas-home .atlas-home-secondary a { isolation: isolate; color: var(--ink); border-color: var(--line); }
+.atlas-home .atlas-home-secondary a:hover { background: var(--accent-soft); }
+.atlas-home .atlas-home-secondary a::after { z-index: -1; border-color: var(--line-strong); }
+.atlas-home .atlas-home-secondary a > svg { color: var(--accent); }
+.atlas-home .atlas-home-secondary :is(p, span) { color: var(--muted); }
+.atlas-home .atlas-home-footer { background: var(--paper); border-top: 1px solid var(--line); color: var(--muted); }
+.atlas-home .atlas-home-footer-top { border-color: var(--line); }
+.atlas-home .atlas-home-contact :is(h2, strong) { color: var(--ink); }
+.atlas-home .atlas-home-contact :is(p, address > span) { color: var(--muted); }
+.atlas-home :is(.atlas-home-footer-top a, .atlas-contact-person a, .atlas-section-label) { color: var(--accent); }
+.atlas-home .atlas-contact-person a { border-color: var(--line-strong); }
+
+/* Admin uses the public palette with a quiet separation between navigation and work. */
+.admin-shell .admin-sidebar {
+  background: var(--paper) !important;
+  border-color: var(--line) !important;
+}
+
+.admin-shell .admin-nav a, .admin-shell .admin-back { color: var(--muted) !important; }
+.admin-shell .admin-nav a:is(:hover, .nav-active), .admin-shell .admin-back:hover {
+  background: var(--accent-soft) !important;
+  border-color: transparent !important;
+  color: var(--accent-hover) !important;
+}
+
+.admin-shell .admin-nav a.nav-active :is(span, b) {
+  color: var(--accent-hover) !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+.admin-shell .admin-topbar { border-color: var(--line) !important; }
+.admin-shell .admin-topbar h1 { font-weight: 650 !important; }
+.admin-shell :is(.admin-panel, .admin-card, .admin-visit-card, .admin-analytics-panel, .quick-source-box) {
+  background: var(--paper) !important;
+  border-color: var(--line) !important;
+  border-radius: 12px !important;
+}
+
+.admin-shell .admin-card:hover { background: var(--soft) !important; border-color: var(--line-strong) !important; }
+.admin-shell :is(.admin-ranking-list li, .admin-share-bars > div, .empty-state) { background: var(--soft) !important; border-color: var(--line) !important; }
+.admin-shell .admin-share-bars i { background: var(--soft-2) !important; }
+.admin-shell .admin-share-bars b { background: var(--chart-accent) !important; }
+.admin-shell .admin-trend-line { stroke: var(--chart-accent) !important; }
+.admin-shell .admin-trend-dot { fill: var(--accent) !important; }
+.admin-shell .admin-bulk-toolbar { background: var(--soft) !important; border-color: var(--line) !important; }
+.admin-shell :is(input, textarea, select):not([type='checkbox']):not([type='radio']),
+.admin-login-shell input:not([type='checkbox']) {
+  background: var(--paper) !important;
+  border-color: var(--line-strong) !important;
+}
+
+.admin-shell .button:not(.button-ghost):not(:disabled), .admin-login-shell .button:not(:disabled) {
+  background: var(--command) !important;
+  border-color: var(--command) !important;
+  color: var(--paper) !important;
+}
+
+.admin-shell .button:not(.button-ghost):not(:disabled):hover,
+.admin-login-shell .button:not(:disabled):hover { background: var(--accent) !important; }
+.admin-shell .button.button-ghost:not(:disabled) { background: var(--paper) !important; border-color: var(--line-strong) !important; }
+.admin-shell .button.button-ghost:not(:disabled):hover { background: var(--accent-soft) !important; }
+.admin-shell :is(.table-wrap, table, td, tbody tr) { border-color: var(--line) !important; background: var(--paper) !important; }
+.admin-shell th { border-color: var(--line) !important; background: var(--soft) !important; }
+.admin-shell tbody tr:hover > td { background: var(--soft) !important; }
+.admin-shell tbody tr.is-selected > td { background: var(--accent-soft) !important; }
+.admin-shell :is(button, input, select, textarea, a):focus-visible,
+.admin-login-shell :is(button, input, a):focus-visible { outline-color: var(--accent) !important; }
+
+@media (min-width: 721px) {
+  .atlas-shell.atlas-sidebar-collapsed .atlas-sidebar nav a { min-height: 54px; }
+}
+
+@media (min-width: 721px) and (max-width: 1080px) {
+  .atlas-shell :is(.atlas-workspace, .atlas-workspace-surface) { min-height: calc(100dvh - 122px); }
+}
+
+@media (max-width: 720px) {
+  .atlas-shell :is(.atlas-workspace, .atlas-workspace-surface) { min-height: calc(100dvh - 66px); }
+}

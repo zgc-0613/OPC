@@ -20,6 +20,10 @@
 
 重新编辑宣传视频并且需要本地转换工具时，在 `opc-site-promo-video/` 运行 `npm.cmd install --no-save --package-lock=false @ffmpeg-installer/ffmpeg@1.1.0 @ffprobe-installer/ffprobe@2.1.2`。
 
+## 团队本地开发
+
+使用 [本地开发配置](compose.dev.yml) 启动独立的 MySQL 和 PostgreSQL + pgvector，再按 [政策 RAG 开发环境](docs/site-companion.md#团队开发环境) 导入公开样本和启动助手。只体验站内检索时可留空 DeepSeek 密钥。
+
 ## 常用文档
 
 - 产品与界面：[产品说明](PRODUCT.md)、[设计约定](DESIGN.md)。

@@ -4,14 +4,17 @@ import com.opc.platform.ai.provider.AiRuntimeSettings;
 import com.opc.platform.ai.provider.AiRuntimeSettingsProvider;
 import com.opc.platform.common.enums.ErrorCode;
 import com.opc.platform.common.exception.BusinessException;
-import lombok.RequiredArgsConstructor;
 import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
-import org.springframework.ai.openai.api.OpenAiApi;
 import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.ai.openai.api.OpenAiApi;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
+
+import java.net.URI;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -23,6 +26,7 @@ import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CompanionService {
     private static final Pattern FOLLOW_UP_SECTION = Pattern.compile("(?im)^\\h*<!--\\h*OPC_FOLLOW_UPS\\h*-->\\h*$");
     private static final Pattern LIST_PREFIX = Pattern.compile("^\\h*(?:[-*•]|\\d+[.、)])\\h*");
@@ -67,27 +71,49 @@ public class CompanionService {
                     .completionsPath("/chat/completions")
                     .apiKey(settings.apiKey())
                     .build();
+            var options = OpenAiChatOptions.builder().model(settings.model()).temperature(0.2);
+            if ("api.deepseek.com".equalsIgnoreCase(URI.create(settings.baseUrl()).getHost())) {
+                options.extraBody(Map.of("thinking", Map.of("type", "disabled")));
+            }
             OpenAiChatModel model = OpenAiChatModel.builder()
                     .openAiApi(api)
-                    .defaultOptions(OpenAiChatOptions.builder().model(settings.model())
-                            .temperature(0.2).maxTokens(900).build())
+                    .defaultOptions(options.build())
                     .build();
-            String answer = ChatClient.create(model).prompt()
-                    .system(systemPrompt, StandardCharsets.UTF_8)
-                    .user(buildPrompt(question, mode, request.history(), references))
-                    .tools(siteSearchTool)
-                    .toolContext(Map.of("references", references))
-                    .call().content();
-            if (answer == null || answer.isBlank()) {
-                return reply("暂时无法生成回答，请换一种问法。", references, false, question);
+            ChatClient client = ChatClient.create(model);
+            Completion completion = generate(client, question, mode, request.history(), references, true);
+            if (completion.incomplete() && !completion.filtered()) {
+                completion = generate(client, question, mode, request.history(), references, false);
             }
-            return reply(answer, references, true, question);
+            if (completion.incomplete()) {
+                return reply(references.isEmpty() ? "暂时无法生成完整回答，可以重试。"
+                        : "暂时无法生成完整回答，下方是已找到的资料。", references, false, question);
+            }
+            return reply(completion.text(), references, true, question);
         } catch (Exception exception) {
+            log.warn("Companion response generation failed ({})", exception.getClass().getSimpleName());
             if (!references.isEmpty()) {
                 return reply("DeepSeek 暂时无法生成回答，以下是找到的资料。", references, false, question);
             }
             throw new BusinessException(ErrorCode.UPSTREAM_ERROR, "DeepSeek 暂时无法回答，请稍后重试");
         }
+    }
+
+    private Completion generate(ChatClient client, String question, String mode, List<HistoryItem> history,
+                                List<CompanionReference> references, boolean enableTools) {
+        String prompt = buildPrompt(question, mode, history, references);
+        if (!enableTools) {
+            prompt += "\n根据上面的现有证据直接写完回答。优先写完整的比较和结论，再给追问。资料缺项时标注未核实。";
+        }
+        var request = client.prompt().system(systemPrompt, StandardCharsets.UTF_8).user(prompt);
+        if (enableTools) {
+            request.tools(siteSearchTool).toolContext(Map.of("references", references));
+        }
+        var response = request.call().chatResponse();
+        var result = response == null ? null : response.getResult();
+        if (result == null) {
+            return new Completion("", "");
+        }
+        return new Completion(result.getOutput().getText(), result.getMetadata().getFinishReason());
     }
 
     private Reply reply(String rawAnswer, List<CompanionReference> references, boolean aiGenerated, String question) {
@@ -146,6 +172,7 @@ public class CompanionService {
                 case "policy_full_text" -> "政策全文";
                 case "policy_reprint" -> "政策转载全文";
                 case "policy_summary" -> "政策摘要";
+                case "case_summary" -> "已核验案例资料";
                 case "news_report" -> "新闻报道";
                 case "press_conference" -> "发布会实录";
                 default -> item.type();
@@ -183,4 +210,15 @@ public class CompanionService {
                         List<String> followUpQuestions) { }
     public record Status(boolean modelReady, boolean webReady, int guestLimitPerTenMinutes) { }
     private record ModelSettings(String baseUrl, String model, String apiKey) { }
+
+    private record Completion(String text, String finishReason) {
+        boolean incomplete() {
+            return filtered() || "length".equalsIgnoreCase(finishReason) || text == null
+                    || FOLLOW_UP_SECTION.split(text, 2)[0].isBlank();
+        }
+
+        boolean filtered() {
+            return "content_filter".equalsIgnoreCase(finishReason);
+        }
+    }
 }

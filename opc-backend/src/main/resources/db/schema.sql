@@ -1,3 +1,16 @@
+CREATE TABLE IF NOT EXISTS regions (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    level VARCHAR(20) NOT NULL,
+    parent_id BIGINT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_regions_parent_id (parent_id),
+    INDEX idx_regions_level (level),
+    INDEX idx_regions_sort_order (sort_order)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS sources (
     id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT 'Primary key',
     title VARCHAR(255) NOT NULL COMMENT 'Source title',

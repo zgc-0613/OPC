@@ -26,58 +26,6 @@
     </section>
 
     <section class="analysis-grid archive-analysis-grid" @pointermove="handlePanelSpotlight">
-      <article class="panel analysis-panel wide-panel public-visit-panel scroll-reveal">
-        <div class="section-header">
-          <div>
-            <h2>平台访问热度</h2>
-            <p>基于公开页面访问记录统计，反映近期内容关注趋势。</p>
-          </div>
-        </div>
-
-        <div class="public-visit-layout">
-          <div class="public-visit-summary">
-            <div>
-              <span>总访问量</span>
-              <strong>{{ formatNumber(visitSummary.totalPv) }}</strong>
-              <small>PV</small>
-            </div>
-            <div>
-              <span>独立访客</span>
-              <strong>{{ formatNumber(visitSummary.totalUv) }}</strong>
-              <small>UV</small>
-            </div>
-            <div>
-              <span>今日访问</span>
-              <strong>{{ formatNumber(visitSummary.todayPv) }}</strong>
-              <small>今日 PV</small>
-            </div>
-          </div>
-
-          <div class="public-visit-trend">
-            <span>最近七天趋势</span>
-            <div v-if="visitTrend.length" class="public-visit-bars" role="img" :aria-label="`最近七天访问趋势：${visitTrend.map((item) => `${item.date} ${item.pv} 次`).join('；')}`">
-              <span
-                v-for="item in visitTrendBars"
-                :key="item.date"
-                :title="`${item.date}: ${item.pv}`"
-              ><i :style="{ height: `${item.height}%` }"></i><small>{{ String(item.date).slice(5) }}</small></span>
-            </div>
-            <p v-else class="muted">暂无访问趋势。</p>
-          </div>
-
-          <div class="public-visit-hot">
-            <div>
-              <span>热门政策</span>
-              <strong>{{ topPolicy?.title || '暂无数据' }}</strong>
-            </div>
-            <div>
-              <span>热门案例</span>
-              <strong>{{ topCase?.title || '暂无数据' }}</strong>
-            </div>
-          </div>
-        </div>
-      </article>
-
       <article class="panel analysis-panel wide-panel region-ranking-panel scroll-reveal">
         <div class="section-header">
           <div>
@@ -235,7 +183,6 @@ import { getCases } from '@/api/case'
 import { getPlatformSites } from '@/api/platformSite'
 import { getPolicies } from '@/api/policy'
 import { getSources } from '@/api/source'
-import { getVisitRankings, getVisitSummary, getVisitTrend } from '@/api/visit'
 
 const loading = ref(false)
 const error = ref('')
@@ -255,10 +202,6 @@ const snapshotItems = computed(() => [
 ])
 let snapshotObserver
 let snapshotFrame
-const visitSummary = ref({})
-const visitTrend = ref([])
-const policyVisitRankings = ref([])
-const caseVisitRankings = ref([])
 const publishTrendRange = ref('quarter')
 const activePublishTrendPoint = ref(null)
 let revealObserver
@@ -293,15 +236,6 @@ const dedupedRecentUpdates = computed(() => {
   })
 })
 const compactRecentUpdates = computed(() => dedupedRecentUpdates.value.slice(0, 5))
-const topPolicy = computed(() => policyVisitRankings.value[0] || null)
-const topCase = computed(() => caseVisitRankings.value[0] || null)
-const visitTrendBars = computed(() => {
-  const max = Math.max(...visitTrend.value.map((item) => Number(item.pv || 0)), 1)
-  return visitTrend.value.map((item) => ({
-    ...item,
-    height: Math.max(12, Math.round((Number(item.pv || 0) / max) * 100)),
-  }))
-})
 
 const topRegions = computed(() => {
   const rows = countBy([...policies.value, ...cases.value], (item) => item.regionName || '未标注地区').slice(0, 8)
@@ -551,17 +485,13 @@ onMounted(async () => {
   loading.value = true
   error.value = ''
   try {
-    const [summaryData, policyData, caseData, sourceData, universityData, platformData, visitSummaryData, policyRankData, caseRankData, visitTrendData] = await Promise.all([
+    const [summaryData, policyData, caseData, sourceData, universityData, platformData] = await Promise.all([
       getDashboardSummary().catch(() => ({})),
       getPolicies(),
       getCases(),
       getSources().catch(() => []),
       request.get('/public/university-opc').catch(() => null),
       getPlatformSites().catch(() => null),
-      getVisitSummary().catch(() => ({})),
-      getVisitRankings({ targetType: 'policy', limit: 5 }).catch(() => []),
-      getVisitRankings({ targetType: 'case', limit: 5 }).catch(() => []),
-      getVisitTrend({ days: 7 }).catch(() => []),
     ])
     summary.value = summaryData
     policies.value = policyData
@@ -569,10 +499,6 @@ onMounted(async () => {
     sources.value = sourceData
     universityRecords.value = Array.isArray(universityData) ? universityData : null
     platformSites.value = Array.isArray(platformData) ? platformData : null
-    visitSummary.value = visitSummaryData || {}
-    policyVisitRankings.value = policyRankData || []
-    caseVisitRankings.value = caseRankData || []
-    visitTrend.value = visitTrendData || []
   } catch {
     error.value = '资料分析数据暂时无法读取'
   } finally {

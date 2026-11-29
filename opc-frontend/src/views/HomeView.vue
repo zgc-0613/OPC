@@ -20,6 +20,8 @@
       </nav>
     </section>
 
+    <FeaturedCases />
+
     <section class="atlas-home-intro" aria-labelledby="atlas-intro-title">
       <div class="atlas-section-label" data-reveal>01 / 探索路径</div>
       <div class="atlas-intro-heading" data-reveal>
@@ -51,6 +53,7 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue'
 import { ArrowRight, ArrowUpRight, BriefcaseBusiness, ChartNoAxesCombined, FileText, GraduationCap, Landmark, Layers3, Search } from 'lucide-vue-next'
+import FeaturedCases from '@/components/FeaturedCases.vue'
 
 const homeRoot = ref(null)
 let revealObserver

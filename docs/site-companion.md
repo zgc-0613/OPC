@@ -17,8 +17,53 @@
 - `GET /api/public/companion/status`：返回模型和联网搜索是否可用，不返回密钥。
 - `POST /api/public/companion/chat`：接收 `message`、`mode`（`auto`、`site`、`web`）和最近 6 条 `history`，返回 `answer` 与可点击的 `references`。
 
-## 本机政策向量检索
+## 团队开发环境
 
-政策向量库为检索提供已审核的片段，网站业务数据继续由 MySQL `opc_platform` 提供。小助手按 MySQL 当前公开的政策 ID 筛选向量结果。使用装有 FastEmbed 的 Python 3.12 运行 `python scripts/serve_policy_embeddings.py`，向量服务读取已有索引的 BGE 模型和查询前缀，监听 `127.0.0.1:55433`。
+准备 Docker Compose 和 Python 3.12。在仓库根目录执行以下 PowerShell 命令。首次运行会下载数据库镜像和 BGE 模型。
 
-启动 Spring Boot 时传入 `OPC_POLICY_RAG_JDBC_URL`、`OPC_POLICY_RAG_USERNAME` 和 `OPC_POLICY_RAG_PASSWORD`。本机测试库地址为 `jdbc:postgresql://127.0.0.1:55432/opc_vector`，只读账号只查询 `policy_search.policy_passage`。向量服务故障时，小助手继续使用现有站内检索。对话仍保存在当前标签页。
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+py -3.12 -m venv .venv
+.venv/Scripts/python.exe -m pip install -r scripts/requirements-policy-rag-dev.txt
+docker compose -f compose.dev.yml up -d --wait
+.venv/Scripts/python.exe scripts/bootstrap_policy_rag_dev.py prepare
+.venv/Scripts/python.exe scripts/bootstrap_policy_rag_dev.py serve
+```
+
+macOS 或 Linux 使用 `python3.12 -m venv .venv`，并将 `.venv/Scripts/python.exe` 换为 `.venv/bin/python`。首次设置时将 `.env.example` 复制为 `.env`，已有 `.env` 时补齐项目所需的变量。
+
+`prepare` 将三条公开政策摘要写入本机 MySQL `opc_platform`，用同一批政策 ID 把摘要向量写入 PostgreSQL `opc_vector`，并用只读账号验证三条示例查询。样本包含可追溯来源，独立于线上数据。MySQL、PostgreSQL 和 BGE 分别监听 `127.0.0.1` 上的 `53306`、`55442`、`55443`。
+
+启动网站需要 JDK 17、Maven 和 Node.js。让 BGE 在原终端继续运行，在另一终端启动 Spring Boot：
+
+```powershell
+.venv/Scripts/python.exe scripts/bootstrap_policy_rag_dev.py backend
+```
+
+在第三个终端进入前端目录并启动 Vue：
+
+```powershell
+Set-Location opc-frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+打开终端提示的本地网址，在经纬小助手切换到「站内」，输入「杭州的 OPC 创业支持里面有哪些算力券和数据资源措施？」应看到杭州政策和可点击的资料来源。`.env` 中的 `OPC_COMPANION_DEEPSEEK_API_KEY` 留空时会展示检索结果。需要体验生成回答时，在本机 `.env` 填入自己的密钥并重启后端。
+
+从仓库根目录运行 `docker compose -f compose.dev.yml down` 可停止数据库并保留卷。换端口时同步更新 `.env` 中的端口与对应 JDBC 地址。改 BGE 端口时，同时更新 `OPC_POLICY_RAG_EMBEDDING_URL`，并给 `serve` 命令传入 `--port`。
+
+已有政策向量库的开发者可以继续单独运行 `python scripts/serve_policy_embeddings.py`，该入口默认读取原先的索引并监听 `127.0.0.1:55433`。Spring Boot 通过 `OPC_POLICY_RAG_JDBC_URL`、`OPC_POLICY_RAG_USERNAME`、`OPC_POLICY_RAG_PASSWORD` 和 `OPC_POLICY_RAG_EMBEDDING_URL` 连接对应服务，向量服务故障时继续使用站内检索。
+
+## 本地案例向量索引
+
+首批案例从现有 MySQL `opc_platform` 读取已发布且核验通过的记录和来源。索引内容包括案例摘要、商业模式、AI 工具和实际成效。PostgreSQL `opc_vector` 中的 `case_search.case_passage` 保存案例 ID、证据版本及来源，与政策共用 BGE 模型。助手检索时按 MySQL 当前证据版本过滤，撤回或改写后的旧片段会被排除。
+
+在已有正式案例数据和已初始化的本地 pgvector 环境中，将 MySQL 密码设为当前终端的 `MYSQL_PWD`，执行：
+
+```powershell
+.venv/Scripts/python.exe scripts/build_case_vector_index.py --mysql C:/path/to/mysql.exe --mysql-user your-local-user --container opc-pgvector-dev
+```
+
+MySQL 默认端口为 `3306`，可用 `--mysql-port` 修改。`--container` 使用本地 pgvector 容器名，`--model-cache` 可指定与政策共用的 BGE 缓存，导入结果和示例问题命中记录位于 `outputs/case-vector-pilot/index.json`。样本政策开发库只含三条政策，运行案例索引脚本需要包含首批案例的 MySQL 数据库。
+
+导入后，启动后端时设置 `OPC_COMPANION_CASE_RAG_ENABLED=true`。可在助手中试问「哪个案例用机械臂做咖啡，一个员工负责补货巡检？」首页精选卡片通过公开案例接口读取标题和摘要，可以独立浏览。

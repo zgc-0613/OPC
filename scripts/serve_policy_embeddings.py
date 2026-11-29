@@ -51,20 +51,23 @@ class EmbeddingHandler(BaseHTTPRequestHandler):
         self.send_json(200, {'model': MODEL_NAME, 'vector': vector})
 
 
+def serve(index, cache, port):
+    details = json.loads((index / 'index.json').read_text(encoding='utf-8'))
+    if details['model'] != MODEL_NAME or details['model_sha256'] != model_fingerprint(cache):
+        raise SystemExit('The cached model differs from the imported index')
+    with ThreadingHTTPServer(('127.0.0.1', port), EmbeddingHandler) as server:
+        server.model, server.np = embedder(cache)
+        server.model_lock = Lock()
+        server.query_prefix = details['query_prefix']
+        print(f'Policy embeddings ready on 127.0.0.1:{port}', flush=True)
+        server.serve_forever()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--port', type=int, default=55433)
     args = parser.parse_args()
-    cache = PILOT / 'models'
-    details = json.loads((PILOT / 'index-all-materials/index.json').read_text(encoding='utf-8'))
-    if details['model'] != MODEL_NAME or details['model_sha256'] != model_fingerprint(cache):
-        raise SystemExit('The cached model differs from the imported index')
-    with ThreadingHTTPServer(('127.0.0.1', args.port), EmbeddingHandler) as server:
-        server.model, server.np = embedder(cache)
-        server.model_lock = Lock()
-        server.query_prefix = details['query_prefix']
-        print(f'Policy embeddings ready on 127.0.0.1:{args.port}', flush=True)
-        server.serve_forever()
+    serve(PILOT / 'index-all-materials', PILOT / 'models', args.port)
 
 
 if __name__ == '__main__':

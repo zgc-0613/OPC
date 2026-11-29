@@ -1,0 +1,143 @@
+<template>
+  <section ref="section" class="featured-cases" aria-labelledby="featured-cases-title">
+    <header class="featured-heading">
+      <div>
+        <h2 id="featured-cases-title">精选 OPC 案例</h2>
+        <p>看看不同赛道的创业者，如何用 AI 把一个想法做成项目。</p>
+      </div>
+      <RouterLink class="all-cases" to="/cases">查看全部案例 <ArrowUpRight :size="17" aria-hidden="true" /></RouterLink>
+    </header>
+
+    <div v-if="cards.length" class="case-carousel">
+      <ul id="featured-case-track" ref="track" class="case-track" @scroll.passive="updatePosition">
+        <li v-for="card in cards" :key="card.id" class="case-card" :class="{ 'case-card-text-only': !card.cover || unavailableCovers.has(card.id) }">
+          <RouterLink :to="{ name: 'case-detail', params: { id: card.id } }" class="case-link">
+            <div v-if="card.cover && !unavailableCovers.has(card.id)" class="case-media">
+              <img :src="card.cover.src" :alt="card.cover.alt" loading="lazy" decoding="async" @error="unavailableCovers.add(card.id)" />
+            </div>
+            <div class="case-copy">
+              <p class="case-meta">{{ [card.subcategory || card.category, card.regionName].filter(Boolean).join(' · ') }}</p>
+              <h3>{{ card.title }}</h3>
+              <p class="case-summary">{{ card.summary }}</p>
+              <span class="case-details">阅读案例 <ArrowUpRight :size="15" aria-hidden="true" /></span>
+            </div>
+          </RouterLink>
+        </li>
+      </ul>
+      <div v-if="canGoBack || canGoForward" class="case-carousel-controls">
+        <button type="button" :disabled="!canGoBack" aria-label="上一个案例" aria-controls="featured-case-track" @click="move(-1)"><ArrowLeft :size="19" aria-hidden="true" /></button>
+        <button type="button" :disabled="!canGoForward" aria-label="下一个案例" aria-controls="featured-case-track" @click="move(1)"><ArrowRight :size="19" aria-hidden="true" /></button>
+      </div>
+    </div>
+    <p v-else class="case-state" role="status">{{ loaded ? '暂无精选案例，可前往案例索引浏览。' : '正在加载案例…' }}</p>
+  </section>
+</template>
+
+<script setup>
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-vue-next'
+import { getCases } from '@/api/case'
+
+const selection = [
+  { id: 44 },
+  { id: 4, cover: {
+    src: 'https://mediabluk.cnr.cn/img/cnr/CNRCDP/2025/1219/833915662dd04176611212079817781410.png?auth=323f0c77fb529966b5fe68294e2bb5b2',
+    alt: '苏州人工智能产业园 9㎡ 咖啡店，相城元和街道供图',
+  } },
+  { id: 11 },
+  { id: 28, cover: {
+    src: 'https://cms.justailab.xyz/uploads/opc_to_waic_justai_founder_lucas_01_b45591faa4.png',
+    alt: 'JustAI 官网发布的世界人工智能大会案例配图',
+  } },
+]
+const section = ref(null)
+const track = ref(null)
+const cases = ref([])
+const loaded = ref(false)
+const unavailableCovers = ref(new Set())
+const canGoBack = ref(false)
+const canGoForward = ref(false)
+const cards = computed(() => {
+  const byId = new Map(cases.value.map(item => [Number(item.id), item]))
+  return selection.filter(item => byId.has(item.id)).map(item => ({ ...byId.get(item.id), ...item }))
+})
+let observer
+
+function updatePosition() {
+  if (!track.value) return
+  const { scrollLeft, scrollWidth, clientWidth } = track.value
+  canGoBack.value = scrollLeft > 2
+  canGoForward.value = scrollWidth - clientWidth - scrollLeft > 2
+}
+
+function move(direction) {
+  const row = track.value
+  const cardWidth = row?.firstElementChild?.getBoundingClientRect().width
+  if (!cardWidth) return
+  const gap = Number.parseFloat(getComputedStyle(row).columnGap) || 0
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  row.scrollBy({ left: direction * (cardWidth + gap), behavior: reducedMotion ? 'instant' : 'smooth' })
+}
+
+async function loadCases() {
+  observer?.disconnect()
+  try {
+    const result = await getCases({ ids: selection.map(item => item.id).join(',') })
+    cases.value = Array.isArray(result) ? result : []
+  } catch {
+    cases.value = []
+  } finally {
+    loaded.value = true
+    await nextTick()
+    updatePosition()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('resize', updatePosition)
+  if (!('IntersectionObserver' in window)) {
+    loadCases()
+    return
+  }
+  observer = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) loadCases()
+  }, { rootMargin: '240px 0px' })
+  observer.observe(section.value)
+})
+
+onUnmounted(() => {
+  observer?.disconnect()
+  window.removeEventListener('resize', updatePosition)
+})
+</script>
+
+<style scoped>
+.featured-cases { max-width: 1500px; margin: 0 auto; padding: clamp(46px, 7vw, 96px) clamp(24px, 5vw, 80px) 12px; color: var(--ink, #253a32); }
+.featured-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; margin-bottom: 26px; }
+.featured-heading h2 { margin: 0; font-size: clamp(1.65rem, 3.15vw, 2.65rem); line-height: 1.16; font-weight: 700; }
+.featured-heading p { margin: 12px 0 0; color: var(--muted, #52685f); line-height: 1.65; }
+.all-cases, .case-details { display: inline-flex; align-items: center; gap: 7px; color: var(--accent, #3e6053); font-weight: 600; }
+.all-cases:hover { text-decoration: underline; text-underline-offset: 4px; }
+.case-track { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, calc((100% - 40px) / 3.12)); gap: 20px; margin: 0; padding: 2px 2px 14px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; scrollbar-color: var(--line-strong, #b5c7bf) transparent; }
+.case-card { display: flex; flex-direction: column; overflow: hidden; min-width: 0; border: 1px solid var(--line, #dbe5df); border-radius: 15px; background: var(--paper, #fff); scroll-snap-align: start; }
+.case-card:focus-within { outline: 2px solid var(--accent, #3e6053); outline-offset: -2px; }
+.case-link { display: flex; flex-direction: column; flex: 1; color: inherit; }
+.case-link:hover h3 { color: var(--accent, #3e6053); }
+.case-media { overflow: hidden; aspect-ratio: 3 / 2; background: var(--soft-2, #eaf0ec); }
+.case-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.case-copy { display: flex; flex: 1; flex-direction: column; gap: 8px; padding: 18px; }
+.case-copy p, .case-copy h3 { margin: 0; }
+.case-copy h3 { font-size: 1.14rem; line-height: 1.45; overflow-wrap: anywhere; }
+.case-meta { color: var(--muted, #52685f); font-size: .8rem; }
+.case-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--text, #3f554a); font-size: .9rem; line-height: 1.65; }
+.case-card-text-only .case-summary { -webkit-line-clamp: 6; }
+.case-card-text-only .case-copy { padding-top: clamp(24px, 4vw, 42px); }
+.case-details { margin-top: auto; padding-top: 9px; font-size: .86rem; }
+.case-carousel-controls { display: flex; justify-content: end; gap: 9px; padding-top: 8px; }
+.case-carousel-controls button { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid var(--line-strong, #b5c7bf); border-radius: 50%; background: var(--paper, #fff); color: var(--accent, #3e6053); cursor: pointer; }
+.case-carousel-controls button:hover:not(:disabled) { background: var(--accent-soft, #e5eee7); }
+.case-carousel-controls button:disabled { opacity: .4; cursor: default; }
+.case-state { color: var(--muted, #52685f); }
+@media (max-width: 1000px) { .case-track { grid-auto-columns: 44%; gap: 16px; } }
+@media (max-width: 620px) { .case-track { grid-auto-columns: 84%; gap: 12px; } .case-copy { padding: 14px; } }
+</style>
