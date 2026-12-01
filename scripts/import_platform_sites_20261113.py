@@ -83,7 +83,7 @@ def local_connection():
 
 def remote_connection():
     sys.path.insert(0, str(ROOT))
-    deploy = runpy.run_path(str(ROOT / ".codex_deploy_opc.py"))
+    deploy = runpy.run_path(str(ROOT / "scripts" / "deploy_opc.py"))
     transfer = runpy.run_path(str(ROOT / "scripts" / "deploy_current_scp.py"))
     deploy["load_local_deploy_secrets"](os.environ, deploy["LOCAL_DEPLOY_SECRET_FILE"])
     client = deploy["connect"]()

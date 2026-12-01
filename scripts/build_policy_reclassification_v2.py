@@ -1,8 +1,8 @@
 import json,re
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-rows=json.loads((ROOT/'outputs/policies-production-20260826.json').read_text(encoding='utf8'))
-outdir=ROOT/'outputs/policy-reclassification-20260828'; outdir.mkdir(exist_ok=True)
+rows=json.loads((ROOT/'outputs/archive/policy-evidence/V1-20260826/policies-production-20260826.json').read_text(encoding='utf8'))
+outdir=ROOT/'outputs/archive/policy-review/V2-20260828'; outdir.mkdir(parents=True, exist_ok=True)
 CATS={
  'computing_support':('算力技术',['算力','智算','模型券','Token','大模型','智能体','数据集','数据标注','算法','低代码','API']),
  'funding_subsidy':('财政激励',['补贴','补助','奖励','资助','减免','税费','社保补贴','培训补贴','数据券']),

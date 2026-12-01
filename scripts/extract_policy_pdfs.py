@@ -6,8 +6,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / '.release-tools'))
 from pypdf import PdfReader
 
-folder = ROOT / 'outputs/policy-full-texts-20260826'
-manifest_path = ROOT / 'outputs/policy-full-text-manifest-20260826.json'
+folder = ROOT / 'outputs/archive/policy-corpus/V1-20260826/texts'
+manifest_path = ROOT / 'outputs/archive/policy-corpus/V1-20260826/policy-full-text-manifest-20260826.json'
 manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
 by_id = {row['id']: row for row in manifest}
 results = []

@@ -173,6 +173,9 @@ public class CompanionService {
                 case "policy_reprint" -> "政策转载全文";
                 case "policy_summary" -> "政策摘要";
                 case "case_summary" -> "已核验案例资料";
+                case "university_verified" -> "已核验高校资料";
+                case "platform_directory" -> "平台目录";
+                case "platform_pending" -> "平台目录线索（待核验）";
                 case "news_report" -> "新闻报道";
                 case "press_conference" -> "发布会实录";
                 default -> item.type();

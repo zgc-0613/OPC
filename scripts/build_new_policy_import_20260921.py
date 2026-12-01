@@ -9,7 +9,7 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path(r"D:\qq文件\新增OPC政策整合表_20260921_7条.xlsx")
-OUT = ROOT / "outputs" / "policy-new-20260921"
+OUT = ROOT / "outputs" / "archive/policy-import/V3-20260921"
 BATCH = "policy-new-20260921"
 REVIEWER = "manual-workbook-20260921"
 ACCESS_DATE = "2026-09-21"

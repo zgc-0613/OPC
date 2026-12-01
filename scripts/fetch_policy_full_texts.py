@@ -8,8 +8,8 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-records = json.loads((ROOT / 'outputs/policies-production-20260826.json').read_text(encoding='utf-8'))
-OUT = ROOT / 'outputs/policy-full-texts-20260826'
+records = json.loads((ROOT / 'outputs/archive/policy-evidence/V1-20260826/policies-production-20260826.json').read_text(encoding='utf-8'))
+OUT = ROOT / 'outputs/archive/policy-corpus/V1-20260826/texts'
 OUT.mkdir(parents=True, exist_ok=True)
 
 def field(row, camel, snake):
@@ -121,7 +121,7 @@ def fetch(row):
 with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
     manifest = list(pool.map(fetch, records))
 
-target = ROOT / 'outputs/policy-full-text-manifest-20260826.json'
+target = ROOT / 'outputs/archive/policy-corpus/V1-20260826/policy-full-text-manifest-20260826.json'
 target.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
 print(json.dumps({
     'records': len(manifest),

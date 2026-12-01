@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-DEPLOY = runpy.run_path(str(ROOT / ".codex_deploy_opc.py"))
+DEPLOY = runpy.run_path(str(ROOT / "scripts" / "deploy_opc.py"))
 FRONTEND = ROOT / "opc-frontend" / "dist"
 BACKEND = ROOT / "opc-backend" / "target" / "opc-backend-0.0.1-SNAPSHOT.jar"
 MIGRATIONS = [

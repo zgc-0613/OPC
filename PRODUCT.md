@@ -1,36 +1,31 @@
-# Product
+# SoloFirm 产品说明
 
-## Register
+## 产品类型
 
-product
+`product`（以资料检索和证据核查为主的产品界面）。
 
-## Users
+## 用户
 
-SoloFirm serves Chinese entrepreneurs, researchers, and policy analysts investigating one-person companies and AI-enabled entrepreneurship. They use the public interface to move quickly from a broad opportunity question to verifiable policies, cases, regions, source records, and original evidence.
+面向研究一人公司和 AI 创业的中文用户，包括创业者、研究者和政策分析人员。用户从一个初步问题出发，逐步定位可核验的政策、案例、地区、来源记录和原始证据。
 
-## Product Purpose
+## 产品目标
 
-SoloFirm is a public index for AI + OPC policies, entrepreneurial cases, regional coverage, and traceable sources. Success means a user can understand the landscape at a glance, narrow the dataset with predictable filters, open the relevant record, and return to the original source without losing trust in the data.
+SoloFirm 提供 AI-OPC 政策、创业案例、地区覆盖和资料来源索引。用户可以快速查看资料概况，用稳定的筛选规则缩小范围，打开相关条目，再回到原始来源核对。
 
-## Brand Personality
+## 品牌与交互
 
-Cinematic, rigorous, focused. The experience should feel editorial and visionary while remaining calm enough for repeated research work. Motion creates orientation and emphasis; it must never obscure data or slow down a task.
+首页形成明确的视觉印象。工作页面保持严谨、克制，便于反复查阅。动效用于定位和强调，包容需要减少动效的用户。
 
-## Anti-references
+1. **证据和操作始终可达。** 保留路由、筛选、来源链接、状态和数据关系。
+2. **首页确立视觉风格。** 首屏之后使用适合阅读和研究的工作区。
+3. **按需展示细节。** 用标题引导内容区域，表格和密集字段便于扫读。
+4. **来源和时间清楚可见。** 将证据出处、状态、日期和数量作为直接可查的信息。
+5. **动效交代层级。** 用克制的上移、淡入和滚动动效，并提供完整的减少动效模式。
 
-- Generic blue or slate SaaS dashboards with interchangeable cards and neon network decoration.
-- Marketing pages that replace useful data with slogans, decorative metrics, or empty visual spectacle.
-- Visual redesigns that rename SoloFirm, redraw its existing mark, remove content, hide controls, or alter route/API semantics.
-- Overactive motion, glass effects, gradient text, nested cards, and low-contrast cinematic styling.
+## 设计边界
 
-## Design Principles
+避免通用蓝灰 SaaS 卡片、霓虹网络装饰、装饰性指标、过量动效、玻璃效果、渐变文字和低对比度样式。保留 SoloFirm 名称、品牌标识、内容、控件、路由与接口语义。
 
-1. Preserve evidence and action: every existing route, filter, source link, state, and data relationship remains reachable.
-2. Lead with one memorable frame: the SoloFirm hero establishes the cinematic identity, then yields to legible working surfaces.
-3. Reveal complexity progressively: large editorial statements introduce each area, while dense information stays scan-friendly and task-oriented.
-4. Make provenance visible: source traceability, status, dates, and counts should read as first-class product information.
-5. Motion explains hierarchy: use restrained pull-up, fade, and scroll-linked reveals with complete reduced-motion fallbacks.
+## 无障碍
 
-## Accessibility & Inclusion
-
-Preserve semantic landmarks, accessible names, keyboard-operable controls, visible focus, and strong text contrast. Respect `prefers-reduced-motion`, keep content visible without animation, avoid color-only state communication, and ensure Chinese and English labels remain legible across mobile, tablet, and desktop layouts.
+保持语义结构、可访问名称、键盘操作、清晰焦点和足够的文字对比度。支持 `prefers-reduced-motion`，静态状态下也能完整阅读。状态同时用文字或图标表达。在手机、平板和桌面上检查中英文标签的可读性。

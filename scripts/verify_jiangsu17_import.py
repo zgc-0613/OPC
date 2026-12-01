@@ -2,7 +2,7 @@ import importlib.util, os, sys
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root))
-sp=importlib.util.spec_from_file_location('d',root/'.codex_deploy_opc.py'); d=importlib.util.module_from_spec(sp); sys.modules['d']=d; sp.loader.exec_module(d)
+sp=importlib.util.spec_from_file_location('d',root/'scripts' / 'deploy_opc.py'); d=importlib.util.module_from_spec(sp); sys.modules['d']=d; sp.loader.exec_module(d)
 d.load_local_deploy_secrets(os.environ,d.LOCAL_DEPLOY_SECRET_FILE); c=d.connect()
 sql="""SET NAMES utf8mb4;
 SELECT COUNT(*) AS total_policies FROM policies;

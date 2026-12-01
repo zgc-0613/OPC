@@ -5,8 +5,8 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-records = json.loads((ROOT / 'outputs/policies-production-20260826.json').read_text(encoding='utf-8'))
-manifest = {r['id']: r for r in json.loads((ROOT / 'outputs/policy-full-text-manifest-20260826.json').read_text(encoding='utf-8'))}
+records = json.loads((ROOT / 'outputs/archive/policy-evidence/V1-20260826/policies-production-20260826.json').read_text(encoding='utf-8'))
+manifest = {r['id']: r for r in json.loads((ROOT / 'outputs/archive/policy-corpus/V1-20260826/policy-full-text-manifest-20260826.json').read_text(encoding='utf-8'))}
 
 labels = {
     'comprehensive': '综合发展政策',
@@ -65,7 +65,7 @@ def clean_structured_text(row):
 
 def source_text(row):
     item = manifest[row['id']]
-    path = Path(item['textFile']) if item.get('textFile') else ROOT / 'outputs/policy-full-texts-20260826' / f"{row['id']}.txt"
+    path = Path(item['textFile']) if item.get('textFile') else ROOT / 'outputs/archive/policy-corpus/V1-20260826/texts' / f"{row['id']}.txt"
     if path.exists():
         return path.read_text(encoding='utf-8', errors='replace'), item.get('selectedKind') or 'original_powershell'
     return clean_structured_text(row), 'structured_record_only'
@@ -99,7 +99,7 @@ for row in records:
         involved.insert(0, primary)
     tags = ([primary] if primary == 'comprehensive' else []) + involved
     item = manifest[row['id']]
-    local_text = ROOT / 'outputs/policy-full-texts-20260826' / f"{row['id']}.txt"
+    local_text = ROOT / 'outputs/archive/policy-corpus/V1-20260826/texts' / f"{row['id']}.txt"
     read_status = 'source_text_read' if item.get('textFile') or local_text.exists() else 'source_access_limited_structured_record_review'
     result.append({
         'id': row['id'],
@@ -117,9 +117,9 @@ for row in records:
         'needsAdminReview': True,
     })
 
-json_path = ROOT / 'outputs/policy-manual-review-round2-encoding-fixed-20260826.json'
+json_path = ROOT / 'outputs/archive/policy-evidence/V1-20260826/policy-manual-review-round2-encoding-fixed-20260826.json'
 json_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
-csv_path = ROOT / 'outputs/policy-manual-review-round2-encoding-fixed-20260826.csv'
+csv_path = ROOT / 'outputs/archive/policy-evidence/V1-20260826/policy-manual-review-round2-encoding-fixed-20260826.csv'
 fields = ['id','title','status','primaryTypeLabel','replacementTagLabels','sourceReadStatus','selectedSourceKind','sourceTextLength','classificationEvidence','originalUrl','needsAdminReview']
 with csv_path.open('w', encoding='utf-8-sig', newline='') as handle:
     writer = csv.DictWriter(handle, fieldnames=fields)

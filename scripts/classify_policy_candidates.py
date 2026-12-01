@@ -3,10 +3,10 @@ import re
 from collections import Counter
 from pathlib import Path
 
-src = Path('outputs/policies-production-20260826.json')
-out = Path('outputs/policy-classification-candidates-20260826.json')
+src = Path('outputs/archive/policy-evidence/V1-20260826/policies-production-20260826.json')
+out = Path('outputs/archive/policy-evidence/V1-20260826/policy-classification-candidates-20260826.json')
 records = json.loads(src.read_text(encoding='utf-8'))
-evidence_path = Path('outputs/policy-source-evidence-sentences-20260826.json')
+evidence_path = Path('outputs/archive/policy-evidence/V1-20260826/policy-source-evidence-sentences-20260826.json')
 evidence = {r['id']: r for r in json.loads(evidence_path.read_text(encoding='utf-8'))} if evidence_path.exists() else {}
 
 # Closed seven-category taxonomy. Legacy tags are evidence inputs only.

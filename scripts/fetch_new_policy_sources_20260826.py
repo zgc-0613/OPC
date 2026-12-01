@@ -9,8 +9,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RECORDS = json.loads((ROOT / "outputs/policy-new-gd-zj-xj-20260826/classification-review.json").read_text(encoding="utf-8"))
-OUT = ROOT / "outputs/policy-new-gd-zj-xj-20260826/source-texts"
+RECORDS = json.loads((ROOT / "outputs/archive/policy-import/V2-20260826/classification-review.json").read_text(encoding="utf-8"))
+OUT = ROOT / "outputs/archive/policy-import/V2-20260826/source-texts"
 OUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -111,7 +111,7 @@ def fetch(row):
 def main():
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         manifest = list(pool.map(fetch, RECORDS))
-    target = ROOT / "outputs/policy-new-gd-zj-xj-20260826/source-manifest.json"
+    target = ROOT / "outputs/archive/policy-import/V2-20260826/source-manifest.json"
     target.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({
         "records": len(manifest),

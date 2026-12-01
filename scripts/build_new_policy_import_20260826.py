@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ROOT / "outputs/policy-new-gd-zj-xj-20260826"
+BASE = ROOT / "outputs/archive/policy-import/V2-20260826"
 ROWS = json.loads((BASE / "classification-review.json").read_text(encoding="utf-8"))
 BATCH = "policy-gd-zj-xj-20260826"
 ACCESS_DATE = "2026-08-26"

@@ -14,7 +14,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 
 
 SOURCE_DIR = Path(r"E:\个人发展\0-科研\OPC\opc-sci\调研表\高校")
-OUTPUT_DIR = Path("outputs/university-opc-20260825")
+OUTPUT_DIR = Path("outputs/archive/university-opc/V1-20260825")
 SOURCE_XLSX = SOURCE_DIR / "高校OPC数据集.xlsx"
 OUTPUT_XLSX = OUTPUT_DIR / "高校OPC数据集_整理版.xlsx"
 

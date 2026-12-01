@@ -4,7 +4,7 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path(r"e:\个人发展\0-科研\OPC\opc-sci\调研表\高校OPC社区配套表_20260818.xlsx")
-OUT = ROOT / "outputs/university-opc-20260826"
+OUT = ROOT / "outputs/archive/university-opc/V2-20260826"
 
 
 def q(v):

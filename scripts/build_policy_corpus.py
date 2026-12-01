@@ -24,8 +24,8 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT = ROOT / 'outputs' / 'policy-vector-pilot'
-LEGACY = ROOT / 'outputs' / 'policy-full-text-manifest-20260826.json'
-LEGACY_TEXT = ROOT / 'outputs' / 'policy-full-texts-20260826'
+LEGACY = ROOT / 'outputs' / 'archive/policy-corpus/V1-20260826/policy-full-text-manifest-20260826.json'
+LEGACY_TEXT = ROOT / 'outputs' / 'archive/policy-corpus/V1-20260826/texts'
 MAX_BYTES = 16 * 1024 * 1024
 MANAGED_DNS_SUBNET = ipaddress.ip_network('198.18.0.0/15')
 CONTENT = ('.TRS_Editor, .TRS_UEDITOR, #UCAP-CONTENT, #zoom, #Zoom, #vsb_content, '

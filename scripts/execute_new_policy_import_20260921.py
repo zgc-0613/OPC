@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BASE = ROOT / "outputs" / "policy-new-20260921"
+BASE = ROOT / "outputs" / "archive/policy-import/V3-20260921"
 REVIEWER = "manual-workbook-20260921"
 BATCH = "policy-new-20260921"
 
@@ -16,7 +16,7 @@ BATCH = "policy-new-20260921"
 def deploy_module():
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    spec = importlib.util.spec_from_file_location("opc_deploy", ROOT / ".codex_deploy_opc.py")
+    spec = importlib.util.spec_from_file_location("opc_deploy", ROOT / "scripts" / "deploy_opc.py")
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)

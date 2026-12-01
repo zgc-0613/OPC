@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 def main():
     if str(ROOT) not in sys.path: sys.path.insert(0, str(ROOT))
-    spec=importlib.util.spec_from_file_location('opc_deploy', ROOT/'.codex_deploy_opc.py')
+    spec=importlib.util.spec_from_file_location('opc_deploy', ROOT/'scripts' / 'deploy_opc.py')
     module=importlib.util.module_from_spec(spec); sys.modules[spec.name]=module; spec.loader.exec_module(module)
     module.load_local_deploy_secrets(os.environ, module.LOCAL_DEPLOY_SECRET_FILE)
     sql="""

@@ -37,7 +37,7 @@ python scripts/import_policy_excel.py --write-sql
 生成文件：
 
 ```text
-outputs/import_policies_policy_excel_20260704.sql
+outputs/archive/policy-import/V1-20260704/import_policies_policy_excel_20260704.sql
 ```
 
 这个 SQL 文件不会自动执行，需要先人工检查，再在 MySQL 的 `opc_platform` 数据库中执行。
@@ -51,7 +51,7 @@ python scripts/import_policy_excel.py --limit 5
 生成前 5 条的 SQL：
 
 ```powershell
-python scripts/import_policy_excel.py --limit 5 --write-sql --output outputs/import_policies_sample.sql
+python scripts/import_policy_excel.py --limit 5 --write-sql --output outputs/samples/import_policies_sample.sql
 ```
 
 ## 4. 导入逻辑

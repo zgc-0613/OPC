@@ -2,8 +2,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-src = ROOT / 'outputs/policy-review-20260827/jiangsu17-raw.json'
-out = ROOT / 'outputs/policy-review-20260827/jiangsu17-review.md'
+src = ROOT / 'outputs/archive/policy-review/V1-20260827/jiangsu17-raw.json'
+out = ROOT / 'outputs/archive/policy-review/V1-20260827/jiangsu17-review.md'
 d = json.loads(src.read_text(encoding='utf-8'))
 prim = {117:'综合发展政策',118:'综合发展政策',119:'综合发展政策',120:'综合发展政策',121:'综合发展政策',122:'制度治理',123:'综合发展政策',124:'综合发展政策',125:'综合发展政策',126:'综合发展政策',127:'综合发展政策',128:'综合发展政策',129:'制度治理',130:'综合发展政策',131:'制度治理',132:'综合发展政策',133:'综合发展政策'}
 fields = [('具体政策·算力支持','算力技术'),('具体政策·资金补贴','财政激励'),('具体政策·场地工位','制度治理'),('具体政策·场景需求','场景开放'),('具体政策·人才服务','人才培育'),('具体政策·投资融资','金融资本'),('具体政策·其他','制度治理')]

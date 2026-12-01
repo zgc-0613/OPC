@@ -1,35 +1,37 @@
-# Agent Phase Two Final Closure
+# 研究助手第二阶段最终验收
 
-## Status
+以下为历史开发与验收记录。版本号、测试结果和线上状态对应各条记录当时的环境。
 
-Agent Phase Two is complete and deployed as `/opt/opc/releases/20260728-130142`. The same-batch real Provider candidate gate, one production switch, production migrations, three production research chains, health/auth checks and resource cleanup all passed.
+## 状态
 
-## Multi-round protocol
+代理第二阶段已完成并部署到 `/opt/opc/releases/20260728-130142`.同批量的真正供应商候选门，一个生产版本切换，生产迁移，三种生产研究链，health/auth检查和资源清理都通过了.
 
-`agent-research-v2` no longer asks the model to guess dependent identifiers before retrieval:
+## 多轮协议
 
-1. The initial plan describes intent and independent `search_cases` or `search_policies` requests.
-2. The server validates profile boundaries, executes the searches and creates a compact `_authorized` projection.
-3. A bounded continuation round receives actual same-Run case, policy and source identities plus necessary evidence summaries.
-4. The continuation may request `compare_cases`, `get_source`, another bounded search, `final`, or `evidence_insufficient`.
-5. Dependent tools must name a completed same-Run request in `dependsOn` and use only IDs authorized by that request.
-6. The final synthesis runs only after dependent execution and is normalized against the current Run source allowlist.
+`agent-research-v2`不再要求模型在检索之前猜测依赖识别符:
 
-The protocol uses closed Schemas and finite enums. It does not evaluate JSONPath, scripts, expressions or model-supplied code. Existing independent one-plan searches remain compatible.
+1. 起初的计划描述了意图和独立的 `search_cases`或 `search_policies`请求。
+2. 服务器验证了个人资料界限，执行搜索并创建了一个紧  的`_authorized`投影。
+3. 接下来，一个有限的连续轮将获得实际相同运行案例，政策和来源身份以及必要的证据总结。
+4. 继续可以要求 `compare_cases`, `get_source`,另一个有限的搜索，`final`或 `evidence_insufficient`.
+5. 依赖工具必须在 `dependsOn` 中指定已填写的同运行请求，并且只使用该请求授权的 IDs.
+6. 最终合成仅在依赖执行后运行，并且与当前的运行源允许列表进行正常化。
 
-## Authorization and research boundaries
+该协议使用封闭的方案和有限的编号.它不评估JSONPath,脚本，表达式或提供模型代码.现有的独立单规划搜索仍然兼容。
 
-The current session profile owns the selected industry. Model keywords may narrow retrieval but cannot replace `industryTagId`. Region arguments expose controlled scopes (`selected`, `parent`, `national`, `cross_region_reference`); `AgentRegionResolver` resolves their database IDs and the tool layer rechecks authorization.
+## 授权和研究的限制
 
-Actual search results flow into `AgentToolContext` as request-scoped authorization. Case IDs authorize only case operations; source IDs authorize only source/citation operations. IDs cannot cross Runs or unresolved dependencies. Cross-region evidence is explicitly marked as reference material.
+目前的会话配置文件拥有所选行业.模型关键字可能缩小检索，但不能取代 `industryTagId`.区域参数暴露控制范围 (`selected`, `parent`, `national`, `cross_region_reference`); `AgentRegionResolver`解决他们的数据库 IDs 和工具层重新检查授权。
 
-When an established conversation explicitly changes its region or industry, the service returns `CONFLICT` and `需要基于新条件创建研究` before inserting a message or reserving Tokens. Merely comparing another region does not mutate the profile.
+实际搜索结果作为请求范围的授权流入`AgentToolContext`中.案例 IDs只允许案件操作。来源 IDs仅批准 source/citation操作. IDs不能跨越运行或未解决依赖性.跨地区证据被明确标记为参考材料。
 
-## Tool result and evidence counts
+当一个已建立的对话明确改变其区域或行业时,服务在插入消息或预留代币之前返回`CONFLICT`和 `需要基于新条件创建研究`.仅仅将另一个地区进行比较不会改变配置文件.
 
-The full typed tool audit and Provider context are separate representations. Complete audit JSON is capped at 128 KiB measured in UTF-8 bytes. The compact model projection is capped at 12 KiB and deterministically truncates fields, then items, without emitting partial JSON. It reports `totalCount`, `returnedCount` and `truncated`. Only returned `_authorized` items contribute IDs, coverage and citations.
+## 工具结果和证据数量
 
-The evidence API retains `items` and `groups` and adds:
+完整的类型工具审计和提供商背景是单独的表述。 JSON 上限为 128 KiB 测量为 UTF-8 紧  模型投影量为 12 KiB 并且确定性地切断了字段，然后是物体，而不会发出部分 JSON. 它的报告 `totalCount`, `returnedCount` 和 `truncated`仅返回 `_authorized` 捐助物品 IDs、覆盖面和引用。
+
+证据API保留`items`和 `groups`,并补充道:
 
 - `availableCount`
 - `totalCount`
@@ -37,101 +39,101 @@ The evidence API retains `items` and `groups` and adds:
 - `availableGroups`
 - `totalGroups`
 
-Unavailable records remain status markers but do not count as available evidence and cannot be cited. The Assistant shows `可用 X 项，共 Y 项`, or `当前资料已失效，请重新检索` when no usable evidence remains.
+无可用记录仍然是状态标记,但不被视为有证据,不能引用.助理显示`可用 X 项，共 Y 项`或 `当前资料已失效，请重新检索`没有可用的证据.
 
-## Independent Assistant route
+## 独立助理航线
 
-`/assistant` is a lazy top-level protected route under `AssistantLayout`, outside `MainLayout`. The layout supplies the SoloFirm exit, current research title, materials command and account entry without the public archive navigation. `AssistantView` retains history, drafts, citations, polling, retry and first-message behavior.
+`/assistant`是一个低调的顶级保护路线，在`AssistantLayout`下面，除了 `MainLayout`.布局提供SoloFirm出口，当前研究标题，材料命令和帐户输入而没有公共档案导航。 `AssistantView`保留历史，草案，引用，民意调查，重新尝试和首次消息行为。
 
-Desktop contains one history rail, one conversation/Composer area and one optional evidence drawer. Tablet and phone use mutually exclusive, focus-restoring drawers. Escape closes the active drawer. The workspace uses bounded `100vh`/`100dvh` dimensions, independent conversation scrolling, safe-area Composer padding and coarse-pointer targets of at least 44 px.
+桌面包含一个历史轨道，一个 conversation/Composer区域和一个可选的证据抽  .平板电脑和手机使用相互排斥的重点恢复抽  .逃跑关闭了活跃抽  .工作区使用有限的 `100vh`/`100dvh`尺寸，独立对话滚动，安全区组合器填充以及至少 44 px的大小指针目标。
 
-## Replay and side effects
+## 复制和副作用
 
-The sanitized replay fixture contains 15 contract shapes. `AgentContractReplayTest` owns controlled diagnostic plus Provider/tool invocation counts. Service and MySQL lifecycle tests own Run and Provider Call status, actual/reserved Token settlement, rollback, absence of invalid structured results/messages/evidence, and duplicate-settlement safety.
+清洁的重播装置包含15合同形状。 `AgentContractReplayTest`拥有控制诊断加上 Provider/tool调用数量.服务和 MySQL生命周期测试具有运行和提供商呼叫状态，actual/reserved令牌结算,反弹，无不有效结构化 results/messages/evidence,并复制结算安全性。
 
-No fixture stores an API key, prompt, original user question, complete Provider response, production evidence text, cookie or private URL.
+没有存储API关键，提示，原始用户问题，提供商的完整响应，生产证据文本，cookie或私人 URL.
 
-## Candidate and production order
+## 候选环境和生产顺序
 
-The release gate is:
+释放门是:
 
-1. Pass local tests and builds.
-2. Upload a timestamped candidate release and verify hashes without changing current production.
-3. Copy the current production database into an isolated candidate database.
-4. Apply precheck, migration and postcheck to the candidate only.
-5. Start the candidate runtime on `127.0.0.1:18082`.
-6. Run the Provider connection check and policy, dynamic case-comparison and dynamic source-verification scenarios.
-7. Clean candidate identities, data, runtime and database.
-8. Only after success, back up production, run the hash-matched migration once, switch `/opt/opc/current` once and restart production.
-9. Run health, authorization, history, settlement and temporary-data cleanup checks.
+1. 通过本地测试，并建立。
+2. 装载一个时间标签的候选发布，并验证  除没有改变当前产量。
+3. 复制当前的生产数据库，将其转化为一个孤立的候选环境数据库。
+4. 申请预审，迁移和后审仅向候选环境。
+5. 开始候选环境运行时间在 `127.0.0.1:18082`.
+6. 运行提供商连接检查和政策，动态案例比较和动态源验证场景。
+7. 清除候选环境的身份，数据，运行时间和数据库。
+8. 只有成功后，备份生产，一次运行  合迁移，一次切换 `/opt/opc/current`并重新启动生产。
+9. 进行健康，授权，历史，定居和临时数据清理检查。
 
-Candidate failure performs no production backup, migration, restart or switch. Cleanup errors append sanitized notes and never replace the primary candidate error.
+候选失败不会执行任何生产备份，迁移，重启或开关.清洁错误添加了无毒的注释，从来没有取代主要候选错误。
 
-## Candidate results
+## 候选环境结果
 
-The Phase 28 attempts remain the first deterministic compatibility record: `INVALID_DEPENDENCIES`, `UNCITED_FACT`, then a policy pass followed by case-comparison `evidence_insufficient`. The Phase 29 candidate batches exercised the corrected continuation and measured budgets without changing production:
+阶段 28 试图仍然是第一个确定性兼容性的记录: `INVALID_DEPENDENCIES`, `UNCITED_FACT`经过相关的调查，`evidence_insufficient`阶段 29 申请批次未经生产变化，进行了调整的延续和测量预算:
 
-- With a 24,000-Token runtime budget, policy lookup passed in 3 rounds/1 tool with 11,488 Tokens, 2 citations and 30,427 ms. Source verification passed in 3 rounds/3 tools with 15,264 Tokens, 2 citations and 49,436 ms. Comparison failed `AGENT_TOKEN_LIMIT` after 4 rounds/3 tools and 25,422 actual Tokens.
-- With the 28,000-Token build, source verification passed in 4 rounds/3 tools with 23,524 Tokens and 2 citations; policy failed `UNKNOWN_FIELDS` and comparison failed `TRUNCATED_RESPONSE`.
-- After bounded planning recovery, policy failed `AGENT_TOKEN_LIMIT` after 5 rounds/3 tools and 31,429 actual Tokens; comparison reached two tools but failed `UNCITED_RECOMMENDATION`; source verification failed `INVALID_RESEARCH_QUESTIONS`.
-- The terminal-only Schema build stopped at the pre-scenario connection gate with `PROVIDER_CONNECTION_FAILED`. Candidate runtime and database cleanup completed.
+- 带 24,0- 运行时预算，政策调查通过 3 rounds/1 工具工具的工具 11,488 东尼 2 和物证和 30,427 ms. 通过 3 rounds/3 工具工具 15,264 东尼 2 和物证和 49,436 ms. 比较失败 `AGENT_TOKEN_LIMIT` 之后 4 rounds/3 工具、工具和工具 25,422 实际的代号。
+- 随着28,0-当权的建立，源核查在4 rounds/3工具中通过,并附有23,524 Tokens和2引文。政策失败`UNKNOWN_FIELDS`和比较失败`TRUNCATED_RESPONSE`。
+- 经过有限的计划恢复后，政策失败 `AGENT_TOKEN_LIMIT` 在 5 rounds/3工具和 31,429实际Token之后。比较达到两个工具但失败 `UNCITED_RECOMMENDATION`;源验证失败 `INVALID_RESEARCH_QUESTIONS`.
+- 仅为终端的Schema构建在前场景连接门上停止了 `PROVIDER_CONNECTION_FAILED`.候选运行时间和数据库清理完成。
 
-Every recorded run kept `release_switched=false`, settled returned actual usage once and released its reservation. No production backup, migration, restart or switch occurred. A further candidate must wait until Provider connectivity is plausibly restored; it must still run all three independent scenarios and aggregate every result.
+每次记录的运行都 `release_switched=false`,确定一次返回实际使用并释放了预订.没有生产备份，迁移，重新启动或开关发生.进一步的候选环境必须等到提供商连接可靠恢复。它仍然必须运行三个独立场景和汇总每个结果。
 
-The final server-owned-intent build passes Spring `373` with zero failures/errors and one opt-in real Provider smoke skip; MySQL 8.4 `71/71`; Vitest `87/87`; Assistant subset `36/36`; eight frontend scripts; Python default `106` with seven explicit-MySQL skips; explicit MySQL `7/7`; deployment hardening `85/85`; Vite production build; executable JAR; Python syntax, diff, ignore, artifact and scoped high-confidence secret checks.
+最后的服务器所有意图构建通过了 Spring `373` 零 failures/errors 和一个选择实用提供者烟跳。MySQL 8.4 `71/71`; Vitest `87/87`;助手子组 `36/36`;八个前端脚本。Python 默认 `106` 与七个明确-MySQL 跳转。明确 MySQL `7/7`;部署保护 `85/85`; Vite 生产构造。可执行 JAR; Python语法，diff,ignore,artifact和范围高信心秘密检查。
 
-## Database impact
+## 数据库的影响
 
-Phase 30 adds no table or index. The idempotent `20260727_agent_multiround_budget` migration adds `ai_analysis_runs.requested_intent VARCHAR(40) NOT NULL DEFAULT 'auto'` and retains the settings updates: existing values below 28,000 aggregate Tokens and five model rounds are raised, while higher administrator values are preserved. Candidate and production must execute the same hash-matched migration set.
+阶段 30 没有添加表格或索引。 `20260727_agent_multiround_budget` 移徙加 `ai_analysis_runs.requested_intent VARCHAR(40) NOT NULL DEFAULT 'auto'` 并保留设置更新:以下现有值 28,0 共提调子和五个模式回合，同时保存更高的管理员值。 候选人和制作必须执行相同的散列匹配迁移套件 。
 
-## Server-owned final tool-chain contract
+## 服务器所有的终端工具链合同
 
-The 07:08 candidate failure showed that request-scoped IDs and continuation mechanics were working, but the model could still lower the minimum business operation by returning `case_analysis`, `policy_lookup` or `general_research`. `ResearchExecutionRequirements` now resolves required operations from optional validated `requestedIntent` and conservative signals in the current message. Model intent may supplement the result but cannot remove it.
+07:08候选环境失败表明，请求范围的IDs和延续机制正在工作，但模型仍然可以通过返回 `case_analysis`, `policy_lookup`或 `general_research`来降低最低业务运行。 `ResearchExecutionRequirements`现在解决了需要的操作从当前消息中的可选验证 `requestedIntent`和保守信号中。
 
-The first submission from a Starter carries its matching intent. Materially editing the prefilled question resets the local intent to `auto`; continuation messages are always `auto`. Old clients that omit the field remain compatible. The field is persisted per Run and included in idempotency identity, but cannot change the session profile's region or industry.
+启动器的第一个提交包含了匹配意图.在材料上编辑预填问题，将本地意图重置为 `auto`;继续消息总是`auto`.遗漏该领域的旧客户端仍然兼容.该领域每次运行保持存在，并被包括在 idempotency身份中，但不能改变会议配置文件区域或产业。
 
-The orchestrator uses the resolved operation set for terminal eligibility. Comparison requires successful `search_cases` followed by request-authorized `compare_cases`; source verification requires a search-authorized source followed by `get_source`; policy and case requirements each require their corresponding successful search. Final structured intent is normalized to the server resolution.
+调整器使用终端资格的解决操作设置.比较需要成功 `search_cases`,然后是请求授权 `compare_cases`;源验证需要搜索授权来源，然后是 `get_source`;政策和案例要求都需要相应的成功搜索.最终结构意图将正常化到服务器分辨率。
 
-## Final candidate baseline
+## 最终候选环境基线
 
-Candidate `/opt/opc/releases/20260727-070820` did not switch production. Policy passed in four rounds with actual sequence `search_policies, search_cases`, two legal citations, 20,747 Tokens, `settled_actual` and zero reservation. Case comparison and source verification failed their respective tool-sequence gates. The final deploy implementation now records full sanitized scenario metrics before those gates, continues all three scenarios and deletes only the exact unswitched release created by the current failing command. Historical release `20260727-070820` is retained.
+申请人 `/opt/opc/releases/20260727-070820`没有更换生产。 政策通过了四轮，实际序列 `search_policies, search_cases`,两个有效引用，20,747Token, `settled_actual`和零预订。 案例比较和源代证都未能实现。 现在，最终部署的实现将在这些门前记录完整的消毒情况表格，继续所有三个场景并删除了当前失败命令所创建的完全未关闭版本。 历史版本`20260727-070820`保留。
 
-## Single-deploy result
+## 单次部署结果
 
-Remote preflight passed before the command. The candidate results were:
+远程部署前检查在指挥之前通过。
 
-- Policy: expected `search_policies`; terminal diagnostic `REQUIRED_TOOL_CHAIN_UNSATISFIED`; 3 rounds, 2 completed tools, 0 citations, 15,679 Tokens and 41,041 ms; `settled_actual`, reservation zero. The old report order skipped the tool-name query after terminal failure, so the actual policy sequence is unavailable.
-- Case comparison: expected `search_cases, compare_cases`; actual `search_cases, search_policies, compare_cases`; completed in 4 rounds/3 tools with 6 legal citations, 24,165 Tokens, 68,165 ms and sufficient coverage of 4 cases, 5 policies and 7 sources.
-- Source verification: expected `search_policies, get_source`; actual `search_policies, get_source, get_source`; completed in 4 rounds/3 tools with 2 legal citations, 18,257 Tokens, 45,079 ms and partial coverage of 2 policies and 2 sources.
+- 政策:预期 `search_policies`;终端诊断 `REQUIRED_TOOL_CHAIN_UNSATISFIED`;3轮，2完成工具，0引用，15,679Token和 41,041 ms; `settled_actual`,保留零.旧报告命令在终端故障后跳过了工具名称查询，因此实际的政策序列无法使用。
+- 案例比较:预期 `search_cases, compare_cases`;实际 `search_cases, search_policies, compare_cases`;在 4 rounds/3 中完成的工具中，包含6有效引用，24,165Token, 68,165 ms 和对 4 案件，5 政策和 7 来源的充分覆盖。
+- 源验证:预期`search_policies, get_source`;实际 `search_policies, get_source, get_source`;完成在 4 rounds/3工具中,具有 2有效引用，18,257Token, 45,079 ms 和部分覆盖 2政策和 2来源。
 
-All scenarios executed independently and all returned usage settled with zero reservation. The aggregate gate kept `release_switched=false`; no production backup, migration, restart or symlink switch occurred. Candidate services, database/user, environment file and the current-attempt release were removed. The historic `20260727-070820` release remains untouched.
+所有场景都独立执行，所有返回使用均以零预订解决.总结门保持`release_switched=false`;没有生产备份，迁移，重启或同步链接开关发生.候选服务，database/user,环境文件和当前试图发布被删除.历史性的`20260727-070820`版本仍然未受影响。
 
-A deterministic red-to-green deployment test moved tool-sequence collection before terminal validation while retaining the original Run diagnostic. Deployment hardening passes `86/86`; Python discovery passes `107` with seven opt-in MySQL skips. This reporting fix was not redeployed in the same round. The Phase Two exit criteria remain unmet because policy did not pass in the same candidate batch and production did not switch.
+确定性红绿部署测试在终端验证之前移动工具序列收集，同时保留了原始的运行诊断.部署保护通过 `86/86`;Python发现通过 `107`,七次选择跳转 MySQL.此报告修正并未重新部署在同一轮中.第二阶段退出标准仍然没有满足，因为政策不通过相同候选批量和生产没有更换。
 
-## Exit criteria
+## 退出标准
 
-Phase Two can be declared complete only after dynamic search-to-compare and search-to-source flows pass on the real candidate; research boundaries, citations and evidence counts remain valid; all local tests/builds pass; the candidate changes no production state; one production rollout succeeds; production health and authorization pass; and all temporary data is removed. Manual visual checks do not block the engineering phase exit but remain required at `1366x768`, `1280x600`, `1024x768`, `390x844` and 375 px phone width.
+只有在动态搜索比较和搜索到源流向实际候选环境之后，第二阶段才能被宣布完整。研究界限，引用和证据数量仍然有效。所有本地 tests/builds通过;候选环境改变没有生产状态。一个生产部署成功。生产健康和授权通过。并删除所有的临时数据。 手动视觉检查不会阻止工程阶段出口，但仍然需要在 `1366x768`, `1280x600`, `1024x768`, `390x844`和 375 px电话宽度。
 
-## 2026-07-28 bounded closure result
+## 2026-07-28 限制式关闭结果
 
-The policy priority inversion is fixed locally: explicit intent outranks deterministic server inference, and deterministic server operations outrank model intent. The model can supply an intent only for unresolved `auto` work. Regression coverage also preserves tool-chain-first terminal validation, bounded source repair and complete candidate failure metrics.
+政策优先级逆转是本地固定的:明确意图超过确定性服务器推理，而确定性服务器操作超越模型意图.该模型只能为未解决的目的提供 `auto` 后退覆盖也保留工具链首端验证，有限的源维修和完整的候选故障指标。
 
-All deterministic gates are green: focused orchestration `32/32`, Spring `380` with one opt-in Provider skip, MySQL 8.4 `71/71`, Vitest `87/87`, Assistant `36/36`, eight frontend scripts, deployment hardening `88/88`, Python default `109` with seven skips, explicit MySQL `7/7`, Vite/JAR builds and repository checks.
+所有确定性门都是绿色的:集中管弦 `32/32`,春天 `380`与一个选择提供者跳转，MySQL 8.4 `71/71`,快速 `87/87`,助理 `36/36`,八个前端脚本，部署保护 `88/88`,Python默认 `109`和七个跳转，明确 MySQL `7/7`, Vite/JAR构建和仓库检查.
 
-The last allowable corrective candidate passed policy and source verification in the same batch but did not execute `compare_cases`. It ended `CANDIDATE_CASE_COMPARISON_EVIDENCE_INSUFFICIENT` after `search_cases, search_policies`. Because the same deterministic diagnostic recurred after the narrow fix and two corrective retries were consumed, the bounded stop applies. Production was not switched, current remains `/opt/opc/releases/20260726-213258`, and current-attempt candidate resources are fully cleaned.
+最后一个允许的纠正候选环境在同一批次通过了政策和源验证，但没有执行 `compare_cases`结束 `CANDIDATE_CASE_COMPARISON_EVIDENCE_INSUFFICIENT` 之后 `search_cases, search_policies`由于经过两次调整复试后，相同的确定性诊断再次发生了，因此限制停止适用。 `/opt/opc/releases/20260726-213258`现在的候选环境资源已经完全清除。
 
-Therefore: local implementation is complete, but production deployment is not complete. Phase Two cannot be closed until a future bounded change proves a zero-result comparison search receives one broader search before controlled insufficiency, then all three real scenarios pass in one batch and production postdeploy checks succeed.
+因此:本地实施完成，但生产部署还没有完工。 第二阶段不能关闭直到未来的有限变化证明零结果比较搜索在控制不足之前得到一个更广泛的搜索，然后所有三个实际场景都通过了一个批量，并且生产后部署检查成功。
 
-## 2026-07-28 final production closure
+## 2026-07-28最终生产结束
 
-The zero-result evaluator order was the final comparison defect. The server now executes a normalized selected search, one bounded cross-region expansion when needed, and `compare_cases` once two distinct same-Run case IDs exist. Policy and source verification receive the same deterministic completion and reserved capacity. Every required call remains in `ai_agent_tool_calls` with request-level dependency authorization and evidence replay.
+零结果评估器命令是最终的比较缺陷.服务器现在执行了正常化的选择搜索，需要时进行一个边界跨区域扩展，并且`compare_cases`一旦存在两个不同的相同运行案例 IDs.政策和源验证都获得相同的确定性完成和保留容量.每次要求的呼叫仍然在 `ai_agent_tool_calls` 中，请求级依赖授权和证明重播。
 
-The candidate report now reads safe per-tool diagnostics. Its first live use exposed and fixed a MySQL header parser issue. A subsequent candidate exposed unsupported natural-language comparison dimensions; the planning schema, Java contract and comparison tool now share the same supported enum with deterministic fallback.
+候选环境报告现在读到安全的工具诊断.它的第一次实时使用暴露并解决了MySQL头条解析器问题.随后的候选环境暴露了不支持的自然语言比较尺寸。规划方案，Java合同和比较工具现在共享相同的支持 enum 与确定性倒退。
 
-Final local results: focused orchestration/contract `70/70`, Spring `387` with one opt-in Provider skip, MySQL 8.4 `71/71`, Vitest `87/87`, Assistant `36/36`, eight frontend scripts, Python discovery `110` with seven skips, explicit MySQL `7/7`, deployment hardening `89/89`, Vite/JAR builds and repository checks.
+最终的本地结果:集中 orchestration/contract `70/70`,春季 `387` 具有一个选择提供者跳转，MySQL 8.4 `71/71`,Vitest `87/87`,助理 `36/36`,八个前端脚本，Python发现 `110` 与七次跳转，明确 MySQL `7/7`,部署保护 `89/89`, Vite/JAR构建和仓库检查.
 
-The fourth deployment batch passed all scenarios together. Policy executed `search_policies` in 2 rounds with 7,503 Tokens, 19,955 ms and 2 citations. Comparison executed `search_cases, compare_cases` in 2 rounds with 10,281 Tokens, 34,003 ms and 2 citations. Source verification executed `search_policies, get_source` in 4 rounds with 18,544 Tokens, 65,468 ms and 2 citations. All used `deepseek-v4-flash`, finish reason `stop`, actual settlement and zero reservation.
+第四批部署通过了所有场景.政策执行`search_policies`在 2轮中使用7,503Token,19,955 ms和2引用.比较执行`search_cases, compare_cases`在 2轮中与 10,281Token, 34,003 ms和 2引用.源验证执行`search_policies, get_source`在 4轮中使用18,544Token, 65,468 ms和 2引用.所有使用`deepseek-v4-flash`,完成理由`stop`,实际结算和零预订。
 
-Production switched exactly once. Current is `/opt/opc/releases/20260728-130142`; frontend/backend hashes are `30d859fe3cc6fe7c9cfeb0c0c2525e040802dda4b46ecf42b5e853989ba0bc3f` and `f2a789d429a33a18c3b9ec44cdbcd392808f70c7310dc3695572ea52719cd97b`. Backup, dump, rollback backend and previous release exist. Production policy, comparison and source probes repeated the required chains with legal citations and zero reservations. Candidate and temporary probe resources are zero.
+产品发生了一次切换.目前是`/opt/opc/releases/20260728-130142`; frontend/backend哈希是`30d859fe3cc6fe7c9cfeb0c0c2525e040802dda4b46ecf42b5e853989ba0bc3f`和 `f2a789d429a33a18c3b9ec44cdbcd392808f70c7310dc3695572ea52719cd97b`.备份，倾倒，滚动后端和之前的版本存在.生产政策，比较和源探测重复了需要的链条，具有有效引用和零保留.候选环境和临时探测资源为零。
 
-Engineering exit criteria are met. Manual visual checks remain at `1366x768`, `1280x600`, `1024x768`, `390x844` and 375 px phone width and do not block Phase Two closure.
+工程退出标准得到满足.手动视觉检查仍然保持在 `1366x768`, `1280x600`, `1024x768`, `390x844` 和 375 px电话宽度，并不会阻止第二阶段的关闭。

@@ -5,7 +5,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-records = json.loads(Path("outputs/policies-public-20260826.json").read_text(encoding="utf-8"))
+records = json.loads(Path("outputs/archive/policy-evidence/V1-20260826/policies-public-20260826.json").read_text(encoding="utf-8"))
 start = int(sys.argv[1]) if len(sys.argv) > 1 else 0
 count = int(sys.argv[2]) if len(sys.argv) > 2 else 20
 rows = []
@@ -31,5 +31,5 @@ for record in records[start:start + count]:
         except Exception as exc:
             error = type(exc).__name__ + ": " + str(exc)
     rows.append({"id": record.get("id"), "title": record.get("title"), "url": url, "http_status": status, "page_title": title, "content_length": content_len, "error": error})
-Path(f"outputs/policy-source-batch-{start+1}-{start+len(rows)}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+Path(f"outputs/archive/policy-evidence/V1-20260826/policy-source-batch-{start+1}-{start+len(rows)}.json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
 print(json.dumps(rows, ensure_ascii=False, indent=2))

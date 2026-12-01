@@ -1,43 +1,32 @@
-# OPC Website Promo Video Design
+# OPC 网站宣传片设计
 
-## Source
+## 素材来源
 
-Captured from `https://findopc.online/`.
+页面画面采集自 `https://findopc.online/`。
 
-## Visual Identity
+## 视觉风格
 
-The video should feel like a polished product walkthrough of the real website: clean white canvas, calm institutional data interface, subtle blue-gray technology accents, iOS-like frosted panels, and restrained motion.
+宣传片以真实网站为主体。整体使用干净的白色画面、平静的数据界面、浅蓝灰点缀、少量磨砂面板与克制动效。
 
-## Colors
+## 色彩
 
-- Canvas: `#F7F7F4`
-- Paper: `#FFFFFF`
-- Ink: `#111827`
-- Body text: `#474B45`
-- Muted text: `#64748B`
-- Accent blue: `#315CDB`
-- Soft blue: `#EFF6FF`
-- Border: `rgba(23, 25, 22, .09)`
-- Strong border: `rgba(23, 25, 22, .16)`
+- 画布 `#F7F7F4`
+- 纸面 `#FFFFFF`
+- 深色文字 `#111827`
+- 正文 `#474B45`
+- 辅助文字 `#64748B`
+- 强调蓝 `#315CDB`
+- 浅蓝 `#EFF6FF`
+- 边框 `rgba(23, 25, 22, .09)`
+- 强边框 `rgba(23, 25, 22, .16)`
 
-## Typography
+## 字体
 
-- Primary: `SF Pro Display`
-- Data/metadata: `SF Mono`
+主字体为 `SF Pro Display`，数据与元数据用 `SF Mono`。大号文字只沿用采集画面中的站内文字。
 
-Use large, quiet typography only when text appears inside the captured website. Do not add explanatory marketing copy over the video.
+## 动效与画面约束
 
-## Motion
-
-- Slow camera pushes and pans on screenshots.
-- Soft blur crossfades and light wipe transitions.
-- Subtle line/dot motion inspired by the homepage network effect.
-- No flashy glitch, no heavy dark mode, no fake product claims.
-
-## What Not To Do
-
-- Do not redefine OPC in the video.
-- Do not add narration text, captions, or extra introduction copy.
-- Do not use unrelated stock imagery.
-- Do not cover the website screenshots with large labels.
-- Do not change the website brand/title shown inside the captured pages.
+- 截图使用缓慢推近和平移，切换使用柔和虚化叠化或浅色擦除。
+- 线条和点阵动效取自首页的网络视觉。画面保持轻量，避免闪烁故障效果和浓重暗色。
+- 保留原有网站品牌和标题。宣传片以网站画面呈现内容，省去旁白、字幕、额外导语和覆盖截图的大标签。
+- 素材使用网站实景。文案沿用网站事实和原有 OPC 术语定义。

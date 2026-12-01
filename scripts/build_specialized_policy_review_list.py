@@ -2,9 +2,9 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CLASSIFICATION = ROOT / 'outputs/policy-reclassification-20260828/reclassification-v2.json'
-SNAPSHOT = ROOT / 'outputs/policies-production-20260826.json'
-OUT = ROOT / 'outputs/policy-reclassification-20260828'
+CLASSIFICATION = ROOT / 'outputs/archive/policy-review/V2-20260828/reclassification-v2.json'
+SNAPSHOT = ROOT / 'outputs/archive/policy-evidence/V1-20260826/policies-production-20260826.json'
+OUT = ROOT / 'outputs/archive/policy-review/V2-20260828'
 
 
 def link(value):

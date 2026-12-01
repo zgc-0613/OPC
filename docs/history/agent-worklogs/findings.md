@@ -1,832 +1,834 @@
-# Findings and Decisions
+# 研究助手开发发现
 
-## 2026-08-09: MySQL 8.4 Testcontainers resource-closure
+以下为历史开发与验收记录。版本号、测试结果和线上状态对应各条记录当时的环境。
 
-- The red single-test run proved that removing the static `MYSQL.start()` outright is incompatible with this class's Spring `DynamicPropertySource`: Spring evaluates `MYSQL.getJdbcUrl()` before the JUnit Testcontainers callback starts the container, producing `Mapped port can only be obtained after the container is started`. No container with the failed run UUID remained.
-- The minimal lifecycle fix retains the required early start for Spring property resolution but makes ownership explicit: the container is labeled `com.opc.phase-one.run-id=<validated UUID v4>` and stopped idempotently in `@AfterAll`. JUnit `@Container` remains in place and no per-method restart or reuse was added.
-- `scripts/run_phase_one_mysql_test.py` now generates a UUID per invocation, passes `-Dopc.phase-one.mysql.run-id`, queries only the exact project label plus `mysql:8.4`, validates image and label on every ID, and applies the same exact-scope cleanup on success leaks, failures and timeouts. A successful run is green only when the report is fresh, `80/80` with zero failures/errors, and the current label count is zero.
-- Preexisting snapshot was preserved: five running containers (`fda6ee4e431b`, `ad5758e31385`, `836f8e0053f7`, `db5d1062be33`, `1df5189e9269`) and one exited container (`73fc0b1e1a6a`). The single labeled run and complete run left this set unchanged; no historical container was stopped, removed or modified.
-- Real labeled acceptance passed: single method `1/1`, then full MySQL 8.4 `80/80` with run ID `06b0c950-985b-4b53-85e4-61d2fa21b297`, Surefire `885.353s`, total `903.203s`, container ready `36.812s`, Spring ready `44.812s`, current run count `0`, `resource_leak_detected=false`. The suite remains DDL-heavy; the 120-second issue is still an external execution-budget concern, not a lifecycle hang.
-- Runner regression tests passed `6/6`; Python discovery passed `133` tests with seven explicit opt-in MySQL skips. Focused backend passed `67/67`, non-MySQL Spring passed `467` with zero failures/errors and one existing skip, and JAR packaging passed. No production deployment was performed because only test infrastructure changed.
+## 2026-08-09:MySQL 8.4Testcontainers资源关闭
 
-## 2026-08-09: Source-verification orchestration and MySQL 8.4 test closure
+- 红色单次测试运行证明，直接移除静态 `MYSQL.start()`与本类的春天`DynamicPropertySource`是不兼容的:春天评估 `MYSQL.getJdbcUrl()`之前JUnit测试集装箱回调启动集装箱，产生 `Mapped port can only be obtained after the container is started`.没有一个失败运行 UUID的集装箱留下来。
+- 最低生命周期修正保留了春季物业解决所需的早期启动，但明确地说明所有权:容器标记 `com.opc.phase-one.run-id=<validated UUID v4>`并在 `@AfterAll` 停用无力。 JUnit `@Container`仍然存在，没有每种方法重新启动或重复使用添加。
+- `scripts/run_phase_one_mysql_test.py`现在每次调用生成UUID,通过`-Dopc.phase-one.mysql.run-id`,只查询了项目标签和`mysql:8.4`,验证每个ID上的图像和标签，并对成功泄漏，故障和时间外的相同精确范围清理。 成功运行只有当报告新鲜时才是绿色的，`80/80` 具有零 failures/errors,目前的标签数量为零。
+- 现有快照保存了:五个运行容器 (`fda6ee4e431b`, `ad5758e31385`, `836f8e0053f7`, `db5d1062be33`, `1df5189e9269`) 和一个退出的容器 (`73fc0b1e1a6a`).单个标记式运行和完整运行没有改变这个集。没有任何历史 container 被停止，删除或修改。
+- 实际标签的接受通过:单个方法 `1/1`,然后完整 MySQL 8.4 `80/80`与运行 ID `06b0c950-985b-4b53-85e4-61d2fa21b297`, Surefire `885.353s`,总数 `903.203s`,容器准备 `36.812s`,春季准备 `44.812s`,当前运行计数 `0`, `resource_leak_detected=false`.套件仍然是DDL-重。120-second问题仍然是一个外部执行预算问题，而不是生命周期挂  .
+- 运行器回归通过 `6/6`。Python 发现并通过 `133` 项测试，7 项需手动启用的 MySQL 测试跳过。重点后端测试通过 `67/67`，不含 MySQL 的 Spring 测试通过 `467` 项，无失败或错误，有 1 项已有跳过。JAR 打包通过。本次仅调整测试基础设施，未发布生产。
 
-- The unresolved-only regression initially exposed a real orchestration gap: a provider `action=final` still produced terminal status `completed` even after the assembled source-verification result had been server-derived as `insufficient`. `AgentOrchestrator` now uses that assembled verdict/evidence status for terminal settlement, so persisted messages, Markdown, structured results, citations and history agree on `evidence_insufficient`.
-- `sourceVerificationWithOnlyUnresolvedClaimsSuppressesLegacyAnswerMarkdownAndCitations` exercises the public orchestrator boundary with a deterministic fake provider. It proves that poisoned legacy direct answer, findings, recommendations, risks, assumptions, uncertainties, questions, Markdown and citations cannot survive; only the fixed insufficient explanation and a source-free unresolved methodology reason remain.
-- The MySQL 8.4 suite has one static container and one Spring context, but its 80 tests drop/recreate the base schema before each method and many rerun idempotent migrations. Thread dumps at 120--720 seconds showed the test main thread making progress in `ScriptUtils` migration DDL and schema creation, with MySQL CPU and DDL I/O active; there was no Java deadlock, unbounded `Future.get`, Docker outage, image pull or Surefire timeout.
-- A first cached-image diagnostic invocation was externally stopped at `900.844s`; its old Surefire XML was stale and was correctly not counted as a pass. The two subsequent controlled cached-image/container-cold runs passed `80/80`: `808.2s` total / `786.796s` Surefire and `766.953s` total / `753.237s` Surefire. The second measured Maven scan `3.469s`, container ready `30.219s`, Spring ready `36.907s` and test completion `766.422s`.
-- The image-pull cold path was not destructively recreated because `mysql:8.4` was already cached and shared Docker containers were present. The evidence still rules it out as the cause of the 120-second symptom: both cached runs exceed 12 minutes after a 30--37 second container start. `scripts/run_phase_one_mysql_test.py` now rejects stale reports, records lifecycle markers, captures redacted thread dumps after a bounded interval, returns the real Maven exit code and removes only exact UUID-labeled run containers on failure or success-leak detection. Its default 1,200-second cap prevents an external wrapper from misclassifying this real integration suite as hung.
-- Final local results: unresolved-only focused regression `1/1`; AgentOrchestrator plus assembler `67/67`; historical structured-result Vue defense `10/10`; non-MySQL Spring `467` with zero failures/errors and one existing skip; MySQL 8.4 `80/80` twice; full Vitest `173/173`; all eight Node contracts; Vite build; executable JAR; Python migration `17/17`, deployment hardening `103/103`, syntax, diff, high-confidence secret, artifact and ignore gates.
-- Guarded deployment preflight passed, then candidate/postflight completed with `release_switched=true`. Current release is `/opt/opc/releases/20260809-193452`; previous `/opt/opc/releases/20260809-150138`; backup `/opt/opc/backups/20260809-193452`; dump `/opt/opc/backups/20260809-193452/opc_platform.sql.gz`; rollback JAR `/opt/opc-backend.rollback.20260809-193452`. Public, Assistant, admin and health routes returned 200; anonymous AI/admin JSON requests returned the established `code=401` envelope.
+## 2026-08-09:源验证编排和MySQL 8.4测试关闭
 
-## 2026-08-09: Source-verification semantics and publisher verification closure
+- 由于未解决的回归，最初发现了真正的配套差距: `action=final` 仍生产的终端状态 `completed` 即使组装的源验证结果已经由服务器衍生出来，`insufficient`. `AgentOrchestrator` 现在使用了组装 verdict/evidence 终端结算的状态，因此持续的消息，标记，结构化结果，引用和历史一致 `evidence_insufficient`.
+- `sourceVerificationWithOnlyUnresolvedClaimsSuppressesLegacyAnswerMarkdownAndCitations`与一个定性假的提供商行使公共管弦界限.它证明了有毒遗产直接答案，发现，建议，风险，假设，不确定性，问题，马克down和引用不能生存。只有固定不足解释和源无解决方法理念仍然存在。
+- MySQL 8.4套件有一个静态容器和一个春季语境，但它的80测试drop/recreate每个方法前的基因方案以及许多重复无能迁移. 在 120--720秒的线程排放显示了测试主线程在 `ScriptUtils`迁移 DDL和方案创建中取得进展，其中 MySQL CPU 和 DDL I/O活动;没有Java  局，无限 `Future.get`,Docker停机，图像拉或 Surefire时间。
+- 首次缓存图像诊断调用被外部停止在 `900.844s`;其旧的战火 XML 后两次控制的 cached-image/container-cold 已经通过运行 `80/80`: `808.2s` 共计/ `786.796s` 和 `766.953s` 共计/ `753.237s` 确实是，第二次测量了Maven扫描 `3.469s`,容器已就绪 `30.219s`春天准备 `36.907s` 测试完成和测试完成 `766.422s`.
+- 由于`mysql:8.4`已经被缓存，共享Docker容器存在，因此图像拉冷路径并没有被破坏性重建。 证据仍然排除了这为 120-second 症状:两个缓存运行都超过 12 之后的分钟 30--37 第二个集装箱开始。 `scripts/run_phase_one_mysql_test.py` 现在拒绝了过时的报告，记录了生命周期标记，在有限的间隔后捕获了删除的线程垃圾，返回了真正的Maven出口代码并删除了只有精确的 UUID-标记为故障或成功泄漏检测的运行容器。 它的默认 1,200-second 盖可以防止外部包装将本真正的集成套件错误分类为挂。
+- 最后的本地结果:未解决的仅集中回归 `1/1`; AgentOrchestrator加上组件 `67/67`;历史结构化结果Vue防御 `10/10`;非MySQL春季 `467`零 failures/errors和一个现有跳转; MySQL 8.4 `80/80`两次。完整的维特斯 `173/173`;所有八个节点合约。Vite构建。可执行 JAR; Python迁移 `17/17`,部署保护 `103/103`,语法，diff,高信心秘密，文物和忽略门口。
+- 保护部署部署前检查行通过，然后 candidate/postflight完成`release_switched=true`.目前的发布是`/opt/opc/releases/20260809-193452`;之前`/opt/opc/releases/20260809-150138`;备份 `/opt/opc/backups/20260809-193452`;倾倒 `/opt/opc/backups/20260809-193452/opc_platform.sql.gz`;回滚 JAR `/opt/opc-backend.rollback.20260809-193452`.公众，助理，管理员和健康路线返回200;匿名AI/admin JSON请求返回了已建立的`code=401`封筒。
 
-- The final local semantic correction is green. Source-verification verdicts are now server-owned and evidence-derived: no-claim or unresolved-only evidence is `insufficient`; supports-only is `supports`; supports plus unresolved is `partially_supports`; authorized contradicts-only is `does_not_support`; supports and contradicts on the same key claim is `conflicting`.
-- `publisherAssessment` is server-derived from the current Run's authorized evidence bundle. Known publishers produce stable fact items with the source ID, while missing publishers remain `unknown` with an explicit caveat. Model-provided publisher assessments are ignored, and unauthorized or revoked sources cannot enter the assessment or citations.
-- The RED assembler baseline failed exactly four new boundary assertions. GREEN `PhaseThreeStructuredResultAssemblerTest` passed `21/21`; `AgentOrchestratorTest` passed `44/44`; the focused Agent/assembler/report set passed `80/80`. Full frontend Vitest passed `172/172`; all eight frontend contract scripts and the Vite production build passed. Full Spring Boot passed `545` tests with zero failures/errors and one explicit opt-in provider smoke skip; the independent MySQL 8.4 Testcontainers command passed `80/80`; JAR packaging, Python syntax, migration `17/17`, deployment hardening `103/103`, diff, secret, artifact, and ignore gates passed.
-- The first isolated candidate stopped before scenarios on a transient Provider `503/ack_empty`; the same-build retry passed all three scenarios. The first formal deploy remained pre-switch because case comparison exhausted its bounded five rounds/28,000 Tokens with `AGENT_TIMEOUT`; source verification in that batch still passed. Candidate resources were proven absent after each failure. The final guarded deploy passed its candidate, additive migration checks, backup, atomic switch and production probes.
-- Independent postflight passed: three services active, Nginx valid, one loopback backend listener, matching artifact hashes, current release `/opt/opc/releases/20260809-133127`, and evidence counts `verified_sources=121`, `effective_verified_policies=51`, `effective_verified_cases=105`. Candidate units, port listeners, environment files, databases and users all returned zero.
-- The controlled production probe exercised the authorized source-verification workflow, but it did not independently synthesize all four live verdict branches or both publisher known/unknown branches. Those branches are covered by local service/assembler and Vue tests; this record does not overstate them as independent production probes.
-- No new SQL migration was required. Backup `/opt/opc/backups/20260809-133127`, dump `/opt/opc/backups/20260809-133127/opc_platform.sql.gz`, rollback backend `/opt/opc-backend.rollback.20260809-133127`, and previous release `/opt/opc/releases/20260809-024820` are retained. The release is still **Phase Three user-facing v1 / partial release**, not a claim that the broader Phase Three product-complete bar or browser-based manual acceptance is complete.
+## 2026-08-09:源验证语义和出版商验证关闭
 
-## 2026-08-08: Phase Three Deep Closure Final Release
+- 最后的本地语义纠正是绿色。 源验证判决现在由服务器拥有，并来自证据:没有索赔或未解决的证据仅为 `insufficient`;支持-只有 `supports`;支持加未解决的`partially_supports`;授权矛盾-只有 `does_not_support`;支持和对同一关键索赔的矛盾是 `conflicting`.
+- `publisherAssessment` 已知出版商使用源 ID生成稳定的事实项目，而缺失的出版商仍然存在 `unknown` 无需使用模特提供的出版商评估被忽视，未经授权或撤销的来源不能进入评估或引用。
+- RED组件基线失败了四个新的边界断言。 GREEN `PhaseThreeStructuredResultAssemblerTest`通过`21/21`; `AgentOrchestratorTest`通过`44/44`;集中式Agent/assembler/report集通过`80/80`. 全面前端Vitest通过`172/172`;所有八个前端合同脚本和Vite生产构建都通过。 春季鞋子已经通过 `545` 测试为零 failures/errors 且有一个明确的选择提供商。MySQL 8.4 通过了测试控制命令 `80/80`; JAR 包装，Python语法，迁移 `17/17`,部署加固 `103/103` ,秘密，文物，忽略过来的门。
+- 第一个孤立的候选人在临时提供商出现假想之前就停止了 `503/ack_empty`;同一重建的再研究通过了所有三种情况。第一次正式部署仍然是预开关，因为对案件的比较已用完其框框五 rounds/28,0 调制 `AGENT_TIMEOUT`最后的谨慎部署通过了候选人、添加移民检查、备份、原子转换和生产探测。
+- 独立后飞行通过:三个服务活跃，Nginx有效，一个循环背端听器，匹配的文物哈希，当前发布 `/opt/opc/releases/20260809-133127`,以及证据计数 `verified_sources=121`, `effective_verified_policies=51`, `effective_verified_cases=105`.候选单位，港口听器，环境文件，数据库和用户都返回了零。
+- 控制生产探测器运行了授权的源验证工作流程，但它并没有独立合成所有四个现场判决分支或两家出版商 known/unknown分支.这些分支都被当地 service/assembler和Vue测试覆盖;本记录不会夸大它们作为独立的生产探测器。
+- 没有新的 SQL迁移需要.备份 `/opt/opc/backups/20260809-133127`,倾倒 `/opt/opc/backups/20260809-133127/opc_platform.sql.gz`,滚动后端 `/opt/opc-backend.rollback.20260809-133127`,和之前的版本 `/opt/opc/releases/20260809-024820`保留.发布仍然是**第三阶段面向用户v1 /部分发布**,不是说更广泛的第三阶段产品完整条或基于浏览器的手动接受完成。
 
-- The final local gate is green: frontend 28 files/171 tests, all eight npm contract scripts, Vite build (1,822 modules), MySQL 8.4 Testcontainers 80/80, Spring 532 tests with zero failures/errors and one explicit opt-in provider smoke skip, executable JAR, Python migration 17/17, deployment hardening 103/103, syntax, diff, secret, artifact and ignore checks.
-- Source-verification verdict is now server-owned and evidence-derived. Empty, unauthorized, revoked or conflicting citations cannot be upgraded by the frontend or model response.
-- Report Markdown, HTML and PDF are generated from the saved server snapshot. PDF uses PDFBox with Noto Sans SC and correct `application/pdf` response semantics; exports do not include prompts, raw provider JSON, keys, lease data or hidden reasoning.
-- Analytics now exposes the bounded technologies/revenue/regions/trends/drilldown contracts. Technology and revenue correctly return unavailable until normalized verified data reaches the formal threshold; no zero-filled or synthetic chart was added.
-- The guarded deployment succeeded once after the local gate. Current release is `/opt/opc/releases/20260808-225959`, previous release `/opt/opc/releases/20260808-162621`, backup `/opt/opc/backups/20260808-225959`, database dump `/opt/opc/backups/20260808-225959/opc_platform.sql.gz`, and backend rollback `/opt/opc-backend.rollback.20260808-225959`.
-- Candidate policy, case-comparison and source-verification probes completed with only authorized citations, settled actual usage and zero unknown citations. The post-switch probe verified report/export, ownership isolation, preferences, feedback CAS, Analytics snapshot ownership and admin quality authorization; temporary probe data was cleaned. Independent curl checks returned HTTP 200 for public, health and admin pages; anonymous user/admin APIs returned the established 401 envelope.
-- No new SQL migration was created in this round. The existing additive Phase Three migration bundle ran through guarded precheck/migration/postcheck. The remaining risks are real data governance (technology taxonomy/revenue readiness) and manual responsive/accessibility acceptance, not hidden implementation claims.
+## 2026-08-08:第三阶段深度关闭最终释放
 
-## 2026-08-08: Phase Three User-Facing v1 Release Findings
+- 最后一个局部门是绿色的:前端测试 28 files/171,所有八个npm合同脚本，Vite build (1,822模块), MySQL 8.4 Testcontainers 80/80,春季测试 532 零 failures/errors 和一个明确的选择提供商烟跳，可执行 JAR,Python迁移 17/17,部署保护 103/103,语法，diff,秘密，文物和忽略检查。
+- 源验证判决现在是服务器所有权和来自证据的.空白，未经授权，撤销或相互矛盾的引用不能通过前端或模型响应升级。
+- 报告Markdown, HTML和 PDF是由保存的服务器快照生成的。 PDF使用PDFBox与Noto Sans SC并正确的 `application/pdf`响应语义。出口不包括提示，原始供应商 JSON,密钥，租  数据或隐藏推理。
+- 分析现在暴露了有限的 technologies/revenue/regions/trends/drilldown合同.直到正常化验证数据达到正式门  之前，技术和收入正确返回不可用。没有添加零填充或合成图表。
+- 现在的版本是`/opt/opc/releases/20260808-225959`,之前的版本 `/opt/opc/releases/20260808-162621`,备份 `/opt/opc/backups/20260808-225959`,数据库垃圾填充 `/opt/opc/backups/20260808-225959/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260808-225959`.
+- 申请人政策，案例比较和源经验调查仅使用授权引用，实际使用并未使用任何未知的引用。 后转换探测验证report/export,所有权隔离，偏好，反   CAS,分析快照所有权和管理员质量授权。暂时探测数据被清除。 独立的卷轴检查返回HTTP 200公共，健康和管理页面。匿名的 user/admin APIs返回已建立的 401封筒。
+- 无新 SQL 现在的三阶段迁移包通过了监护 precheck/migration/postcheck. 其他风险是实际数据管理 (技术) taxonomy/revenue 准备) 和手动 responsive/accessibility 接受，而不是隐藏的实施要求。
 
-- The direct `python scripts/test_deployment_hardening.py` path could import an unrelated external `scripts` package when launched outside the repository. The fix computes the repository root before imports and prepends it to `sys.path`; it does not change deployment behavior. The direct command now passes `103/103` tests.
-- Docker Desktop Linux Engine was available for final acceptance. `PhaseOneMySqlIntegrationTest` passed `80/80` against MySQL 8.4. The complete Spring suite passed `509` tests with `0` failures and `0` errors; one explicitly opt-in real-provider smoke remained skipped.
-- The guarded production deploy completed successfully. Release `/opt/opc/releases/20260808-162621` is current, `/opt/opc/releases/20260807-173031` remains the prior target, the timestamped backup is `/opt/opc/backups/20260808-162621`, the database dump is `/opt/opc/backups/20260808-162621/opc_platform.sql.gz`, and the backend rollback artifact is `/opt/opc-backend.rollback.20260808-162621`.
-- The candidate gate completed controlled policy, case-comparison, and source-verification research before the production switch. Each retained only authorized citations and settled Token usage. One case-comparison final response reported `finish_reason=length` while still completing the guarded result contract; no raw response or unauthorized source was recorded.
-- The post-switch Phase Three probe validated report save/export, cross-user ownership isolation, preference consent/delete, feedback revision/CAS, user-owned Analytics snapshot linkage, and administrator quality authorization. Temporary probe data was cleaned by the deployment script.
-- The release is accurately named "Phase Three user-facing v1 / partial release". Formal technology and revenue statistics remain unavailable because their data readiness threshold is not met; browser-based responsive and assistive-technology acceptance remains a user-facing manual check.
+## 2026-08-08:第三阶段用户面对v1发布结果
 
-## 2026-08-06: Assistant terminal synchronization and local evidence correction
+- 直接 `python scripts/test_deployment_hardening.py`路径可以在仓库外启动时导入一个无关的外部 `scripts`包.修正程序在进口之前计算了仓库根，并将其预定到 `sys.path`;它不会改变部署行为.直线命令现在通过`103/103`测试。
+- 达克桌面Linux引擎可用于最终接受。 `PhaseOneMySqlIntegrationTest`通过`80/80`和 MySQL 8.4.完整的春季套件通过`509`测试，其中`0`失败和`0`错误。一个明确选择实供应商烟雾仍然被跳过了。
+- 保护生产部署成功完成.发布 `/opt/opc/releases/20260808-162621`是当前的，`/opt/opc/releases/20260807-173031`仍然是先前目标，时间印记备用份是 `/opt/opc/backups/20260808-162621`,数据库垃圾填埋器是 `/opt/opc/backups/20260808-162621/opc_platform.sql.gz`,后端滚动原件是 `/opt/opc-backend.rollback.20260808-162621`.
+- 候选门在生产转换之前完成了控制的政策，案例比较和源核查研究.每个都保留了仅授权引用并确定使用Token.一个案例比较最终响应报告`finish_reason=length`同时还在完成保护结果合同。没有原始回复或未经授权的来源记录。
+- 切换后的第三阶段探测验证报告 save/export,跨用户所有权隔离，偏好 consent/delete,反  revision/CAS,用户拥有的分析快照链接和管理员质量授权.临时探测数据被部署脚本清除了。
+- 发布的名称是"第三阶段用户面向v".1 官方技术和收入统计数据仍然无法获得，因为它们的数据准备门  未达到。基于浏览器的响应性和辅助技术接受仍是面向用户的手动检查。
 
-- Root `AGENTS.md` is absent; the applicable instructions were supplied by the active task. `.codegraph/` and `.local-secrets/` remain ignored. CodeGraph MCP was unavailable, so structural work used focused source reads and `rg`.
-- `AssistantView` previously treated a terminal run and its session-detail refresh as one polling outcome. A transient `getResearchSession` failure after a server `completed`/other terminal status could leave no safe recovery path because `activeRun` had already been cleared.
-- The worktree now separates the server run state from `terminalSync` detail state. Terminal detail failure preserves the returned terminal run, keeps the composer disabled, hides misleading safe retry, stops automatic polling, and exposes a run-bound synchronization action. The action re-reads the same run and session only; it does not submit a question or reserve tokens.
-- Current local evidence: frontend Vitest `148/148`; focused Agent tests `50/50`; all `*Agent*Test` `163` run with `0` failures/errors and `1` expected opt-in real-provider skip; frontend production build and Spring Boot JAR packaging pass; Python migration `17/17`, deployment hardening `94/94`, and syntax checks pass.
-- `PhaseOneMySqlIntegrationTest` was executed and remains enabled. It failed before business assertions because Docker Desktop Linux Engine was stopped (`dockerDesktopLinuxEngine` named pipe unavailable); no Maven/Surefire/Java process from this run remained afterward. This is an environment blocker, not a passing MySQL result.
-- No deployment, commit, push, production connection, or real DeepSeek request occurred in this correction round.
+## 2026-08-06:助手终端同步和本地证据纠正
 
-## Requirements
-- Work in `C:\Users\ACha_\Documents\GitHub\OPC`.
-- Preserve all existing core functionality, including public behavior and integrations.
-- Apply the supplied Prisma visual system to the frontend user page.
-- Keep the site name `SoloFirm`.
-- Keep existing icon assets unchanged.
-- Existing fonts may be replaced with Prisma's Almarai and Instrument Serif pairing.
-- Add visual elements that Prisma requires when absent and remove conflicting presentation elements when safe; do not remove functional content or controls.
-- Preserve the existing site's content while adapting it into the Prisma composition.
-- Vue migration is allowed but optional and must not compromise behavior.
-- Follow the Prisma component effects and responsive behavior closely.
-- Use Impeccable, Using Superpowers, and Planning with Files throughout the task.
-- Latest direction: convert the entire public frontend to a light color theme.
-- Latest direction: make the `资料分析概览` cards use the same visual and responsive card language as the `面向创业者与研究者的资料工作流` feature grid.
-- Latest direction: remove the rounded geometric font character. Use sharp, clearly structured Chinese serif/calligraphic families such as Songti and Kaiti.
-- Latest direction: preserve a deliberate cinematic/editorial atmosphere after the light-theme conversion.
-- Latest direction: use a stately English serif, preferably `Bookman Old Style`, for English display and brand typography.
-- Latest direction: apply the Prisma component vocabulary consistently across the whole public UI, including small controls and states, not only large homepage sections.
-- Latest direction: temporarily remove background imagery and background video from every public page except the login page.
-- Latest direction: raise text contrast across the light theme; current hero brand/copy and controls are not visually clear enough.
-- Latest direction: use the newly supplied Prisma prompt as the authoritative base for layout, components, noise, responsive behavior, and motion.
-- Explicit preservation rule: do not remove any pre-existing functionality, route, control, filter, pagination behavior, export, authentication flow, analytics block, source link, or contact content.
-- Explicit visual overrides over the supplied Prisma base remain active: light theme, Songti/Kaiti Chinese typography, Bookman Old Style English display, simplified button colors, static hero frame instead of autoplay, remove the About `AI + OPC` kicker, remove legacy SoloFirm gradient/shadow, and raise contrast.
-- Clarified media rule: keep the Hero video autoplaying normally. Replace only the lower workflow feature-card video with a locally extracted still frame. Keep the login-page image.
-- Global consistency rule: every public surface and micro-component must use the same Prisma tokens and states; no route may retain the old blue/gradient/glow component vocabulary.
+- 根 `AGENTS.md`没有。可用的指示是由活跃任务提供的。 `.codegraph/`和 `.local-secrets/`仍然被忽视。 CodeGraph MCP不存在，因此结构工作使用了集中源读数和 `rg`.
+- `AssistantView` 之前将终端运行和其会议细节更新视为一个投票结果。 `getResearchSession` 服务器失败后 `completed`/other 终端状态可能不会让安全的恢复路径 `activeRun` 已经被清除了。
+- 现在，工作树将服务器运行状态与 `terminalSync`细节状态分开.终端细节故障保存返回的终端运行，使作曲家禁用，隐藏误导性安全重试，停止自动投票，并暴露了运行相关的同步操作.该行动只重新阅读相同的运行和会议。它不会提交问题或备份Token.
+- 目前的本地证据:前端Vitest `148/148`;专注代理测试 `50/50`;所有`*Agent*Test` `163`运行与`0` failures/errors和`1`预期选择实供应商跳转。前端生产构建和春季启动 JAR包装通过。Python迁移 `17/17`,部署保护 `94/94`,语法检查通过。
+- `PhaseOneMySqlIntegrationTest` 在商业声明之前，它失败了因为Docker Desktop Linux Engine被停止 (`dockerDesktopLinuxEngine` 已命名的管道不可用。没有 Maven/Surefire/Java 通过了这个过程后续。 MySQL 结果。
+- 在本次修正轮中，没有部署，提交，推送，生产连接或实际的 DeepSeek请求。
 
-## Prisma Specification Summary
-- Three visual sections: full-height inset Hero, centered About treatment, and responsive Features composition.
-- Dark, moody, cinematic direction with warm cream foreground colors.
-- Typography: Almarai globally; Instrument Serif italic for selected expressive text.
-- Palette: black global background, near-black About surface, charcoal feature surfaces, cream primary text/accent, gray supporting copy.
-- Atmosphere: inline SVG turbulence noise overlays, hero media, and dark readability gradient.
-- Motion: viewport-triggered word pull-up, delayed fade-up content, scroll-linked character opacity, and staggered card scale/fade entrances.
-- Hero: top-center hanging pill navigation, giant bottom-aligned brand wordmark with superscript asterisk, supporting copy, and pill CTA with circular arrow affordance.
-- Responsive behavior: compressed mobile navigation, fluid hero type, and feature layout changing from one to two to four columns.
-- Supplied reference implementation stack is React 18, Vite, TypeScript, Tailwind CSS 3, Framer Motion, and Lucide React. The current SoloFirm stack must be inspected before selecting equivalents.
+## 要求
+- 在 `C:\Users\ACha_\Documents\GitHub\OPC` 工作。
+- 保护所有现有的核心功能，包括公共行为和集成。
+- 应用提供的Prisma视觉系统到前端用户页面。
+- 保持该地点名称 `SoloFirm`.
+- 保持现有图标资产不变。
+- 现有字体可以用Prisma的Almarai和仪器Serif对接来取代。
+- 加入Prisma不需要的视觉元素，安全时删除冲突的表达元素。不要删除功能内容或控制。
+- 保存现有网站的内容，同时将其调整到Prisma组合中。
+- 视觉迁移是允许的，但不可选择性的，不能影响行为。
+- 密切关注Prisma组件效果和响应行为。
+- 在任务中使用无可挑  ,使用超级力量和与文件进行规划。
+- 最新方向:将整个公共前端转换为轻色主题。
+- 最新方向:让`资料分析概览`卡片使用与 `面向创业者与研究者的资料工作流`功能格式相同的视觉和响应性卡片语言.
+- 最新方向:删除圆形几何字体.使用  ,清晰结构的中国 serif/calligraphic家庭,如Songti和Kaiti.
+- 最新指导:在光主题转换后，保持一个故意的cinematic/editorial气氛.
+- 最新指导:使用英语显著的字体，最好是`Bookman Old Style`,用于英语显示和品牌类型。
+- 最新指导:将Prisma组件词汇贯彻地应用到整个公共用户界面，包括小控制和状态，而不仅仅是大型首页部分。
+- 最新指导:暂时从所有公开页面除了登录页面之外，删除背景图像和背景视频。
+- 最新方向:在光主题上提高文字对比。目前的英雄 brand/copy 和控制器视觉不够清晰。
+- 最新指导:使用新提供的Prisma提示作为布局，组件，噪音，响应行为和运动的权威基础。
+- 显而易见的保存规则:不要删除任何现有功能，路线，控制，过  器，页面化行为，出口，身份验证流程，分析区块，源链接或联系内容。
+- 提供的Prisma基层上明确视觉覆盖仍然活跃:轻度主题，Songti/Kaiti中文类型,Bookman老风格英语显示屏，简化按  颜色，静态英雄框而不是自动播放，删除 About `AI + OPC`开球器，删除遗产 SoloFirm gradient/shadow,提高对比。
+- 清晰的媒体规则:保持英雄视频自动播放正常.只用本地提取的静止框替换下部工作流功能卡视频.保留登录页面图像。
+- 全球一致性规则:每个公共表面和微组件都必须使用相同的PrismaToken和状态。任何路线都不能保留旧 blue/gradient/glow组件词汇库.
 
-## Research Findings
-- The Impeccable context loader found neither PRODUCT.md nor DESIGN.md in the target repository.
-- Impeccable therefore requires the Teach flow before design edits; repository evidence must be explored before asking only genuinely unresolved strategic questions.
-- The planning-with-files catch-up script reported no unsynchronized previous-session context.
-- No existing task_plan.md, findings.md, or progress.md was present before this initialization.
-- The repository is a multi-part project with `opc-frontend`, `opc-backend`, `opc-site-promo-video`, `data`, `docs`, and `scripts` directories plus a platform SQL dump.
-- Git was clean before this task; the only current untracked files are the three planning records created by this session.
-- CodeGraph tools and MCP resources are not exposed in the current tool session, so structural inspection must use repository-native files and language tooling unless availability changes.
-- `opc-frontend` is already a Vue 3 + Vite application using Vue Router and Axios; no framework migration is needed.
-- The Vite dev server is configured for port 5173 and proxies `/api` to the backend at `http://localhost:8082`.
-- The HTML document title is `SoloFirm | OPC Platform` and the favicon is `/favicon.svg`; both are explicit preservation requirements.
-- The repository README contains only the project name and `OPC network`, so product users and workflows must come from code/docs rather than the root README.
-- The Vue frontend separates public user views from admin views. Public candidates are Home, policy list/detail, case list/detail, region directory, source ledger, and user login; admin screens use a separate `AdminLayout` and are outside the requested user-page visual scope unless shared CSS affects them.
-- Public behavior is organized through `MainLayout.vue`, `router/index.js`, per-view Vue files, and API modules for auth, cases, policies, regions, sources, tags, visits, search logs, exports, and dashboard data.
-- The frontend currently has no test, lint, or typecheck scripts in package.json; baseline verification must use the production build, backend/API contract inspection, and real-browser route/interaction checks.
-- `global.css` is unusually large at about 213 KB and may contain generated or duplicated styling; it requires targeted inspection before replacement to avoid affecting admin screens or hidden states.
-- Public routes are `/`, `/regions`, `/policies`, `/policies/:id`, `/cases`, `/cases/:id`, and `/sources`; `/login` is the public login, while `/admin/*` is guarded separately.
-- Global public behavior includes route visit tracking (excluding login/admin and detail routes), an expandable/collapsible desktop sidebar, a mobile navigation drawer/backdrop, active route state, and automatic mobile drawer closure on navigation.
-- The existing SoloFirm logo is an inline SVG reused in the home header/footer and public sidebar. It must be kept pixel-for-pixel in structure rather than replaced by Lucide or a new mark.
-- Home content and actions that must remain include: SoloFirm brand, public navigation, login, enter platform, policy/case CTAs, data-view anchor, platform capability proof points, dynamic visit metrics/trend, popular policy/case, region ranking, source trace completeness, tag frequency, policy publish trend, generated insights, case category distribution, recent updates, contact details, and footer links.
-- Home data is loaded from dashboard, policy, case, source, and visit APIs with tolerant fallbacks for optional dashboard/visit/source failures. Core policy/case loading errors surface through component state.
-- Existing interaction behavior includes animated counts, reduced-motion checks, pointer trail, panel spotlight coordinates, and IntersectionObserver-based scroll reveals. The Prisma redesign can replace decorative pointer/network effects but must retain content/data behavior and reduced-motion support.
-- MainLayout terminal output shows mojibake in several Chinese literals. This may be source encoding corruption or console decoding and requires source/browser verification before any content edits.
-- Public login supports email-code send, 60-second resend cooldown, development-code display, required-field validation, code verification, redirect-after-login, existing-user display, logout, success/error notices, home return, and administrator-entry link.
-- Region directory loads regions, policies, and cases; excludes the national parent row; computes coverage summaries and proportional bars; supports live cross-field keyword search; and links each region to `/policies?regionId=<id>`.
-- Policy list exposes keyword, region, and policy-type filtering; query-seeded region selection; summary counts; Excel export; click counts; tag/status display; clear filters; pagination; detail navigation; keyword search logging; and loading/error/empty states.
-- Case list follows the same public index pattern with category/region/keyword filters, summary counts, click rankings, pagination, detail navigation, and keyword search logging.
-- Policy and case detail pages load by route id, render metadata and structured body fields, expose original-source links where available, preserve a back link, show loading/error states, and record detail visits after successful load.
-- Source ledger supports keyword/type/status filters, source completeness summaries, original-link actions, local-file labels, reset, pagination, and loading/error/empty states.
-- The initial multi-file public-view read exceeded output limits, so PolicyList, PolicyDetail, and CaseList require focused reads before implementation; no behavior from truncated sections will be assumed.
-- Focused PolicyList inspection confirms 10-row pagination, five-page window controls, debounced 260 ms local filtering, delayed 700 ms search logging for keywords of at least two characters, type matching by either canonical field or Chinese keyword families, region selection from URL query, visit ranking display, and direct Excel export.
-- Focused CaseList inspection confirms 10-row pagination, dynamic category options from live data, debounced local search plus delayed analytics logging, region/category menu mutual exclusion, visit rankings, and no export action.
-- Neither list synchronizes filter changes back to the URL. The region directory's initial `regionId` handoff into PolicyList is therefore a one-way route seed that must remain functional.
-- Custom filter dropdowns currently lack explicit ARIA expanded/listbox semantics. Their behavior must be preserved, and the redesign can improve semantics without changing values or filtering logic.
-- Policy detail fields are title, tags, region, issuing body, document number, publish/effective dates, validity period, summary, key points, support measures, original URL, and evidence URL; both source actions and their no-link fallback must remain.
-- The Axios client uses `/api`, a 15-second timeout, unwraps `{ code, message, data }` responses, rejects non-200 application codes, and attaches the user bearer token from sessionStorage to requests.
-- User auth persists token/profile in sessionStorage and exposes email-code, verify, current-user, and logout API calls. This storage contract must not change during visual work.
-- Public API contracts are `/public/policies`, `/public/cases`, `/public/regions`, `/public/sources`, `/public/dashboard/summary`, `/public/visits*`, `/public/search-logs*`, and `/public/tags`.
-- Policy export deliberately opens `/api/admin/export/policies.xlsx` in a new tab. Although the route name is administrative, the current public button depends on it and must remain unchanged unless the backend contract proves otherwise.
-- Shared API modules also contain admin CRUD/export functions, reinforcing that public visual edits must not rename or restructure API exports used elsewhere.
-- The frontend has an existing lockfile, installed `node_modules`, and a previous `dist` build, so baseline build verification can run without changing dependencies first.
-- Browser automation prerequisites are available: Node v24.13.0, npm/npx 11.6.2, with npx at `C:\Program Files\nodejs\npx.ps1`.
-- Baseline production build passes under Vite 7.3.6: 106 modules, approximately 173.12 KB CSS and 246.30 KB JS before gzip.
-- The build does not dirty tracked files; only the session planning records remain untracked.
-- Backend is Spring Boot 3.5.15 on Java 17, listens on port 8082, and depends on a local MySQL `opc_platform` database on port 3306.
-- Email delivery is disabled in development, matching the frontend's development verification-code display. A fully populated local browser baseline therefore requires both MySQL data and the backend service; the frontend still renders its shell and explicit error/empty states if APIs are unavailable.
-- The repository includes SQL schemas/import scripts and three source spreadsheets, but the UI redesign does not require modifying those data assets.
-- `main.js` has a single global stylesheet import and `App.vue` is only a RouterView, so a second public-only Prisma stylesheet can be imported after the legacy CSS without changing application boot behavior.
-- Legacy `global.css` is over 10,000 lines with multiple late-appended animation/responsive blocks. Rewriting it wholesale would risk admin regressions; scoped public overrides plus focused template changes are the safer architecture.
-- Existing global CSS already includes reduced-motion handling and many decorative keyframes, but the redesign should disable or supersede non-Prisma public effects rather than deleting shared/admin definitions.
-- Runtime port check found 5173 free, MySQL 3306 not listening, and port 8082 occupied by a `QQ` process rather than the OPC backend. The current Vite `/api` proxy therefore cannot reach the backend until the port conflict/database state changes.
-- A frontend-only baseline remains possible because Vue view shells and explicit loading/error states render independently; populated data-flow verification will require either the actual backend on another coordinated port or restoration of the expected local services.
-- The baseline Vite server is running successfully at `http://localhost:5173/` under Node PID 69996.
-- The Playwright skill wrapper exists but no Bash executable is available in the current PowerShell environment, so browser automation must invoke the same `@playwright/cli` package through npx directly.
-- Direct npx Playwright CLI bootstrap also timed out with no output. The configured Codex in-app browser is the selected non-repeating fallback for screenshots and interaction checks.
-- Impeccable product context is now established with `register: product`, evidence-backed users/purpose, cinematic-rigorous-focused brand personality, anti-references, five preservation/reveal/provenance principles, and accessibility expectations.
-- The refreshed Impeccable loader confirms PRODUCT.md is active and DESIGN.md remains absent. The supplied Prisma specification will be formalized as DESIGN.md before implementation so future work retains the same visual system.
+## 普里斯玛规格总结
+- 视觉部分:全身高插入英雄，中心的关于治疗，和响应功能组成。
+- 黑暗，情绪化，电影的方向，温暖的  色。
+- 类型:全球阿尔马赖。为选择表达式文本，字母是Serif.
+-  色:黑色全球背景，近黑色 关于表面，木炭特征表面，奶油初级 text/accent,灰色支持副本。
+- 大气:直线 SVG  乱噪音覆盖，英雄媒体和黑暗可读性梯度。
+- 运动:视频端引发的字符拉  ,延迟消化内容，滚动链接的字符不透明度和分阶段卡 scale/fade入口.
+- 英雄:顶部中心挂牌导航，巨大的底部配合品牌字符号带有超标题星座，支持副本和圆箭支付的药物 CTA.
+- 响应性行为:压缩的移动导航，流体英雄类型和功能布局从一个到两个到四个列。
+- 提供的参考实现堆  是React 18,Vite, TypeScript,Tailwind CSS 3, Framer Motion和Lucide React.在选择相当品之前必须检查当前SoloFirm堆  .
 
-## Technical Decisions
-| Decision | Rationale |
+## 研究结果
+- 无  的文本载体在目标仓库中找不到 PRODUCT.md 和 DESIGN.md.
+- 因此，无  可归的需要在设计编辑之前使用Tish流。只需提出真正未解决的战略问题之前必须探索存储证据。
+- 计划与文件追赶脚本没有报告过往会议的未同步背景。
+- 在此初始化之前，没有现有的 task_plan.md, findings.md或 progress.md 存在。
+- 库是一个多部分项目，包括`opc-frontend`, `opc-backend`, `opc-site-promo-video`, `data`, `docs` 和 `scripts`目录以及一个平台 SQL垃圾填埋场。
+- 在此任务之前，Git是干净的。目前唯一未追踪的文件是本会议创建的三个计划记录。
+- CodeGraph工具和MCP资源在当前的工具会议中没有暴露，因此结构检查必须使用仓库原生文件和语言工具，除非可用性发生变化。
+- `opc-frontend`已经是使用Vue Router和Axios的Vue 3 + Vite应用程序。不需要框架迁移。
+- 维特开发服务器配置为端口 5173,并将代理 `/api`用于后端在 `http://localhost:8082`.
+- 下 HTML 文档标题是 `SoloFirm | OPC Platform`  子是 `/favicon.svg`两者均是明确的保护要求。
+- 仓库 README仅包含项目名称和`OPC network`,因此产品用户和工作流必须来自 code/docs而不是根 README.
+- 视频前端将公众用户视图与管理员视图分开。 公众候选环境是首页，政策 list/detail,案例 list/detail,区域目录，源本和用户登记。管理器屏幕使用单独的 `AdminLayout`,并且在未被分享的 CSS影响的情况下不在请求的用户页面视觉范围之外。
+- 公共行为通过`MainLayout.vue`, `router/index.js`,每次查看的Vue文件和API模块进行组织。
+- 目前，前端没有在 package.json 中测试，lint或 typecheck脚本。基线验证必须使用生产构建，backend/API合同检查和实浏览器 route/interaction 检查。
+- `global.css`大约是213 KB的不寻常的大型，可能包含生成或重复式样式。它需要在更换之前进行针对性检查以避免影响管理屏幕或隐藏状态。
+- 公共路线是`/`, `/regions`, `/policies`, `/policies/:id`, `/cases`, `/cases/:id`,和 `/sources`; `/login`是公众登录方式，而 `/admin/*`则单独保护。
+- 全球公众行为包括路线访问跟踪 (不包括 login/admin和详细路线),一个 expandable/collapsible桌面侧  ,移动导航 drawer/backdrop,活跃的路线状态以及在导航时自动关闭移动抽  .
+- 现有的 SoloFirm标志是SVG在家庭 header/footer 和公共侧边  中重复使用的直线.它必须保持像素对像素结构，而不是被Lucide或新标记取代。
+- 必须保留的首页内容和行动包括: SoloFirm品牌，公共导航，登录，进入平台，policy/case CTAs,数据视图  ,平台能力证明点，动态访问 metrics/trend,受欢迎 policy/case,地区排名，来源跟踪完整性，标签频率，发布政策趋势，生成见解，案例类别分布，最近更新，联系方式和脚本链接。
+- 首页数据从仪表板，政策，案例，来源和访问 APIs中加载，可容忍任意的 dashboard/visit/source故障.核心 policy/case 加载错误通过组件状态出现。
+- 现有的交互行为包括动画计数，减速检查，指针轨迹，面板聚光灯坐标和基于IntersectionObserver的滚动显示.Prisma重新设计可以取代装饰pointer/network效果,但必须保留content/data行为和减少运动支持.
+- MainLayout终端输出显示了几个中文字体中的mojibake. 这可能是源编码腐败或控制台解码，并且需要在任何内容修改之前进行source/browser验证.
+- 公共登录支持电子邮件代码发送，60-second重新发送冷却，开发代码显示，要求字段验证，代码验证，转向后登录，现有用户显示，登陆，success/error通知,回归和管理员输入链接。
+- 区域目录载入地区，政策和案例。排除国家主行。计算覆盖总结和比例条款。支持现场跨领域关键词搜索。并将每个区域链接到 `/policies?regionId=<id>`.
+- 政策列表暴露关键字，区域和政策类型的过  ;查询种子地区选择。总结数量。Excel出口。点击数量。tag/status显示;清晰的过  器。页面化。细节导航。关键词搜索记录。以及loading/error/empty状态.
+- 案例列表遵循相同的公共索引模式，category/region/keyword过  器，总结数量，点击排名，页面化，细节导航和关键字搜索记录。
+- 政策和案例详细页面按路线ID加载，呈现元数据和结构化体格字段，在可用时暴露原始源链接，保存后链接，显示loading/error状态,并在成功加载后记录详细访问。
+- 源账本支持keyword/type/status过  器，来源完整性总结，原链接操作，本地文件标签，重置，页面化和loading/error/empty状态.
+- 首次多文件公众视图读取超过输出限制，因此PolicyList, PolicyDetail和 CaseList需要在实施之前集中阅读。不会假设从缩小部分的行为。
+- 专注的PolicyList检查证实10-row页面化，五页窗口控制，解禁 260 ms本地过  ,延迟 700 ms搜索记录至少两字符的关键词，按定字域或中国关键字家族进行类型匹配，从 URL查询中选择区域，访问排名显示和直接Excel出口。
+- 专注的 CaseList检查证实10-row页面化，从现场数据中动态类别选项，退出本地搜索加上延迟分析记录，region/category菜单相互排斥,访问排名，没有出口行动。
+- 任何列表都不同步过  器的变化，回到 URL区域目录的初始转移`regionId`到 PolicyList是一个单向路线种子，必须保持功能。
+- 定制过  器下降文件目前缺乏明确的ARIA expanded/listbox语义.它们的行为必须被保存,重新设计可以改善语义而不需要改变值或过  逻辑。
+- 政策细节领域包括标签，区域，发行机构，文件号码，publish/effective日期,有效期限，总结，关键点，支持措施，原始 URL和证据 URL;来源行动及其无链接反弹都必须保持。
+- 亚克西奥客户端使用`/api`, 15-second的时间限期，解卷`{ code, message, data }`的响应，拒绝非200应用程序代码，并将用户载体令牌从 sessionStorage连接到请求。
+- 用户验证持续 token/profile 内 sessionStorage 并且暴露电子邮件代码，验证，当前用户和登录 API 视觉工作期间，该存储合同不得改变。
+- 公共合同 API是`/public/policies`,`/public/cases`,`/public/regions`,`/public/sources`,`/public/dashboard/summary`,`/public/visits*`,`/public/search-logs*`,和`/public/tags`.
+- 政策出口有意开放 `/api/admin/export/policies.xlsx` 虽然路线名称是行政的，但当前公开按  依赖于此，除非后端合同证明相反。
+- 共有API模块还包含CRUD/export管理功能,加强了公共视觉编辑不得更名或重组 API出口其他地方使用。
+- 前端有一个现有锁文件，安装 `node_modules`和之前的 `dist`构建，所以基线构建验证可以在不首先改变依赖的情况下运行。
+- 浏览器自动化先决条件可用: Node v24.13.0, npm/npx 11.6.2, npx 在 `C:\Program Files\nodejs\npx.ps1`.
+- 维特下的基准生产量 7.3.6: 106 模块，大约 173.12 KBB 千磅 CSS 和 246.30 KB JS在gzip之前。
+- 构建不会污染跟踪文件。只有会议计划记录仍然未追踪。
+- 后端是春节靴 3.5.15 爪哇 17,在端口听 8082根据当地 MySQL `opc_platform` 端口数据库 3306.
+- 电子邮件交付在开发中被禁用，与前端的开发验证代码显示相匹配.因此一个完全拥挤的本地浏览器基线需要MySQL数据和后端服务。前端仍然会将其  子和明确的 error/empty状态呈现出来,如果APIs不提供。
+- 仓库包括SQL schemas/import脚本和三个源表格,但UI重新设计不需要修改这些数据资产。
+- `main.js`具有单个全球样式表进口，`App.vue`仅为 RouterView,因此在继承的 CSS之后可以导入第二个公开的Prisma样式表，而不会改变应用程序启动行为。
+- 遗产 `global.css` 结束 10,0 多次晚补的直线 animation/responsive 批发版的重写将面临管理倒退的风险。范围广泛的公共超标加上重点突出的模板修改是更安全的结构。
+- 现有全球 CSS已经包括减少运动处理和许多装饰键盘框架，但重新设计应该禁用或取代非普里斯马公共效果，而不是删除shared/admin定义.
+- 运行时间端口检查发现5173免费，MySQL 3306不听，和 8082端口被一个 `QQ`进程而不是 OPC后台占据.目前的Vite `/api`代理因此不能达到后台直到端口 conflict/database状态改变.
+- 仅为前端的基线仍然是可能的，因为Vue视图  和明确 loading/error状态独立呈现;填充数据流验证将需要在另一个协调港口上实际后端或恢复预期本地服务。
+- Vite 服务器正在成功运行 `http://localhost:5173/` 节点下 PID 696.
+- 剧作家技能包装器存在，但目前的 PowerShell环境中没有 Bash 可执行，因此浏览器自动化必须通过 npx直接调用相同的 `@playwright/cli`包。
+- 直接npx Playwright CLI启动带也没有输出时间.配置的Codex应用程序内浏览器是选定的不重复倒退屏幕截图和交互检查。
+- 现在，有`register: product`,证据支持的 users/purpose,电影严格的品牌性格，反引用，五项 preservation/reveal/provenance原则和可访问性期望的无  产品背景已经建立。
+- 更新的Impeccable加载器确认PRODUCT.md是活跃的，DESIGN.md仍然没有.提供的Prisma规格将在实施前正式化为 DESIGN.md,因此未来的工作保持相同的视觉系统。
+
+## 技术决策
+| 决定 | 理由 |
 |----------|-----------|
-| Preserve existing functional seams and content contracts before selecting a framework | Visual redesign must not accidentally redefine product behavior. |
-| Prefer repository-native implementation patterns unless a migration is demonstrably safer and necessary | This minimizes unrelated churn while still allowing Vue if the current page is unstructured static HTML. |
-| Retain the existing Vue 3 + Vite architecture | The requested optional upgrade has already occurred, so another framework change would be unrelated risk. |
-| Keep externally hosted Prisma media behind graceful visual fallbacks | Remote assets may fail or be blocked; page content and controls must remain usable. |
-| Add reduced-motion handling even though the reference emphasizes motion | It preserves the intended hierarchy while meeting accessibility expectations. |
-| Scope the visual redesign to all public routes and the public login, while leaving admin UI behavior and presentation isolated | The user asked for the frontend user page, and the app already separates public and admin layouts. |
-| Add a dedicated Prisma public stylesheet after legacy global.css | CSS source order and route/layout scoping can fully restyle public pages while leaving admin selectors intact and preserving rollback clarity. |
-| Map the home page to three primary Prisma sections without dropping existing data | Hero keeps brand/navigation/CTAs; About carries the existing platform purpose and capability copy; Features opens with four Prisma cards and then contains every existing analytics/contact/footer block. |
-| Implement Vue-native shared reveal components | `WordsPullUp`, `WordsPullUpMultiStyle`, and `AnimatedLetters` reproduce the required motion while retaining the existing Vue architecture and reduced-motion behavior. |
-| Use `lucide-vue-next` only for new Prisma ArrowRight and Check affordances | The existing SoloFirm SVG logo and favicon remain untouched; Vue's Lucide package is the framework-equivalent icon source for newly required controls. |
-| Restyle all public routes through `prisma.css` and leave admin selectors outside its scope | This satisfies the user-page scope while preserving the separate admin presentation and behavior. |
+| 在选择框架之前，保存现有的功能连接和内容合同 | 视觉重新设计不能意外地重新定义产品行为。 |
+| 优先使用仓库本地实施模式，除非迁移是显而易见的更安全和必要 | 这将减少无关的转移，同时允许当前页面是不结构化的静态 HTML. |
+| 保持现有的Vue 3 + Vite架构 | 要求的可选升级已经发生，因此另一个框架变化将是无关风险。 |
+| 保持外面托管的Prisma媒体在优雅的视觉倒退后 | 远程资产可能失败或被封锁。页面内容和控制必须保持可用。 |
+| 添加减动处理，即使引用强调运动 | 它保持了预期的层次结构，同时满足了可访问性要求。 |
+| 扩展视觉重新设计到所有公共路线和公开登录，同时将管理员UI行为和演示分离 | 应用程序已经分开了公共和管理人员布局。 |
+| 在遗留 global.css 后添加一个专用的Prisma 公众样式表 | CSS源顺序和route/layout范围可以完全重新设计公共页面,同时让管理员选择器保持完整，并保证反弹清晰度。 |
+| 映射主页到三个主要的Prisma部分，而不丢弃现有数据 | 英雄保持brand/navigation/CTAs; About携带现有平台目的和功能副本。特征开放四个Prisma卡，然后包含每一个现有的 analytics/contact/footer区块. |
+| 实现Vue-native共享显示组件 | `WordsPullUp`,`WordsPullUpMultiStyle`和`AnimatedLetters`重现所需的运动，同时保留了现有的Vue架构和减速动作行为。 |
+| 使用 `lucide-vue-next` 仅适用于新型Prisma ArrowRight 和支票支付 | 目前的SoloFirm SVG标志和favicon仍然未被触及。Vue 的Lucide包是新需要控制的框架等级图标源。 |
+| 重新调整所有公共路线通过 `prisma.css`,并将管理员选择器排除在其范围之外 | 这满足用户页面的范围，同时保留了单独的管理员介绍和行为。 |
 
-- Home mapping preserves all five public destinations in the hanging navigation, retains login as a separate action, and uses the giant `SoloFirm*` wordmark rather than Prisma replacement copy.
-- The four initial feature cards map to the existing research canvas, policy index, case index, and source/region traceability capabilities; all dynamic analytics remain below them in the same Features section.
-- Public list/detail/login templates can keep their current DOM and scripts because a scoped style layer can provide the Prisma palette, typography, control states, and responsive behavior without changing their data contracts.
-- The former `lucide-vue-next` package is deprecated. The maintained Vue package is `@lucide/vue`, currently version 1.25.0, and it installed with no reported vulnerabilities.
-- HomeView now contains the new Prisma Hero, About, and four-card Features structure while the original analytics and footer markup remains in place below the new feature grid.
-- The old blue chart literals and pointer-trail script are still present after the first structural pass and must be removed/recolored before visual completion.
-- The first implementation build passes after the HomeView restructure, shared reveal components, official Lucide Vue package, and scoped Prisma stylesheet. Vite transformed 1,869 modules and produced approximately 203.13 KB CSS and 254.95 KB JS before gzip.
-- This repository tracks `dist` and two `node_modules` metadata files. Build/install updated those generated files; they require an explicit final diff decision rather than being mistaken for unrelated user changes.
-- Home pointer-trail code and hardcoded blue trend/source colors have now been removed or replaced with the cream/neutral target palette.
-- The original browser tab was cleaned up by the browser host between checks. A fresh tab was created from the existing browser binding; its empty snapshot output now requires screenshot and console inspection for a possible runtime render issue.
+- 家庭地图将所有五个公共目的地都保留在悬挂导航中，保持登录作为一个独立的行动，并使用巨大的 `SoloFirm*`字符标签而不是Prisma替代副本。
+- 现有研究  布，政策指数，案例指数和source/region可追溯性功能的四个初始特征卡地图;所有动态分析都在相同的特征部分下面。
+- 公共的 list/detail/login模板可以保留其当前的 DOM和脚本，因为一个范围式风格层可以提供Prisma  色，类型图形，控制状态和响应性行为，而不需要改变他们的数据合同。
+- 旧的 `lucide-vue-next`包已经过时了.维护的Vue包是`@lucide/vue`,目前版本1.25.0,并且没有报告漏洞安装。
+- HomeView现在包含了新的Prisma Hero, About和四卡特征结构，而原始分析和脚本标记仍然位于新功能格里下面。
+- 蓝色图表的旧字体和指标轨迹脚本仍然存在，在第一次结构通过后必须是 removed/recolored 在视觉完成之前。
+- 实现的第一个构建是在 HomeView重组，共享显示组件，官方Lucide Vue包和范围式Prisma样板之后进行.Vite转换了1,869模块并在gzip之前生产大约203.13 KBCSS和254.95 KBJS.
+- 这里追踪`dist`和两个 `node_modules`元数据文件。 Build/install更新了这些生成的文件;它们需要明确的最终差异决定，而不是被误认为是无关用户变化。
+- 家庭指标轨道码和硬编码的蓝色 trend/source 现在已经取消或被替换为 cream/neutral 目标  .
+- 浏览器主机在检查之间清理了原始浏览器标签.从现有浏览器绑定中创建了一个新的标签。其空虚快照输出现在需要截图和控制台检查可能的运行时间  染问题。
 
-## 2026-08-01 Phase Three Productization Delivery Findings
+## 2026-08-01第三阶段生产交付结果
 
-- The repository is no longer in a specification-only Phase Three state. The current worktree includes executable Phase Three code for taskContext persistence, structured-result rendering, branch reuse, explicit preferences, report lifecycle, feedback, admin quality aggregation, Analytics snapshots, and the protected `/analytics` workspace.
-- Local verification already completed for the current Phase Three implementation: Spring Boot `444` tests (`0` failures, `0` errors, `1` skipped opt-in real DeepSeek smoke), MySQL 8.4 Testcontainers `76/76`, frontend Vitest `119/119`, all existing frontend npm test scripts, Vite production build, and Spring Boot executable JAR packaging.
-- The current Analytics implementation includes a formal `industry.case_count` slice in addition to the overview cards. Its boundary is intentionally narrower than the full Phase Three specification: the slice is still `Yellow`, low-sample buckets fall back to table-only semantics, and canonical business-case de-duplication is not yet available.
-- The current Assistant branch flow is server-seeded but client-started. `branch-material` returns sanitized taskContext, taskContext hash/version, source session/run IDs, result summary, citations, and evidenceVersion; the frontend stores only a local branch draft and still creates the new session only on the first valid send.
-- Report persistence includes a citation allowlist defense in addition to owner checks: user-visible report content is saved only from the completed Run/final-message path, and report/export reads stay bounded to the saved result plus the recorded citation manifest rather than arbitrary client citations.
-- This delivery closeout must not imply deployment. The current evidence supports local implementation and local verification only. Python deployment/migration command results and any production deployment/probe facts must be appended later from real executions, not inferred here.
+- 目前的工作树包含可执行的第三阶段代码，用于taskContext持久性，结构化结果  染，分支重复使用，明确偏好，报告生命周期，反  ,管理员质量集成，分析快照和受保护的 `/analytics`工作区。
+- 现行第三阶段实施已经完成的本地验证:Spring Boot `444`测试 (`0`故障，`0`错误，`1`跳过实际 DeepSeek烟雾), MySQL 8.4 Testcontainers `76/76`,前端 Vitest `119/119`,所有现有的前端 npm测试脚本，Vite生产构建和 Spring Boot执行式 JAR包装。
+- 目前的分析实现除了概述卡之外还包括一个正式的 `industry.case_count`片段.它的边界是故意比完整的第三阶段规范更窄:片段仍然是`Yellow`,低样本桶回到仅用于表格语义，和可行的商业案例脱复制尚未提供。
+- 目前的助理分支流源自服务器，但由客户端启动。 `branch-material`返回清除taskContext, taskContext hash/version,来源 session/run IDs,结果总结，引用和 evidenceVersion;前端只存储一个本地分支草案，并且仍然在首次有效发送时创建新的会议。
+- 报告持久性包括引用权限保护除了所有者检查:用户可见的报告内容仅从完成 Run/final-message路径中保存,并且report/export读取与保存结果加上记录的引用表格而不是任意客户端引用.
+- 现在的证据只支持本地实现和本地验证。 Python deployment/migration命令结果和任何生产 deployment/probe事实必须以后从实际执行中添加,而不是在这里推断。
 
-## Issues Encountered
-| Issue | Resolution |
+## 遇到的问题
+| 问题 | 决议 |
 |-------|------------|
-| Impeccable project context files are missing | Follow the mandated Teach flow, using repository evidence before writing them. |
-| The Prisma prompt names a different studio and contains replacement copy | Use its visual structure/effects only; substitute SoloFirm's existing brand and content. |
-| Backend port 8082 is occupied by QQ and MySQL 3306 is not running | Continue frontend shell/design work without touching those external processes; perform static/API-contract checks and report the limitation unless services become available. |
-| Playwright CLI bootstrap timed out on Windows | Use the configured in-app browser runtime instead of repeating the same npx/wrapper attempt. |
+| 缺失了无可挑  的项目背景文件 | 在写作之前，请按照授权的教学流程使用存储证据。 |
+|  斯玛提示给了另一个工作室的名字，并包含替代副本 | 仅使用其视觉 structure/effects;取代SoloFirm的现有品牌和内容。 |
+| 后端端口 8082 被QQ占据，而MySQL 3306 不运行 | 继续前端 shell/design工作,而不接触到外部过程。进行static/API-contract检查并报告限制,除非服务可用。 |
+| 剧作家 CLI启动带时间在Windows上 | 使用配置的应用程序内浏览器运行时间，而不是重复相同的 npx/wrapper尝试. |
 
-## Resources
-- Prisma specification: `C:\Users\ACha_\.codex\attachments\8c0ab5a1-1a96-4058-8444-828c241ea6aa\pasted-text-1.txt`
-- Target repository: `C:\Users\ACha_\Documents\GitHub\OPC`
-- Impeccable skill: `C:\Users\ACha_\.codex\skills\impeccable\SKILL.md`
-- Planning skill: `C:\Users\ACha_\.agents\skills\planning-with-files\SKILL.md`
+## 资源
+-  体规格: `C:\Users\ACha_\.codex\attachments\8c0ab5a1-1a96-4058-8444-828c241ea6aa\pasted-text-1.txt`
+- 目标仓库: `C:\Users\ACha_\Documents\GitHub\OPC`
+- 无  的技能: `C:\Users\ACha_\.codex\skills\impeccable\SKILL.md`
+- 计划能力: `C:\Users\ACha_\.agents\skills\planning-with-files\SKILL.md`
 
-## Visual and Browser Findings
-- Baseline desktop DOM exposes all required SoloFirm home sections, links, headings, contact information, analytics blocks, and zero/empty fallback values even while backend APIs are unavailable.
-- Baseline full-page screenshot is visually dominated by a dark blue photographic hero and repeated header/background regions; most lower-page content is effectively invisible in the static full-page capture because reveal elements remain transparent until scrolled into view.
-- Current palette and typography are blue/slate with a bold sans-serif wordmark, materially different from the supplied warm-cream Prisma system.
-- Existing homepage uses an atmospheric remote image rather than the supplied Prisma video and does not present the required giant bottom-aligned SoloFirm wordmark, hanging pill navigation, centered editorial About treatment, or four-column feature entrance composition.
-- The user-supplied screenshot shows the new four-card workflow section rendered correctly in structure: one cinematic media card followed by three numbered capability cards with image icons, checklists, and angled-arrow links.
-- The requested revision is not a rollback of that structure; it is a palette inversion to a refined light theme and a request to extend the same card system to the analytics overview below.
-- The typography screenshot specifically rejects the rounded Almarai appearance in the About statement. The replacement direction is a paper-archive editorial system: Songti for product reading, Kaiti/Xiaowei-style display accents, and sharp serif Latin rather than geometric sans.
-- Atmosphere should come from pale paper-like neutral surfaces, visible grain, ink-dark typography, restrained pine green, and a small clay accent, while the real hero/video imagery continues to carry cinematic depth.
-- `npm ls` proves only one Vue copy (3.5.39), ruling out duplicate runtime injection contexts.
-- `@lucide/vue` 1.25.0 source calls `useLucideProps()` from the body of its functional `Icon` renderer; that helper calls Vue `inject()`. The client warns that inject is outside setup and returns undefined, while SSR happens to render. This package implementation is the confirmed root cause.
-- The stable `lucide-vue-next` component package is therefore justified despite its deprecation notice; its runtime behavior must be browser-verified before visual work continues.
-- The replacement build passes, but the long-running Vite server still served the old prebundled `@lucide/vue` chunk after the dependency swap. The next isolated variable is a controlled restart of the session-owned Vite process; old console entries are not evidence against the replacement package.
-- The in-app browser also reported a Statsig telemetry timeout unrelated to localhost rendering; it is browser-host noise and not an application error.
-- The session-owned Vite server was safely restarted after the lockfile change. It re-optimized dependencies and now listens on 5173 under Node PID 20684, providing a valid runtime test surface for `lucide-vue-next`.
-- A clean browser tab proves `lucide-vue-next` resolves the black-screen bug: the full home DOM renders and the tab reports no application warnings or errors.
-- The light-theme screenshot reveals legacy style leakage: the giant SoloFirm wordmark still has a blue gradient/shadow, several hero texts render white on a pale lower overlay, and the large media background weakens hierarchy. These require explicit high-specificity reset rules.
-- The user clarified that all public background imagery/video should be removed for now, including homepage media treatments; only the login-page image remains authorized. Small feature icon images are retained as icons, not backgrounds.
-- A later user message explicitly re-authorized one homepage background image if it is a carefully selected static frame extracted from the supplied hero video. This supersedes the earlier no-home-background rule while preserving no autoplay and no feature-card background video.
-- Final media clarification supersedes the previous sentence: Hero retains autoplay video; the lower media card uses a static frame extracted from its own supplied video.
-- Final clarified composition: the Hero's rounded inner video continues playing. A processed still from that same Hero video is used only on the outer `.prisma-hero` background visible around the inset frame. All sections below the Hero remain pure white/light paper. The lower feature-card video remains unchanged.
-- The downloaded Hero reference video is H.264, 1924x1076, 10.04 seconds, 16.1 MB. It remains a runtime stream and is not added to the repository.
-- Four Hero samples at 1.5s, 3.5s, 5.5s, and 7.5s show a stable composition. The 5.5s frame offers balanced subject placement and clean cloud detail; it will be locally extracted, slightly desaturated/darkened, and used as the outer Hero background.
-- The final 5.5-second still was generated at 1920px width as a 107 KB WebP with modest desaturation and contrast reduction. It preserves cloud detail and gives the outer Hero padding atmospheric continuity without affecting the inner playing video.
-- Button color policy is now strictly grayscale: ink-black primary, white/near-white secondary, transparent tertiary. Green is limited to checks, focus, and success state.
-- Latest screenshots show four concrete defects to correct: low-contrast capability pills, low-contrast/dark analytics cards, over-colored login buttons, and the legacy gradient/drop-shadow on the giant SoloFirm wordmark.
-- The About `AI + OPC` kicker is explicitly requested for removal; removing this decorative label does not remove a functional capability.
-- English type will prioritize `Bookman Old Style` with Georgia fallback; Chinese product reading will use Noto Serif SC/Songti/SimSun and expressive headings will use Xiaowei/Kaiti.
-- Browser console currently proves a separate runtime blocker: `@lucide/vue` 1.25.0 throws because `useLucideProps()` returns undefined during client rendering, producing a black page even though the production build passes.
-- Current authoritative source still contains autoplay video in both the hero and first feature card, the decorative About `AI + OPC` kicker, and a remote Unsplash fallback. These are the first template/media changes to make.
-- The current light CSS tokens are present, but late legacy selectors still win for the hero wordmark, capability pills, and several analytics internals. A final high-specificity public reset block is required rather than relying only on the earlier overrides.
-- Current DESIGN.md is stale and still documents the original dark Almarai system. It must be rewritten to the light paper/ink, Songti/Kaiti/Bookman, static-frame system before completion.
-- FFmpeg and FFprobe are installed locally, so the supplied hero video can be downloaded to a temporary path, sampled at multiple timestamps, and converted into a local optimized still without adding a runtime video dependency.
-- Login markup and behavior remain intact. Its button palette can be simplified entirely in scoped CSS, preserving send-code, submit, logout, and navigation actions.
-- Final Impeccable DESIGN.md and sidecar now encode the light paper/ink system, Bookman/Songti/Kaiti typography, grayscale commands, outer Hero still, playing videos, global public component consistency, and no-feature-removal invariant.
-- The final sidecar parses as valid JSON. The current implementation production build succeeds with 1,660 transformed modules, 218.87 KB CSS, and 254.26 KB JS before gzip.
-- Final desktop Hero browser check passes: all five navigation destinations, login, both CTAs, SoloFirm content, About, feature cards, all eight analytics blocks, contact details, and footer remain in the DOM with no application warnings/errors.
-- Final Hero screenshot shows the intended Prisma result: playing cinematic inset video, static-frame outer gutter continuity, black hanging navigation, cream Bookman wordmark, no blue gradient, no text shadow, and grayscale CTA buttons with readable contrast.
-- About browser check confirms the decorative `AI + OPC` kicker is removed, the descriptive paragraph remains, and all three capability pills now render as readable ink-on-paper controls rather than nearly invisible white labels.
-- Feature workflow browser check confirms the lower Prisma video remains playing, the three icon/checklist cards share the same light paper styling, the Songti/Kaiti/Bookman typography is active, and all original feature links remain visible.
-- Coordinate scroll calls did not move the in-app page from the feature viewport, so analytics verification will switch to the browser's DOM page-scroll API rather than repeating the same control path.
-- A dedicated `#home-analysis` anchor enabled deterministic analytics screenshots. The first final pass replaced the old dark cards with consistent light paper surfaces, restored black headings and readable gray descriptions, and fixed source trace labels/rings.
-- The follow-up analytics screenshot shows all four first-row cards now share the Prisma card vocabulary with high-contrast internal rows. The remaining dark wrapper around the three visit metrics was identified and removed with a transparent wrapper override.
-- Final login DOM contains every original auth field/action and reports no warnings/errors. The page now uses one black primary button and one white/gray secondary button with matching inputs and typography.
-- Login screenshot reveals the remote Unsplash image is not visibly resolving; computed CSS still references the URL but falls back to the paper-card color under the overlay. To satisfy the retained-image requirement reliably, the existing image should be downloaded and optimized as a local public asset without changing login behavior.
-- The original login photo was downloaded and optimized locally to a 134 KB WebP. Visual inspection confirms it is the intended night workspace/city scene; login now references the local asset for reliable rendering.
-- Fresh desktop browser inspection found four remaining public-shell defects: Vue's default prefix active class still highlighted Home beside the real section, navigation numbers and captions inherited legacy blue, topbar pseudo-elements retained the blue decorative field, and API failures used a low-contrast pale red.
-- The current home analysis cards preserve their real API and computed-data paths, but the template had no explicit loading/error announcement around the analytics grid. The public audit fix adds an ARIA live state without replacing or hiding the real cards.
-- Post-fix desktop route verification confirms exact active navigation on all lists and both detail routes, zero horizontal overflow, neutral captions/numbers, and readable API failure panels. The remaining blue computed values were limited to hidden legacy motion children and custom-select trigger text; both are neutralized in the scoped public layer.
-- Console inspection exposed unhandled mounted-hook rejections in PolicyListView and CaseListView when the backend returns 500. Their initial Promise.all calls now feed the existing loading/error UI, preserving the API contracts while removing Vue runtime warnings; the environment failure remains visible rather than being replaced with fake data.
-- The home workflow video plays when its card enters the viewport and all four workflow cards render at full contrast. An 8px page overflow was traced to the legacy full-viewport footer width/negative margins and is removed by a final public-only width reset.
-- Tablet inspection exposed a responsive cascade conflict: legacy max-1080 home navigation rules reordered the Prisma grid, collapsed the hanging nav to 64px, and showed a native scrollbar. Final tablet/mobile rules now restore source order, three explicit tracks, centered links, and fixed-width login action.
-- Mobile inspection found a nested page scrollbar and visible paper gutter caused by legacy `overflow-x: hidden` computing the home page's vertical overflow to `auto`. The home page now uses `overflow-x: clip` with visible vertical overflow so only the document scrolls.
-- Root-level mobile measurements showed the legacy rule also promoted `body` to a second scroll container. A route-scoped `:has(.home-shell)` reset releases both body and app while leaving `html` as the sole page scroller.
-- The user's expanded scope includes both administrator authentication and every `/admin` workspace. Baseline browser evidence showed the admin login still used blue gradients/glass styling; the admin shell also inherited the original color system. A dedicated Prisma admin layer now covers exact navigation, login media/forms, workspace surfaces, CRUD forms, tables, analytics, states, and responsive behavior without changing admin APIs or handlers.
-- Browser scrolling confirmed all eight home analytics cards become fully visible, use the same paper/ink card language, and contain no low-opacity labels. The only remaining visible cyan accent was the legacy insight-row pseudo bullet; it is now the semantic state green with no glow.
-- Final admin console inspection found unhandled initial dependency requests in PolicyAdminView and CaseAdminView. Both now load regions, sources, and records inside their existing loading/error state boundary, so backend failures remain visible without Vue mounted-hook warnings.
-- User and administrator login templates now use the same `BrandMark`, the same local `/media/solofirm-login.webp` image, the same grayscale form vocabulary, and the same Xiaowei/Kaiti display type.
-- The user login no longer exposes an administrator entry. Login is the default mode, registration is an explicit secondary action, and the existing auth endpoints now receive an optional `login|register` mode without changing their paths.
-- The administrator login no longer renders `ADMIN WORKSPACE`, `Manage / Review / Export`, or `ADMIN ACCESS`; the equivalent user-only labels were also removed from the public login.
-- Fixed-size mobile login headings were a real overflow risk at 320px. The final shared rule uses `clamp(2rem, 7vw, 3.4rem)` and a smaller registration variant, while retaining `white-space: nowrap`.
-- Real-browser measurements at 320x844 confirm the administrator title text is about 196.6px wide, the user login title about 229.4px, and the registration title about 220.8px, all within the available column with no document overflow.
-- Desktop, tablet, and mobile snapshots show both login pages use the same background crop, left-side font, logo treatment, surface geometry, and responsive single-column breakpoint. Browser console inspection reported zero application errors or warnings.
-- MySQL remains unavailable on port 3306. The Spring Boot process is listening on 8082, but end-to-end account lookup, code delivery, and session creation still depend on starting the configured database; no fake success path was introduced.
+## 视觉和浏览器的发现
+- 基线桌面 DOM暴露所有所需的 SoloFirm主页部分，链接，标题，联系信息，分析区块和zero/empty倒退值,即使后端 APIs不存在。
+- 基本页面截图视觉上由深蓝色的摄影英雄和重复 header/background区域主导;大多数下页内容在静态全页捕获中实际上是不可见的，因为揭示元素保持透明直到滚动到视野。
+- 目前的  色和打字符号是blue/slate,有大胆无序词标志，与供应的热奶油Prisma系统显著不同。
+- 现有首页使用了远程图像，而不是提供的Prisma视频，并且没有要求的大型底部排列 SoloFirm字符标签，挂牌药物导航，中心编辑关于治疗或四列功能入口组合。
+- 用户提供的截图显示了新的四张卡的工作流程部分，结构正确:一个电影媒体卡后面有三个编号的功能卡，
+- 要求的修改不是该结构的反转，而是对精细光线主题进行  色逆向，并要求将同一个卡系统扩展到下面分析概述。
+- 类型图片截图特别拒绝了关于的声明中圆形的阿尔马赖外观.替代方向是纸档编辑系统:产品阅读的Songti,显示口音Kaiti/Xiaowei-style和尖  的拉丁语而不是几何文法无码。
+- 气氛应该来自白色的纸质中性表面，可见的粒子，墨黑的类型，抑制的松树绿色和小粘土口音，而真正的 hero/video图像继续带有电影深度.
+- `npm ls`只证明一个Vue副本 (3.5.39),排除重复运行时注射文本。
+- `@lucide/vue` 1.25.0源调用`useLucideProps()`从其功能性`Icon`  染器的身体。该辅助器调用Vue `inject()`.客户端警告注射是设置之外，返回未定义，而SSR恰好呈现.此包实现是确定的根原因。
+- 因此，尽管已发布的退款通知，但稳定的 `lucide-vue-next`组件包是合理的。在视觉工作继续之前，其运行时间行为必须通过浏览器验证。
+- 取代的构建通过了，但依赖交换后长期运行的Vite服务器仍然为旧预捆绑 `@lucide/vue`部分提供服务.下一个孤立变量是控制重新启动会议所有 Vite 进程。老台机输入不是对替代包的证据。
+- 应用程序内浏览器还报告了与本地主机  染无关的Statsig远程测量时间。这是浏览器主机噪音，而不是应用错误。
+- 锁文件变更后，该服务器安全重新启动.它重新优化了依赖性，现在在 5173 下收听 Node PID 20684,为 `lucide-vue-next`提供有效的运行时间测试表面。
+- 清洁浏览器标签证明`lucide-vue-next`解决黑屏错误:全家 DOM呈现，并且该标签报告没有应用程序警告或错误。
+- 轻主题的截图显示了传统风格泄漏:巨型 SoloFirm字符标志仍然具有蓝色 gradient/shadow,几个英雄文本在淡淡的下层上呈白色，大型媒体背景削弱了等级.这些需要明确的高规格重置规则。
+- 用户澄清了，目前应该删除所有公共背景 imagery/video,包括主页媒体处理。仅允许登录页面的图像.小功能标志图像被保留为图标，而不是背景。
+- 后来的用户消息明确重新授权了一个首页背景图像，如果它是从提供的英雄视频中提取出的一幅精心选择的静态框架.这取代了以前没有家庭背景规则，同时保留无自动播放和没有功能卡背景视频。
+- 最后的媒体澄清取代了前一句话:英雄保留自动播放视频。下部的媒体卡使用从其自己的提供视频中提取的静态框架。
+- 终结清晰的组成:英雄的圆形内视频继续播放.从同一个英雄视频中处理的静态仅用于插入框周围可见的外层`.prisma-hero`背景上.英雄下面的所有部分仍然是纯粹的 white/light纸张.较低的功能卡视频保持不变.
+- 导读的英雄参考视频是H264, 1924x1076, 10.04秒，16.1 MB.它仍然是一个运行时间流，并没有添加到仓库中。
+- 1.5s,3.5s,5.5s和7.5s的四个英雄样本显示出稳定的组成。 5.5s框架提供平衡的主题放置和清洁云细节。它将在当地提取，略有 desaturated/darkened,并作为外部英雄背景使用。
+- 最后的5.5-second仍然在 1920px宽度上生成了107 KB WebP,具有温和的  和对比较降低.它保留云细节并给外层英雄填充带来大气连续性，而不会影响内部播放视频。
+- 按  颜色政策现在严格是灰度级:墨黑初级，white/near-white次级,透明三级.绿色仅限于检查，焦点和成功状态。
+- 最新的截图显示，需要纠正四个具体缺陷:低分别能力药丸 low-contrast/dark 分析卡，多彩的登录按  和遗产 gradient/drop-shadow 在巨人之上 SoloFirm 字标记。
+- 关于 `AI + OPC`的  子明确要求移除。删除此装饰标签并不消除功能能力。
+- 英文类型将优先 `Bookman Old Style` 格鲁吉亚倒退。中国产品阅读将使用Noto Serif SC/Songti/SimSun 和表达标题将使用 Xiaowei/Kaiti.
+- 目前，浏览器控制台证明了单独的运行时间阻塞: `@lucide/vue` 1.25.0抛出因为`useLucideProps()`在客户端  染期间返回未定义，即使生产构建通过，产生黑页面。
+- 目前的权威来源仍然包含英雄和第一部卡中的自动播放视频，装饰式约 `AI + OPC`  球器以及远程Unsplash倒退.这些是template/media进行的第一个变化.
+- 目前的光线TokenCSS存在，但晚期遗产选项仍然为英雄字符标签，能力药丸和几个分析内部获胜.最终需要高规格的公共重置区块，而不是仅依赖于早期的覆盖范围。
+- 现在的DESIGN.md是陈旧的，仍然记录了原始的黑暗阿尔马赖系统.它必须在完成之前重新写到光 paper/ink, Songti/Kaiti/Bookman,静态框架系统。
+- FFmpeg和FFprobe是本地安装的，因此提供英雄视频可以下载到临时路径，在多个时间标签上样品，并转换为本地优化静态而不添加运行时视频依赖。
+- 登录标记和行为仍然完整.其按  板可以在 Scopeed 中完全简化 CSS保存发送代码，提交，登录和导航操作。
+- 最终可检验 DESIGN.md 现在，我们要加密灯光。 paper/ink 系统，Bookman/Songti/Kaiti 图形，灰度命令，外在英雄静止，播放视频，全球公共组件一致性和无功能删除不变。
+- 终端侧车检查有效性 JSON现行实施的生产建设成功 1,660 转换模块，218.87 KB CSS,和 254.26 KB 在Gzip之前，JS.
+- 最后的桌面浏览器检查通过:所有五个导航目的地，登录，都 CTAs, SoloFirm内容，关于，功能卡，所有的八个分析区块，联系方式和脚本仍然在 DOM 没有应用程序 warnings/errors.
+- 最后的英雄截图显示了预期的Prisma结果:播放电影插入视频，静态框架外线连续性，黑色挂着导航，奶油书曼字符标志，没有蓝色梯度，没有文字影子，和灰度级 CTA按  可读对比。
+- 浏览器检查确认装饰 `AI + OPC` 现在，所有三种功能药物都被视为可读的墨水上纸控件而不是几乎不见的白色标签。
+- 功能工作流浏览器检查证实下部Prisma视频仍然播放，三个 icon/checklist卡片共享相同的轻纸风格,Songti/Kaiti/Bookman类型是活跃的,所有原始功能链接仍然可见。
+- 协调滚动调用不会将应用程序内页面从功能视角移动，因此分析验证会转向浏览器的 DOM页面滚动 API,而不是重复相同的控制路径。
+- 一个专门的`#home-analysis`  杆使得确定性分析截图能够使用.第一条最后通行取代了旧黑色卡片，以一致的光纸表面，恢复黑色标题和可读灰色描述以及固定源痕迹 labels/rings.
+- 后续分析截图显示，四个第一排卡现在都与Prisma卡的词汇库分享了高对比性内部行.在三个访问指标周围剩下的暗包裹被识别并通过透明包裹覆盖取消。
+- 最后的登录 DOM包含每个原始的 auth field/action 和报告号码 warnings/errors. 页面现在使用一个黑色的主要按  和一个white/gray次级按  与匹配输入和类型。
+- 登录截图显示，远程Unsplash图像并未可见地解决。计算的 CSS仍然引用URL,但在覆盖下回到纸牌颜色.为了可靠地满足保留图像要求，现有图像应该被下载和优化为本地公共资产而不会改变登录行为。
+- 登录照片原本是下载的，并将其在本地优化为134 KB WebP.视觉检查证实这是预期的夜晚 workspace/city场景;登录现在引用了可靠  染的本地资产。
+- 新的桌面浏览器检查发现了剩下的四个公共  子缺陷:Vue的默认前置活性类仍然突出了实际部分旁边的首页，导航号码和标题继承了传统蓝色，顶部字符串伪元素保留了蓝色装饰场，API故障使用低对比度淡红色。
+- 目前的家居分析卡保留了其真实API和计算数据路径，但模板没有在分析网周围明确的 loading/error公告.公共审计修正添加了一个 ARIA现场状态而不取代或隐藏真正的卡片。
+- 后修复桌面路线验证确认了所有列表和细节路线的准确活跃导航，零水平溢出，中性 captions/numbers 和可读的 API故障板.剩余的蓝色计算值仅限于隐藏的遗产运动儿童和自定义选择触发文本。两者都被中性化在范围公布层中。
+- 控制台检查在 PolicyListView 和 CaseListView 中暴露了未经处理的安装  断，当后端返回时500.他们的最初的 Promise.all调用现在为现有的 loading/error UI提供了支持，保留了 API合同并删除Vue运行时间警告。环境故障仍然可见而不是被假数据取代。
+- 在本站工作流视频播放时，其卡进入查看口和所有四个工作流卡都呈现完全对比.一个 8px页面溢出被追溯到遗留的全viewport脚   width/negative边缘,并通过最后一次仅为公众设置宽度重组删除。
+- 电脑平板检查揭示了响应性  化冲突:传统的 max-1080家庭导航规则重新排序了Prisma网格，将悬挂导航器倒塌到 64px,并显示了一个本土滚动条.最终的 tablet/mobile规则现在恢复了源顺序,三个明确轨道，中心链接和固定宽度登录操作。
+- 移动检查发现一个嵌套的页面滚动  和可见的纸沟 `overflow-x: hidden` 计算主页的垂直溢出到 `auto`首页现在使用 `overflow-x: clip` 只有文件滚动。
+- 根基级移动测量显示，传统规则也得到了推动 `body` 另一  卷集装箱。 `:has(.home-shell)` 恢复将离开时释放机器和应用程序 `html` 作为唯一的页面滚动器。
+- 用户的扩展范围包括管理员身份验证和每个 `/admin`工作区.基线浏览器证据显示，管理员登录仍然使用蓝色gradients/glass风格;管理员  也继承了原始颜色系统.一个专门的Prisma管理层现在涵盖了精确的导航，登录 media/forms,工作区表面，CRUD表格，表格，分析，状态以及响应行为而不改变管理员 APIs或处理器。
+- 浏览器滚动证实所有八个家庭分析卡都变得完全可见，使用相同的 paper/ink卡语言,并没有低  度标签.唯一剩下的可见的蓝色口音是遗留的洞察行伪弹。现在它是无光的语义状态绿色。
+- 终端管理器控制台检查发现在 PolicyAdminView 和 CaseAdminView 中未处理的初始依赖请求.现在，两个都将区域，来源和记录装载到现有 loading/error状态边界内,因此后端故障仍然可以看到没有Vue安装  警告。
+- 用户和管理员登录模板现在使用相同的 `BrandMark`,同样的本地 `/media/solofirm-login.webp`图像，同样的灰度形式词汇库，同样的 Xiaowei/Kaiti显示类型.
+- 用户登录不再暴露管理员的输入.登录是默认模式，注册是一个明确的次级行动，现有的 auth终接口现在在不改变其路径的情况下获得了可选的 `login|register`模式。
+- 管理员登录不再提供 `ADMIN WORKSPACE`, `Manage / Review / Export`或 `ADMIN ACCESS`;同等仅供用户使用的标签也从公开登录中被删除。
+- 固定尺寸移动登录标题在 320px 时存在真正的溢出风险。 最终共享规则使用`clamp(2rem, 7vw, 3.4rem)`和更小的注册变体，同时保留`white-space: nowrap`.
+- 实际浏览器测量在 320x844确认管理员标题文本大约是 196.6px宽，用户登录标题大约是 229.4px,注册标题大约是 220.8px,所有这些都是在可用的列中没有文件过度。
+- 桌面，平板电脑和移动快照显示两个登录页面都使用相同的背景作物，左边字体，标志处理，表面几何学和响应式单列断点.浏览器控制台检查报告了零应用错误或警告。
+- MySQL仍然无法在端口上使用3306.春节启动过程正在听取 8082,但端到端的帐户搜索，代码交付和会议创建仍依赖于启动配置数据库。没有假成功路径引入。
 
 ---
-Update this file after every two repository or browser inspection operations.
-
-## Administrator Login Single-line Description (2026-07-19)
-- The wrap came from the shared legacy `.login-visual p { max-width: 360px; }` rule, not from the administrator panel width.
-- A scoped administrator override now uses `max-width: none`, `width: max-content`, and `white-space: nowrap`.
-- A compact mobile variant preserves readable type instead of shrinking the full sentence until it becomes illegible.
-- Production browser checks at 1440x900 and 320x844 show one-line heights, zero mobile overflow, and no application console errors.
-
-## Password Authentication Completion (2026-07-19)
-- The prior user interface and `/api/auth/verify` endpoint implemented email-code login because that was the earlier explicit product request. The new authoritative contract is password login with email verification reserved for registration.
-- Public authentication endpoints are now `POST /api/auth/login`, `POST /api/auth/register`, and registration-only `POST /api/auth/email-code`. The old `/api/auth/verify` path returns a clear business rejection rather than a generic 500.
-- `platform_users.password_hash` is nullable only for pre-migration accounts. New and upgraded accounts always receive a BCrypt hash before persistence.
-- Username lookup relies on the existing case-insensitive MySQL collation plus a new unique username index. Email lookup remains normalized to lowercase.
-- Production migration retained 2 accounts, added one password column and one username unique index, and found zero duplicate usernames. Both legacy hashes remain empty until their owners verify email and choose passwords.
-- Stable card geometry is implemented without placing hidden fields between visible login controls: login uses a fixed minimum form height with the submit action anchored to the last grid row, while registration uses the same natural height.
-- Production browser measurements: desktop login/registration forms `408px`; mobile login/registration forms `470px`; mobile panels `1194.104px`; horizontal overflow `0`.
-- The first deployment health gate accidentally compared `200` with `%200`; automatic rollback restored the old backend, while the additive schema migration remained compatible. The corrected gate then completed the deployment successfully.
-- The final production password-login smoke test inserted one isolated BCrypt QA account, verified username and email login paths, read `/me`, logged out, and removed all QA rows. Account count returned to 2.
-
-## Administrator Subdomain and ALTCHA Completion (2026-07-18)
-- `admin.findopc.online` is live through a direct Huawei DNS A record to `39.105.25.189`; Cloudflare orange-cloud proxying is not in use and is not required.
-- Nginx isolates administrator routes on the subdomain, redirects main-domain `/admin*` traffic, and sends non-admin subdomain routes back to the public domain. HTTPS is valid through 2026-10-16.
-- ALTCHA uses the official v2 contract: a top-level signature over PBKDF2/SHA-256 parameters. The production configuration is enabled with cost `5000` and a 300-second lifetime.
-- The backend binds challenges to the `register` action and rejects expiry, wrong action, invalid solution, missing proof, and replay. Login and final email-code account creation remain unchanged.
-- Production proof verification reached the existing-account guard without sending email or creating data; reusing the same payload was rejected.
-- The administrator settings page exposes account/session, email/code, and registration-verification tabs. At 320px, tab icons are intentionally hidden and all three labels remain on one line without horizontal overflow.
-- ALTCHA removes its original host attributes after initialization, so an attribute-qualified CSS selector cannot control its layout. The final rule scopes the direct `altcha-widget` child of the user login form, keeps it connected and operational, and removes it from document flow.
-- Final production measurements at 320x844 show identical login/registration geometry: `1105.104px` panels, `381px` forms, zero horizontal overflow, and an empty application warning/error console while the registration widget remains present.
-- The final checksum-verified frontend is `/opt/opc/releases/20260718-235925/frontend`; `/var/www/opc.rollback.20260718-235925` is the immediate rollback. The served index SHA-256 is `2c664ccb1f9f6721ed72e6004320a96329f9c45324b96ecc05afb93d4bad8ee7`.
-
-## Production Server Inventory (2026-07-18)
-- Correct production target: `39.105.25.189`; the initially supplied IP was not the target and received no deployment changes.
-- SSH login succeeds as root on Alibaba Cloud Linux 3. Host key is ED25519 with SHA-256 hex fingerprint `119ae50f7f0bdb545996a90b49521db3e1404aeae327c13d64c7e67af8195672`.
-- Nginx listens on 80/443 and serves `findopc.online` plus `www.findopc.online`; the frontend root reported by Nginx is `/var/www/opc` and `/api/` proxies to `127.0.0.1:8082/api/`.
-- The currently deployed frontend entry is `/var/www/opc/index.html` (timestamp 2026-07-17 20:35).
-- The live backend process is `java -jar /root/opc-backend.jar --spring.config.location=file:/root/application.yaml`; a second older jar exists at `/opt/opc-backend.jar`.
-- MySQL 8 listens on 3306, the backend listens on 8082, and disk utilization is only 18%, leaving sufficient room for timestamped backups.
-- `opc-backend.service` is installed and enabled but was not listed among running systemd services even though the Java process exists. Its unit state and launch ownership must be resolved before restart.
-- Detailed service inspection confirms a split deployment: the live manual process uses `/root/opc-backend.jar` and `/root/application.yaml`, while `opc-backend.service` uses `/opt/opc-backend.jar` and `/opt/opc/application.yaml`.
-- Because the manual process owns 8082, the enabled systemd service is in an auto-restart loop and had exceeded 8,400 failed restarts. Production should be normalized to one systemd-owned process during the deployment window.
-- The remote database is `opc_platform` with existing business data (49 policies, 106 cases, 35 regions, 111 sources, 263 tags, and 889 visit logs). It also already contains user auth tables and two platform users; all data must be preserved.
-- Existing database tables do not yet include the new administrator-session and platform-settings tables. Only idempotent additive migrations should be applied; the repository's full schema must not replace the production database.
-- The current remote application config has the production datasource credentials and basic auth timing but lacks the new admin/settings/mail configuration block. The config must be extended without exposing or overwriting its existing datasource password.
-- The frontend directory contains several obsolete hashed bundles from previous copies. A timestamped directory rename followed by a clean `dist` upload is safer than overlaying more hashes.
-- Production MySQL 8 treats `sensitive` as a reserved word. A minimal temporary-table probe deterministically fails when unquoted and succeeds when quoted, so both DDL and MyBatis field mapping must use backticks.
-- No database-backed integration-test seam exists in the current backend test suite. The correct regression loop is the real MySQL idempotent migration followed by the admin settings endpoint, not a shallow string-only unit test.
-- The deployment normalized the backend to `/opt/opc-backend.jar` under `opc-backend.service`; the service is active with PID 335368 and zero restarts. The old `/root` jar/config remain untouched as a direct rollback option.
-- Public HTTPS routes and all four core API collections return 200 after cutover. The served HTML references the new hashed bundle `index-BZ03F9Wn.js`.
-- A real administrator login with the configured password returned 200. Authenticated reads of mail settings and registered users also returned 200, proving the new auth interceptor, `app_settings` mapping, and user-management path work against production MySQL; the temporary session was logged out.
-- Production mail remains intentionally disabled and no SMTP password is configured. The settings page reports SoloFirm, `smtp.qq.com`, mail disabled, and password not configured.
-- Real-browser desktop inspection of `https://findopc.online/` shows the deployed Prisma Hero, current production data, and all analysis/contact sections. The Hero video is actively playing with readyState 4, the outer background references the deployed local frame, SoloFirm has no text shadow, horizontal overflow is zero, and console warnings/errors are empty.
-- Scrolling the deployed homepage into the workflow section starts the second video as designed while pausing the off-screen Hero video; both report readyState 4.
-- Public user login passes desktop and 320x844 browser checks with shared Xiaowei/Kaiti typography, single-line title, no old decorative labels/admin link, no horizontal overflow, and no page-console warnings/errors.
-- Browser administrator login with `opc2026` reaches the production workspace. The settings page displays both registered accounts, the complete SMTP/auth policy form, the 18x18 password-clear checkbox, and the SoloFirm email preview on desktop/mobile without page-level horizontal overflow.
-- The fixed-width email artifact preview intentionally scrolls within its own iframe on a 320px viewport; the application document itself remains 305px client/scroll width. The browser administrator session was explicitly logged out after verification.
-- Final production paths are `/var/www/opc` for the frontend, `/opt/opc-backend.jar` for the backend, `/opt/opc/application.yaml` for datasource/application config, `/etc/opc-backend.env` for protected runtime secrets, and `/etc/systemd/system/opc-backend.service` for process ownership.
-- Release artifacts remain at `/opt/opc/releases/20260718-2037`. Full backups are at `/opt/opc/backups/20260718-2037`, including a verified compressed database dump; the immediately previous frontend is also retained at `/var/www/opc.rollback.20260718-2037`.
-- Final service audit: nginx, mysqld, and opc-backend are active; exactly one backend Java process exists; systemd reports zero restarts and no post-start errors. HTTP redirects to HTTPS and all required public routes/API return 200.
-- TLS certificate for `findopc.online` is valid through 2026-10-07 13:47:13 GMT. Certificate renewal remains an infrastructure responsibility outside this code deployment.
-- Deployed hashes: backend jar `b939045b31efdb64d4040b9a4f4479b7a364fd117b35108fb14195bef515dd5b`; frontend index `8ea31cc71168fbdb3f5920a5cc6f2fdb88771b75f292cff2c9a76a98983603b2`.
-- Rollback does not require destructive database changes because the migration was additive. Restore the previous frontend directory and either the backed-up `/opt` jar/unit/config or launch the untouched `/root` jar/config if an application rollback is required.
-- The current hotfix build passes with 1,663 transformed modules and emits `index-BZrxl8ZH.css` plus `index-CLRqV0ZH.js`.
-- Browser measurements at 1440x1000 prove login and registration now have identical 743.646px panels, 319px forms, and 96.854px title blocks. The reserved username input is disabled with `tabIndex=-1` in login mode and enabled in registration mode.
-- At 320x844, login and registration retain identical 1105.104px panels and 381px forms with zero horizontal overflow. Copyright remains in normal flow after the card and does not overlap inputs or actions. Administrator login passes the same mobile copyright/overflow check.
-- `admin.findopc.online` currently returns NXDOMAIN from AliDNS and Google DNS. The existing TLS certificate covers only `findopc.online` and `www.findopc.online`, so the administrator virtual host and certificate cannot be finalized until DNS propagates.
-- Cloudflare orange-cloud proxying is optional. Using it requires moving the zone's authoritative nameservers to Cloudflare after copying all existing records; the lower-risk direct path is a Huawei DNS `admin` A record to `39.105.25.189`.
-- Frontend hotfix release `20260718-213515` is live at `https://findopc.online`. The deployment verified all six files by SHA-256, preserved `/var/www/opc.rollback.20260718-213515`, reloaded only Nginx, and left `opc-backend.service` active with zero restarts.
-- Production browser QA confirms desktop recent-update cards have a computed 12px separation and `18px 20px` padding; mobile cards have 10px separation and `15px 16px` padding. Screenshots show visually distinct paper cards in both layouts.
-- Production `/login` reproduces exact login/register equality at 1440x1000 and the corrected copyright flow at 320x844. `/admin/login` also passes the 320x844 overflow/copyright check with an empty warning/error console.
-- Anonymous command-line access to `/api/policies` returns 403 both before and after the frontend cutover, while the browser homepage loads its production analytics successfully. It was removed as a frontend release gate but remains recorded as a server access-policy behavior.
-- ALTCHA renders its internal checkbox in the light DOM. The public global input rule was therefore overriding the official control with the form input height, producing a tall narrow checkbox; explicit widget-scoped dimensions correct it without modifying the library.
-- The official ALTCHA checkbox may be unchecked to reset a proof. This is safe because the Vue state immediately clears the payload and disables email-code delivery, while the backend rejects missing, invalid, expired, wrong-action, and replayed proofs.
-- After a successful email-code request, the proof has already been consumed and must not gate final account creation. The UI now replaces the widget with a completed state; only an explicit resend requires a fresh proof.
-- The administrator notice collision came from the later `.admin-shell .settings-notice { margin: 0 !important; }` rule. A dedicated wrapper with bottom padding makes spacing independent of paragraph-margin precedence.
-- Production release `20260719-033330` contains the account-deletion backend and all six requested page fixes. Frontend hotfix `20260719-034543` contains the ALTCHA geometry/workflow correction and robust administrator-notice spacing.
-
-## Trusted Data And AI Foundation (2026-07-23)
-- The revised proposal is viable as a platform roadmap, but its first visible release should be narrowed to evidence-aware case analysis.
-- Public case, policy, source, detail, and dashboard reads are already isolated to `published`; administrator reads now use `/api/admin/**`.
-- The remaining P0 isolation gap is `/api/admin/export/policies.xlsx`: it is excluded from `AdminAuthInterceptor`, and its service query currently exports every policy status.
-- The current public analytics route is `/analysis`; future analytics work should extend it or redirect `/analytics` to it instead of creating two competing dashboards.
-- Current records have publication status but no independent verification state, revision, source snapshot, or claim-level evidence. Historical published rows must bootstrap as `legacy_unverified`; only a manually reviewed golden set should enter AI context.
-- CodeGraph was initialized in the requested repository on 2026-07-23: 182 indexed files, 3,423 nodes, and 7,045 edges.
-- The generated `.codegraph/` directory was already covered by the repository root `.gitignore` and does not appear in Git status.
-- The first implementation seams are the authenticated administrator export boundary and, subsequently, authenticated `/api/ai/**` requests backed by published and verified evidence only.
-- CodeGraph traced the policy export from the Vue `PolicyListView` click handler through `src/api/export.js` to `ExcelExportController.exportPolicies` and `ExcelExportService.exportPolicies`.
-- The frontend currently uses `window.open`, which cannot attach the existing `X-Admin-Token`; the correct fix requires an authenticated Axios Blob request plus removal of the backend interceptor exclusion.
-- `UserAuthService.getCurrentUser(token)` already validates session expiry and active account status. A future `/api/ai/**` interceptor or argument resolver can reuse this service instead of creating a second user-session implementation.
-- `SecurityConfig` does not implement bearer-token authentication; it only permits known public/auth/admin paths and requires framework authentication elsewhere. AI routes therefore need an explicit user-session interceptor backed by `UserAuthService`, not reliance on the current Spring Security default.
-- The public policy export is now separated from the managed export: `/api/public/export/policies.xlsx` is published-only, while `/api/admin/export/policies.xlsx` is protected and can retain administrator dataset semantics.
-- The provider-neutral AI boundary is implemented as `AiClient` with immutable request, response, and descriptor records. The default provider is disabled; only the explicit `opc.ai.provider=fake` setting enables deterministic test output.
-- Disabled generation returns `SERVICE_UNAVAILABLE` (503) instead of fabricating an answer. Provider descriptors expose only provider, model, and availability; no API key or vendor credential is serialized.
-- `GET /api/ai/capabilities` is protected by the existing `UserAuthInterceptor` and returns the current provider readiness plus the versioned `case-analysis-v1` capability. Anonymous access is rejected with the existing 401 result contract.
-- The focused AI suite now covers provider selection, disabled failure behavior, minimal authenticated identity handling, and the capabilities response. All 6 focused tests pass.
-- Full backend verification passes with 48 tests and the frontend Vite production build passes with 1,684 transformed modules. Production deployment remains intentionally pending while concurrent homepage edits are being stabilized.
-- The first production probe exposed a Spring Security integration gap: `/api/ai/**` was not in the permit list and returned HTTP 403 before the user-session interceptor. The security-filter-chain regression test now covers this path, and `/api/ai/**` is explicitly permitted for interceptor-level session validation.
-- After the security fix, the full backend package passed all 48 tests again. Production release `20260723-233915` is live with frontend SHA-256 `6db5afaa98e0ba06e6446836f6980cb801a4d746b1ede4844fbfe021c8b64f05` and backend SHA-256 `8d8f0dd66d58bef4182ade6ea194c35e20875945ab1eda5da983d2ab601334c2`.
-- Release backups and rollback artifacts are preserved at `/opt/opc/backups/20260723-233915`, `/var/www/opc.rollback.20260723-233915`, and `/opt/opc-backend.rollback.20260723-233915`.
-- Production smoke checks returned 200 for the public root, user login, administrator login, health, policies, cases, and sources. Anonymous `/api/ai/capabilities` now reaches the application and returns business code 401 as intended.
-
-## AI Case Analysis Phase One Findings (2026-07-24)
-- The official DeepSeek documentation domain was blocked by the browser security policy, so no DeepSeek V4 Flash model identifier was guessed or compiled into production.
-- A persisted provider configuration must be read per request; otherwise administrators would need to restart the backend after every enable/disable or model change. `ManagedAiClient` now provides this runtime seam.
-- Publication state alone is not sufficient AI evidence governance. The independent `legacy_unverified/verified/excluded` field preserves historical data while allowing a small manually reviewed golden set.
-- Model-provided citation titles and URLs are not trusted. The backend accepts only known verified source IDs and replaces display metadata with database values.
-- The generated `active_guard` column and unique key provide cross-process one-running-analysis-per-user protection; an in-memory lock would not protect multiple backend instances.
-- Connection tests should work while the provider is disabled. They use stored credentials with a one-token, no-retry request and do not enable the production provider.
-- Production contains no real model credential. The correct current state is encrypted-key infrastructure ready, provider disabled, and capabilities unavailable until an administrator supplies official values.
-
-## Production Reverse Proxy And Service Hardening (2026-07-24)
-- Nginx was already the public API boundary, but Spring listened on `*:8082` and relied on the cloud security group to prevent direct access.
-- Production now sets `SERVER_ADDRESS=127.0.0.1`; this JVM/Linux combination reports the socket as `[::ffff:127.0.0.1]:8082`, an IPv4-mapped IPv6 representation of the loopback address.
-- Listener validation now parses IP semantics and rejects wildcard, unspecified, wrong-port, and external addresses instead of comparing only display strings.
-- `opc-backend.service` runs as the no-login `opc` user with no ambient capabilities, `NoNewPrivileges`, private temporary files, protected home/devices/system paths, SUID/SGID restrictions, and limited address families.
-- `/etc/opc-backend.env` and `/opt/opc/application.yaml` are `root:opc 0640`; the executable JAR remains `root:root 0644`.
-- The case-analysis endpoint has an exact Nginx location with a 64 KiB request limit, 5-second connect timeout, 15-second send timeout, 190-second response timeout, cache disabled, and an IP rate of 20 requests/minute with burst 5.
-- JSON proxy buffering remains enabled because the endpoint is not SSE. Application login, daily token quota, and concurrency checks remain authoritative behind Nginx.
-- Two deployment attempts were automatically rolled back because the original health assertion did not accept the mapped-loopback display form. The service itself had started successfully as `opc`; the regression is now covered by tests.
-- Final release: `/opt/opc/releases/20260724-030722`; backup: `/opt/opc/backups/20260724-030722`; frontend rollback: `/var/www/opc.rollback.20260724-030722`; backend rollback: `/opt/opc-backend.rollback.20260724-030722`.
-- Independent verification found one Java process, no post-release error journal entries, external port 8082 closed, both exact Nginx locations loaded, and direct-origin rate-limit responses `200,200,200,200,200,200,429,429`.
-
-## Standalone Entrepreneurship Research Assistant Findings (2026-07-24)
-- The requested independent assistant is a different product workflow from `/cases/:id/analysis`: it starts from a user's entrepreneurship profile and retrieves several local cases and policies instead of analyzing one selected case.
-- A bounded profile is the appropriate first contract. Venture type, region, industry, stage, budget, goal, resources, and a 500-character question keep the capability useful without opening an unlimited general chat endpoint.
-- Database case and policy matches are assembled deterministically on the backend. Model output cannot create a local match; it can only provide recommendations and cite source IDs assigned in the current evidence bundle.
-- Evidence eligibility remains `status=published AND ai_evidence_status=verified`, including the underlying source. A missing eligible bundle returns `evidence_insufficient` without calling the provider.
-- The existing `ai_analysis_runs` table can support both workflows by adding `task_type` and making `case_id` nullable. The generated active guard continues to enforce one running AI task per user across capabilities.
-- The public page uses the existing light SoloFirm Prisma language rather than the reference skill's original dark demo palette: paper surfaces, ink typography, fine borders, restrained green evidence states, and no decorative chat bubbles.
-- `/assistant` remains intentionally absent from homepage and sidebar navigation, matching the earlier requirement to build the page before choosing its public entry point.
-- The user later confirmed deployment could proceed. Release `20260724-050106` is live with the provider still disabled; a stored API key is configured but is not returned by the administrator API.
-
-## AI Evidence Stabilization Findings (2026-07-24)
-- The original case-analysis and entrepreneurship-advice services each owned overlapping quota, active-run, provider-call, and settlement logic. This made timeout recovery and failed-call accounting inconsistent. `AiTaskExecutionService` now owns that lifecycle for both public AI seams.
-- An evidence hash over identifiers alone does not invalidate analysis when evidence text, publication metadata, or source content changes. The stabilized hash includes case, policy, and source content/version fields.
-- A model response with prose but no valid backend-assigned citation must not be treated as factual output. Both workflows now fail in a controlled way when citations are absent or invalid.
-- The administrator evidence-review queue keeps verification explicit and auditable. A case or policy cannot be verified without a complete, published, verified source chain.
-- Production deployment validation previously rejected all enabled configurations. The corrected validator only permits enablement when encrypted credential state, strict HTTPS endpoint policy, and Model ID are all present; it still never prints or returns secrets.
-- A real golden evidence set needs human review of source credibility and content. No historic production row was auto-promoted, and the golden-set count is `0` rather than fabricated.
-- Release `20260724-073422` is live with timestamped frontend/backend rollback artifacts and passed health, authorization, and secret-redaction checks.
-- The final republish completed as release `20260724-074745`. Server preflight confirmed active Nginx, MySQL, and backend services, one Java process, loopback-only backend binding, and the hardened `opc` process user.
-
-## First-Round AI Stabilization Findings (2026-07-24)
-- Debounced readiness had to remain deterministic: model-assisted industry classification is now a separate authenticated action and every paid request passes through `AiTaskExecutionService`.
-- Fuzzy and low-confidence AI matches are recommendations, not final profile state. The user must confirm them, and rejecting a recommendation prevents the watcher from silently restoring it.
-- Quota safety requires one immutable runtime snapshot. A task now reserves, audits, and calls the provider with the same provider/model/output limit/quota configuration even if an administrator edits settings concurrently.
-- A byte-based UTF-8 prompt estimate is intentionally conservative for prose, random ASCII identifiers, emoji, rare CJK, and mixed text. Missing provider usage retains the reservation instead of settling to zero.
-- Province requests treat descendant cities as in-province evidence; city requests separate exact city, broader province, national/unknown, and cross-region evidence. Ancestor traversal is multi-level and cycle-safe.
-- Readiness is now `sufficient`, `partial`, or `insufficient`. A verified source is a validity condition for a case or policy, not a third content category that must be independently filled.
-- Historical case CSV tags are backfilled through canonical names and aliases such as `AIGC`. Policy-side tags can be explicitly marked as industry tags in the existing administrator tag page; ambiguous policy tags remain in a manual-review queue.
-- Code review found no direct production model generation outside the administrator connection test and `AiTaskExecutionService`. Source status searches found no business `active` state after the migration boundary.
-- The production evidence audit remains a human decision. The prepared 湖北省 checklist contains real records only and does not promote them automatically.
-- Production release `20260724-232140` passed the expanded migration postcheck with zero failures. `/opt/opc/current` resolves to that release, all services are active, and no `active` source rows remain.
-- Current verified production evidence remains cases `0`, policies `0`, sources `0`; 30 ambiguous industry-tag candidates remain queued for administrator review.
-
-## Integrated Evidence Review Workbench Findings (2026-07-25)
-- Ordinary create/update payloads could previously carry `aiEvidenceStatus`; the backend trusted that value and verified content edits did not invalidate prior review. Evidence qualification is now owned only by `EvidenceReviewService`.
-- A timestamp alone is not a reliable review snapshot at MySQL `DATETIME` precision. Case, policy, and source rows now carry an independent monotonic `evidence_revision`, and review writes require status, revision, and update timestamp to match.
-- Case and policy verification now uses an atomic SQL join against the current source state. This serializes verification with source downgrade/edit and prevents a verified child from committing against an invalid source.
-- Source downgrade or critical edit invalidates verified dependencies under one operation ID; source deletion is blocked while dependencies remain, and all verified records must leave `verified` through the workbench before physical deletion.
-- Source URLs are accepted only as absolute HTTP/HTTPS addresses without user information. Unsafe schemes cannot be stored through ordinary source CRUD or approved as evidence.
-- Queue rows remain lightweight. Full content, checks, source chain, related records, audit history, and concurrency version load only after selection.
-- The workbench preserves filters, page, and selection in the URL; mobile uses queue-to-detail navigation, while batch review always performs a non-mutating preflight before an atomic submission.
-- No production row is automatically verified by this release. Golden evidence remains a human review outcome, not a migration side effect.
-- Release `/opt/opc/releases/20260725-014753` is live through `/opt/opc/current`; the timestamped database/config backup is `/opt/opc/backups/20260725-014753` and the prior release remains `/opt/opc/releases/20260725-001538`.
-- Production contains one historic case marked `verified` but no verified sources. It is excluded from valid AI evidence by the source-chain checks, so the effective golden evidence count is `0`; it was deliberately left for human review instead of being silently changed during deployment.
-
-## Production Evidence Review Findings (2026-07-25)
-- A conservative source-first review approved 38 of 130 sources and 36 of 68 policies. The 36 approved policies have verified source chains and source-page support for their stored summaries.
-- The previous historic verified case was moved back to `legacy_unverified`; valid verified cases are now `0`.
-- Pending sources consist of 9 unpublished drafts, 62 published rows without publisher metadata, and 21 published rows whose accessibility or content correspondence still needs human confirmation.
-- Pending policies consist of 9 drafts, 21 rows whose source remains unverified, and 2 rows whose summary/content evidence was not strong enough for automated approval.
-- All 106 cases remain pending because none currently has a verified source with complete publisher metadata. No evidence row was excluded.
-
-## Agent Runtime Phase Two Baseline Findings (2026-07-25)
-- The repository is clean on `main` at `ecb4c21`, and `main` exactly matches `origin/main` before phase-two edits.
-- CodeGraph is current at 292 files, 5,972 nodes, and 12,085 edges; `.codegraph/` remains excluded by the root `.gitignore`.
-- `AiProviderRequest` and `AiProviderResponse` currently model one structured completion only; the OpenAI-compatible adapter does not yet expose provider-neutral tool definitions or tool calls.
-- `AiTaskExecutionService` already provides an atomic per-user active guard, quota reservation, late-result rejection, usage settlement, and secret-free auditing, but its lifecycle currently assumes one provider call per run.
-- `CaseAnalysisService` still parses content without checking `finish_reason`, uses a minimal response schema, collapses response diagnostics, and returns no audited `analysisId` when evidence is insufficient.
-- The evidence service already enforces published and verified case/policy/source chains, policy applicability semantics, versioned evidence hashes, and conflict checks suitable for the Agent tool boundary.
-- Production credentials are not present in this local process environment, so live provider/model capability inspection and deployment cannot run until the existing secure credential path is available; no secret value was read or printed.
-- Current production evidence recorded by the last completed review is 38 verified sources, 36 verified policies, and 0 verified cases. Policy search can be probed safely, while successful case comparison requires later human-verified cases.
-
-## Agent Runtime Phase Two Implementation Findings (2026-07-25)
-- The existing `ai_analysis_runs` table is sufficient as the unified quota and audit ledger when extended with session/message links, idempotency, stage counters, visible progress, cancellation/completion timestamps, and a generated per-session active guard.
-- A controlled `json_plan` mode is the safe default because the production model's official native tool-call capability has not been verified. Native OpenAI-compatible tool calls are available only through the explicit administrator setting.
-- Agent enablement must be checked before opening the message/run transaction. A red test proved that checking it only in the run lifecycle allowed clarification messages while Agent Runtime was disabled; configuration is now validated before any persistence.
-- Tool arguments are deserialized into strong DTOs, Bean-validated, bounded, and audited before execution. Unknown tools and malformed arguments never reach the evidence mapper.
-- Every final answer replays each tool deterministically and compares its SHA-256 evidence hash. A changed case, policy, or source therefore produces `EVIDENCE_CHANGED` instead of completing against stale evidence.
-- `get_source` and `compare_cases` use run-local allowlists populated by prior tools. They cannot be used to enumerate arbitrary source or case IDs.
-- Clarification is deterministic and limited to one question; insufficient region, industry, or research objective does not call the provider or evidence tools.
-- User messages are stored only for session continuity, capped at 2,000 characters; assistant messages are capped at 12,000. History is capped by the administrator setting, default 12 messages. No chain-of-thought or raw provider response is persisted.
-- `DELETE /api/ai/research/sessions/{id}` is an archive operation. Automatic retention expiry and physical purge are not implemented, so a retention policy and purge job remain an explicit follow-up.
-- Administrator run records expose operational metadata and bounded tool summaries, not complete private user questions, provider secrets, raw model responses, or hidden reasoning.
-- Initial Phase-Two verification passed before the stabilization pass; the superseding final counts are recorded in the stabilization findings below.
-- The deterministic 20-question evaluation achieved task completion 1.0, legal citations 1.0, citation/claim consistency 1.0, unknown accepted source IDs 0, tool success 1.0, evidence-insufficient refusal 1.0, average 2.1 model rounds, 1.1 tool calls, and 31.5 tokens, with P50 40 ms and P95 60 ms.
-- Production still runs provider `deepseek`, model `deepseek-v4-flash`, with provider enabled, a configured encrypted API key, and a successful prior connection test. Agent settings are absent until the migration is deployed.
-- HTTPS administrator authentication confirmed the production settings and was immediately logged out. The available credential does not authenticate `root` SSH, and neither an SSH agent/key nor `OPC_SSH_PASSWORD` is available locally, so no production mutation was attempted.
-
-## Agent Runtime Stabilization Findings (2026-07-25)
-- The database run is now the durable queue item. Message submission commits a `received` run and quota reservation; executor dispatch only accelerates wake-up, while a scheduled worker atomically leases pending or expired work.
-- A short claim lease is insufficient for a long provider request. `resume` renews the lease through the bounded run deadline, workers heartbeat while executing, and expired leases recover with audited attempt counts and terminal exhaustion.
-- Cancellation and usage accounting are separate concerns. Provider calls have their own `(run, round)` ledger and settlement state, so cancelled, failed, or expired runs can retain actual usage or a bounded estimate without re-entering `completed` or charging twice.
-- Session archive, submit, and cancel now lock the session before inspecting an active run. Generated per-user and per-session nonterminal guards cover both `received` and `running`, closing the old queue/archival race across instances.
-- Clarification requires persisted research context. Verified answers override prior parsed context and initial profile, and `湖北省` resolves to the real region ID before the next planning turn; ambiguous values continue clarification only to the configured maximum.
-- The production tool catalog now uses the same closed metadata for native calls, JSON-plan instructions, schema, validation, and audit. Both top-level and nested unknown fields are rejected before tool execution.
-- Index postcheck counts must use distinct names because a composite index has multiple `information_schema.statistics` rows. The stabilized check validates all 15 expected names and reports missing and unexpected names explicitly.
-- The deterministic evaluation now has 20 fixtures with explicit provider rounds, tool data, state traces, argument expectations, citation allowlists, and claim-to-evidence mappings. It reports runtime-contract correctness only; the opt-in DeepSeek smoke remains a separate paid-model result.
-- Final local verification is green: Maven 270 tests with 1 explicitly skipped real-provider smoke, MySQL 8.4 Testcontainers 48 tests, Vitest 14 tests, all frontend contract scripts, Python deployment tests 17, frontend build 1,705 modules, executable JAR packaging, Python syntax, diff, artifact, ignore, and high-confidence secret checks.
-- The earlier missing-credential preflight was later resolved through transient process environment injection. Release `20260725-215634` passed migration, rollback, service, authorization, Assistant, and real DeepSeek Agent gates without storing credentials in repository files or deployment output.
-
-## Assistant Research Workspace Findings (2026-07-25)
-- The prior Assistant UI loaded full history through one select and mixed the research profile with navigation. A dedicated server-backed history rail now owns search, grouping, cursor loading, rename, pin, archive, trash, restore, and purge while the conversation remains the primary surface.
-- `localStorage` stores only the selected session, sidebar state, new-research profile, and unsent per-session drafts. Server sessions, messages, runs, citations, and usage remain database-backed and visible across devices.
-- Clicking “new research” no longer inserts an empty server row. The first send creates the session and submits the message; a submission failure leaves the created session selected and recoverable instead of hiding an orphan.
-- MySQL integration tests caught two annotation-SQL bugs that mocks could not: HTML-escaped `<=` in the purge claim query and `>=` in the daily usage query. Both now execute as native SQL and have direct MySQL 8.4 coverage.
-- MyBatis-Plus ignores null entity fields by default, so an initial purge implementation left `profile_json` recoverable. Permanent purge now uses explicit SQL `SET ... = NULL` and tests the database after cleanup.
-- Existing session titles are conservatively backfilled as `manual`; repeat migrations do not overwrite later `auto` titles. This prevents the first post-upgrade message from silently replacing a historic title.
-- Purged sessions are rejected by the old detail path and omitted from the compatibility list. Trashed sessions remain readable only through owned history/detail routes until restore or purge.
-- Safe Markdown uses `markdown-it` plus DOMPurify, disallows raw HTML and executable/data URLs, and hardens external links with `noopener noreferrer`. Assistant answers remain open document layouts rather than chat-bubble cards.
-- The cleanup scheduler is a conditional wrapper around a transactional purge service. Tests disable scheduling while directly testing the real claim/scrub transaction, avoiding false green background failures before migrations are applied.
-- The expanded deployment gate applies Assistant Workspace SQL only after the Agent Runtime postcheck and validates automatic title, `latestRun`, history search, messages, usage, rename/pin, archive/unarchive, trash/restore, and temporary-data cleanup.
-- Final local verification is green: Maven 287 tests with 1 opt-in real-provider smoke skipped, MySQL 8.4 Testcontainers 52 tests, Vitest 22 tests across 6 files, all 8 frontend scripts, Python 26 tests, frontend build 1,800 modules, executable JAR packaging, Python syntax, diff, artifact, ignore, and high-confidence secret checks.
-- Production release `20260725-215634` passed the combined migration gates, service switch, Assistant workflow probe, and real DeepSeek Agent evidence probe. It produced 1 legal citation from 2 completed tool calls and accepted 0 unknown citations.
-- `/opt/opc/backups/20260725-215634` contains the database/configuration backup, `/opt/opc-backend.rollback.20260725-215634` is the backend rollback artifact, and `/opt/opc/releases/20260725-080213` remains the previous release.
-
-## Assistant Workspace Stabilization Findings (2026-07-26)
-- The orphan-session risk came from the browser composing `create session` and `send message`; the new start transaction rolls back concurrent replay-created sessions and returns the original session/message/run tuple.
-- A mutable `last_message_at` cursor cannot give traversal stability. The history query now freezes visible message activity at a database watermark and signs user, scope, query and sort position into the cursor.
-- Permanent purge requires a write revocation barrier, not only a terminal run status. Session content generation plus the run snapshot, lease and `purged_at` now guard message, tool, evidence, citation and provider finalization paths.
-- The title backfill and index definitions must be recoverable independently of DDL existence. The forward migration always repairs bounded pre-rollout title ownership and validates exact index order and uniqueness.
-- The dedicated route shell and container queries remove the double-scroll/five-column failure mode. The searchable industry control now shares field tokens and Chevron geometry with native selects without losing AI confirmation or keyboard behavior.
-- Final verification passed: Spring `299` executed with one opt-in provider smoke skipped, MySQL 8.4 Testcontainers `58`, Vitest `57`, frontend scripts `8`, default Python `63` executed (`57` passed, `6` opt-in skipped) plus explicit Python MySQL `6/6`, executable JAR, Vite `1,802` modules, production dependency audit, syntax, diff, artifact, ignore and secret gates.
-- A Python triple-quoted SSH command used single `\0`/`\n` escapes, so Python emitted a real NUL/newline and the server closed the SSH transport. An AST regression test now rejects control characters, the command sends literal `tr` escapes, and deployment reconnects before post-restart checks and rollback.
-- Production starts Spring with `spring.config.location` pointing to an external YAML, which replaces the JAR YAML. The server process inherited the cursor secret but the old external YAML did not map it, causing a controlled history `503`. `AgentSessionHistoryService` now preserves the nested property while directly falling back to `OPC_ASSISTANT_CURSOR_HMAC_SECRET`; a Spring context test covers this production shape.
-- Release `/opt/opc/releases/20260726-015858` passed migration/postcheck, atomic switch, dual-domain/health/authorization checks, atomic replay, over-50-record history pagination, lifecycle, usage, purge barrier, real DeepSeek evidence and temporary cleanup. Backup `/opt/opc/backups/20260726-015858`, backend rollback `/opt/opc-backend.rollback.20260726-015858` and previous release `/opt/opc/releases/20260725-215634` are retained.
-- The final real Agent probe used `deepseek` / `deepseek-v4-flash`, finish reason `stop`, 2 model rounds, 1 completed tool call, 1 legal citation, 0 unknown citations, 3,722 prompt tokens, 699 completion tokens, 4,421 total tokens and 7,842 ms latency.
-
-## Assistant Workspace Acceptance Closure Findings (2026-07-26)
-- Probe cleanup could previously begin only after `create_temporary_probe_admin` returned. A successful insert followed by ID lookup, parsing, session creation, or transport failure therefore left no cleanup handle. The caller now owns a random exact-match identity before any write, cleanup accepts an optional record ID, and repeated cleanup removes only the matching account and sessions.
-- A message-time snapshot alone does not freeze pin, scope, deletion, or title metadata. `platform_users.assistant_history_revision` is now copied into signed cursor v2 and incremented only by owned metadata mutations. A mismatch returns HTTP business conflict `409` with diagnostic `HISTORY_CURSOR_STALE`; message appends retain the existing snapshot behavior and do not invalidate traversal.
-- The client handles that conflict as one non-blocking first-page reload. It clears the obsolete page set while retaining the selected session and search text, and its request generation still prevents late network results from overwriting the refreshed list.
-- The tablet layout bug came from applying one-span labels without assigning semantic field groups. Container rules now place type/region, full-row industry, stage/budget, and goal/resources explicitly at 521-680 px; widths at or below 520 px use one column, and wide layouts retain six tracks.
-- The prior purge tests proved only after-the-fact guard checks. MySQL integration tests now coordinate real callback/purge races with latches: an active run rejects purge without corrupting its callback, while a callback released after a completed terminal purge is denied and cannot restore messages, citations, tool arguments/results, evidence hashes, or run content.
-- Final local verification passed: Spring `306` executed (`305` passed, `1` opt-in provider smoke skipped), MySQL 8.4 Testcontainers `62/62`, Vitest `60/60` across 12 files, all `8` frontend scripts, Python default `73` executed (`66` passed, `7` opt-in MySQL skipped), explicit MySQL migration `7/7`, deployment hardening `52/52`, combined deployment/migration checks `65/65`, JAR, Vite production build, syntax, diff, ignore, artifact, production dependency, and scoped high-confidence secret gates.
-- Release `/opt/opc/releases/20260726-080227` is live. Backup `/opt/opc/backups/20260726-080227`, database dump `/opt/opc/backups/20260726-080227/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260726-080227`, and previous release `/opt/opc/releases/20260726-015858` are retained.
-- The deployed real probe used `deepseek` / `deepseek-v4-flash`, finish reason `stop`, 3 model rounds, 2 completed tools, 3 provider calls, 1 legal citation, 0 unknown citations, 6,254 prompt tokens, 762 completion tokens, 7,016 total tokens and 9,943 ms latency. The independent post-deploy preflight confirmed three active services, one `opc` backend process, the expected release and hashes, and the administrator account count restored to `4`.
-
-## 2026-07-26 Readiness And Settlement Closure Findings
-- A deep profile watcher coupled draft persistence to evidence validation. A primitive dependency key now contains only `regionId`, `industryTagId`, and normalized `industry`; goal, resources, venture type, stage and budget remain local-only edits and preserve existing readiness/send state.
-- The Composer had one unconditional continuation label. It now receives only a `newResearch` context bit, exposing first-question copy before persistence while keeping the existing atomic start and message implementations unchanged.
-- Cancellation already suppressed user-visible output, but permanent purge did not consider `provider_dispatched` settlement debt. Manual and scheduled purge now wait for terminal Provider settlement, allowing delayed usage to settle exactly once before content is scrubbed.
-- Incrementing history revision after inserting a new session exposed a MySQL shared-to-exclusive parent-row lock upgrade during concurrent start replay. Atomic start now locks the user's history revision before idempotency lookup and child creation, so the second request observes and reuses the committed tuple; revision remains exactly `1`.
-- Automatic title application increments the existing history revision only when the first title update actually succeeds. Later user messages and manual titles do not change it through the automatic-title path.
-- Tablet coarse-pointer rules now provide scoped 44 px targets without scaling the whole desktop UI. Keyboard navigation scrolls the active industry option with `block: nearest` inside its own listbox.
-- Rollback nonzero exits and transport failures no longer disappear or replace the original deployment error; the primary exception receives only a fixed secret-free note.
-- Local verification passed: Spring `307` (`306` passed, `1` opt-in Provider smoke skipped), MySQL 8.4 Testcontainers `63/63`, Vitest `65/65` across 13 files, all 8 frontend scripts, deployment Python `53/53`, migration Python `14/14`, explicit MySQL migration `7/7`, both production builds, syntax, diff, ignore, artifact, dependency and scoped secret gates.
-- Release `/opt/opc/releases/20260726-092000` is live. Backup `/opt/opc/backups/20260726-092000`, database dump `/opt/opc/backups/20260726-092000/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260726-092000`, and previous release `/opt/opc/releases/20260726-080227` are retained.
-- The real probe used `deepseek` / `deepseek-v4-flash`, finish reason `stop`, 3 model rounds, 3 Provider calls, 2 completed tools, 1 legal citation, 0 unknown citations, 6,254 prompt tokens, 702 completion tokens, 6,956 total tokens and 8,593 ms latency. Independent preflight confirmed three active services, one `opc` backend process, loopback-only listening and matching local/remote hashes.
-
-## 2026-07-26 Research Capability And Evidence Workspace Findings
-- The low-height clipping root was divided ownership: the route shell bounded the viewport, but the research desk still relied on a brittle multi-row layout. The desk is now a vertical flex height chain; Header, profile and Composer do not shrink, while the conversation alone owns remaining-space scrolling.
-- A tool count is not user evidence. `GET /api/ai/research/runs/{runId}/evidence` now authorizes the owned Run, derives only from completed tool audits, reloads current domain rows, deduplicates and caps each type at 12, and emits unavailable markers when publication or verification state changes. Raw tool JSON and private result content never enter the response.
-- The v1 round-by-round tool loop was protocol-correct but research-poor. `agent-research-v2` validates a closed task intent and one bounded plan containing research questions, tool requests, comparison dimensions and output sections. Independent searches execute deterministically; source and comparison tools may reference only IDs authorized earlier in the same run.
-- Case retrieval now expands a selected province to its descendant cities, so Hubei includes Wuhan. Policy scope is ordered as descendant, selected and ancestor/national context. Exact industry-tag filtering no longer requires the same word to appear in title or summary.
-- Structured synthesis validates every required output section, source-backed factual findings/recommendations, citation allowlists and evidence coverage. Partial verified evidence completes with limitations; only evidence unable to support core facts becomes `evidence_insufficient`.
-- Provider Call settlement could commit before a later Run update failed. The new `AgentProviderSettlementService` locks the call row and updates call settlement plus Run usage in one `REQUIRES_NEW` transaction; a failed Run update rolls both back, and concurrent estimated usage is replaced by actual usage once.
-- Compatibility session listing previously fetched Active Run per session. One owner-scoped SQL projection now supplies all active runs for the returned sessions without changing the legacy response shape.
-- Deployment recovery previously risked replacing the deployment exception with reconnect, emergency shutdown, rollback or cleanup errors. Recovery now attaches only fixed sanitized notes and always rethrows the original exception.
-- The first Phase 26 deployment was correctly blocked by the real probe with `TRUNCATED_RESPONSE` and rolled back to `20260726-092000`. V2 had sent the combined planning/tool/final schema and full tool catalog in both model rounds, while allowing up to 12 items per result section. JSON-plan mode now sends a plan-only schema first, replaces the system message after tool execution, sends a compact final-only schema second, and enforces bounded totals. Agent requests now use 1600 for planning and 3200 for synthesis under the configured aggregate Run limit, while all non-Agent tasks retain the administrator setting.
-- The third Phase 26 probe completed within budget but was correctly rejected as `UNCITED_FACT`. The public result Schema had allowed an empty `sourceIds` array for facts while server validation required at least one authorized source. Evidence statements now use a closed three-branch `oneOf`: facts require a non-empty source list, while inference and methodology may omit it; the synthesis instruction states the same rule. Production was again restored to `20260726-092000`.
-- The fourth candidate was rejected before tool execution with `INVALID_OUTPUT_SECTIONS`. The Java planner validator treated the advisory relevant-section list like the final result contract, even though `ResearchPlan` does not carry that list past validation and the final Schema independently requires every field. The initial overcorrection forced all thirteen values; a fifth probe then hit the planning output ceiling with `TRUNCATED_RESPONSE`. Red-capable Schema and orchestration tests now lock the correct split: planning selects 2-13 known unique relevant sections, while synthesis always returns the complete structured result and empty arrays for inapplicable sections.
-- A later attempt stopped before rollout when the existing Provider connection gate returned a controlled failure; preflight confirmed no release switch. The next candidate completed two tools but again returned an empty-source `fact`. Because DeepSeek did not consistently enforce the `oneOf/minItems` Schema, the server now deterministically relabels only empty-source facts as `inference` before validation and persistence. Missing/invalid fields and every non-empty unknown or unowned source ID remain hard failures.
-- The eighth attempt confirmed planning could still legally fill six 300-character questions and six 80-character comparison dimensions, exceeding its 1200-Token ceiling before tools. The plan Schema and Java validator now cap those fields at four 120-character questions and four 40-character dimensions; the six-tool ceiling remains unchanged.
-- The ninth candidate completed two tools but failed structured-result validation. The final Schema had allowed up to 16 evidence statements and 24 supplemental strings across separate arrays, while Java allowed six of each in total. Per-field Schema and Java limits are now `2/1/1/2`, so each cross-array maximum is exactly six and a schema-valid response cannot violate the aggregate cap.
-- The tenth attempt stopped at the Provider connection gate before rollout. The eleventh candidate completed two tools but used an unowned numeric ID as `sourceId`. Synthesis now receives an explicit current-run source allowlist. Before persistence, unknown integers are removed from statement, recommendation and citation source fields; unsupported facts become inference, source-less recommendations are omitted, and a completed result still requires at least one legal citation. Malformed IDs remain protocol failures.
-- The twelfth candidate was rejected during planning by the remaining generic `INVALID_AGENT_PLAN` diagnostic and production again stayed at `20260726-092000`. Planning validation now reports fixed content-free branches: `PLAN_JSON_INVALID`, `PLAN_REPEATED`, `PLAN_UNKNOWN_FIELD`, `PLAN_TOOL_REQUEST_INVALID`, `PLAN_RESEARCH_QUESTIONS_INVALID`, `PLAN_COMPARISON_DIMENSIONS_INVALID`, `INVALID_OUTPUT_SECTIONS`, and `PLAN_DEPENDENCY_ARRAY_INVALID`. The regression test exercises the public orchestration failure and does not inspect or persist raw model content.
-- Local verification passed after the final corrections: Spring `322` (`321` passed, `1` opt-in Provider smoke skipped), MySQL 8.4 `67/67`, Vitest `73/73` across 14 files, all 8 frontend scripts, Python default `77` (`70` passed, `7` explicit-MySQL skipped), explicit Python MySQL `7/7`, Vite/JAR builds, Python syntax, diff, ignore, artifact, production dependency and high-confidence secret gates.
-- No Phase 26 schema field or migration was added. The deployment continues to run the prior forward-only Assistant stabilization and history-revision migrations idempotently.
-- Production inspection found eight Hubei cases with controlled AI, AI application or AIGC text evidence but no direct canonical `1027` relation. Exact-tag search now falls back only to the canonical tag name and registered aliases across bounded case fields. The MySQL regression proves those Wuhan/Hubei cases are recovered without admitting records lacking controlled AI evidence.
-- The first final candidate was rejected after two successful tools because the complete 16-field synthesis hit the former 2,000-token output ceiling. A red-to-green request-contract test corrected only the synthesis allowance to 3,200 under the same aggregate Run guard. The rebuilt candidate completed with finish reason `stop`.
-- Release `/opt/opc/releases/20260726-162930` is live. Backup `/opt/opc/backups/20260726-162930`, database dump `/opt/opc/backups/20260726-162930/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260726-162930`, and previous release `/opt/opc/releases/20260726-092000` are retained.
-- Production hashes are frontend `43b5354cb0d7dbe09a3c0a1618d0a7af6a83b30455d04ba5d0a115958e05c517` and backend `3ed8b7346314cd75e23b14ad542fe77a65f2a2835c6d67aad2dc9d3865fe36ad`. The real `deepseek-v4-flash` probe completed with 3 rounds, 3 Provider calls, 2 tools, 5 case items, 2 policy items, 4 legal citations, 0 unknown citations, 11,039 tokens and 46,160 ms latency. Independent preflight confirmed three active services, one loopback-owned backend process and restored temporary-account counts.
-
-## Predeploy Provider Evaluation And Contract Convergence (2026-07-26)
-- The prior deployment loop first exposed model/validator drift only after the live release link changed. Schema-valid responses could still exceed Java aggregate limits, omit owned source IDs, confuse case/policy IDs with source IDs or be truncated by a request budget that differed from the validator surface.
-- `AgentResearchContract` is now the canonical Java boundary for Agent v2. Planning and synthesis remain independent contracts; schemas, prompt boundary text and validators consume the same limits rather than copying numbers across methods.
-- Fifteen content-minimal replay fixtures preserve observed failure shapes without storing prompts, questions, production text, private URLs or model responses. Orchestrator replay assertions cover diagnostics plus Provider/tool counts; lifecycle and MySQL tests own persistence and Token-settlement side effects.
-- Model `evidenceCoverage` is advisory only. The orchestrator replaces it with current-run case, policy, unique-source and region-scope counts derived from completed authorized tool results; mismatches receive a sanitized diagnostic marker.
-- Cross-region retrieval no longer accepts arbitrary positive IDs. `AgentRegionResolver` resolves a public database directory entry, returns its level and parent, and the run context authorizes the resolved ID before a search tool can use it.
-- Assistant citation identity is `(runId, sourceId, citationId)`. A historical message loads its own evidence snapshot, while unsafe or credential-bearing external URLs are suppressed.
-- The deploy candidate uses a migrated database snapshot with private user/admin/runtime data removed, a short-lived database account and a transient backend on loopback port 18082. Provider connection and Agent v2 evaluation complete before the production symlink can move.
-- Candidate audit now includes Provider-call count, rounds, tools, citations, prompt/completion/total Tokens, latency, finish reason, settlement state, remaining reservation, unique case/policy/source evidence and `release_switched=false`. Failures expose only fixed diagnostics and scalar metrics.
-- The candidate database path deliberately depends on server-local `mysql -uroot` socket administration. Missing permission is a pre-switch failure, not a reason to bypass candidate isolation.
-- Phase 27 adds no database migration. It reuses the deployed Agent runtime, evidence snapshot and Assistant history fields; existing forward migrations and postchecks remain authoritative.
-- Final local verification passed with Spring `341` (`340` passed, `1` opt-in Provider smoke skipped), MySQL 8.4 `68/68`, Vitest `77/77`, all `8` frontend scripts, Python deployment/migration `83/83`, explicit Python MySQL `7/7`, Vite/JAR builds and repository gates.
-- The isolated candidate used `deepseek-v4-flash` with `agent-research-v2` and completed before rollout: 2 model/Provider rounds, 3 completed tools, 4 legal citations, 0 unknown citations, 5 case, 2 policy and 4 unique-source evidence items, server-derived `sufficient` coverage, 11,723 total Tokens and 27,586 ms latency. Settlement reached `settled_actual`, reservation reached zero and the candidate audit recorded `release_switched=false`.
-- Release `/opt/opc/releases/20260726-213258` is live. Backup `/opt/opc/backups/20260726-213258`, database dump `/opt/opc/backups/20260726-213258/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260726-213258`, and previous release `/opt/opc/releases/20260726-162930` are retained.
-
-## Phase 28 Multi-round And Independent Workspace Findings (2026-07-26)
-- A single JSON plan cannot safely name `compare_cases.caseIds` or `get_source.sourceId` before searches return. The first plan now permits only independent case/policy searches; a bounded continuation receives the compact authorized results and may reference only completed same-Run request IDs and their actual case/source IDs.
-- `dependsOn` is no longer only an ordering hint. A dependent request must point to a completed request in the same Run, and its item IDs must exist in that request's authorized projection. Guessed, historical-Run and cross-request IDs are rejected before tool execution.
-- Search arguments no longer expose arbitrary region or industry identifiers. The profile industry tag remains authoritative, while `AgentRegionResolver` converts controlled scopes into database-backed regions and marks cross-region material as reference evidence.
-- Explicit boundary changes in an established session return `CONFLICT` with `需要基于新条件创建研究` before storing a message or reserving Tokens. Omitted category words such as changing directly to a province or industry are covered; a comparison that merely mentions another region remains valid.
-- The 16 KiB failure was a boundary mismatch, not invalid evidence. Tool audits now allow 128 KiB of complete UTF-8 JSON, while model context uses a deterministic 12 KiB `_authorized` projection. Fields are truncated at UTF-8 boundaries; removed items never become authorized IDs.
-- Evidence counts now distinguish `availableCount`, `totalCount`, `unavailableCount`, `availableGroups` and `totalGroups`. Unavailable records remain visible as status markers but are not citations; all-unavailable results display a re-retrieval message.
-- `/assistant` is now a top-level protected lazy route under `AssistantLayout`. It does not render the public archive sidebar, retains the full login redirect, and owns one history rail, one conversation surface and one on-demand evidence drawer.
-- The deployment workflow now copies the current database to an isolated candidate, migrates and checks only that candidate, starts the candidate runtime, and runs Provider plus three Agent probes before any production database backup/migration, service restart or `/opt/opc/current` switch.
-- Phase 28 introduces no database migration. It reuses the existing Agent Run, tool audit, evidence, settlement, session history and deployment migrations.
-- The first Phase 28 candidate rejected an invalid continuation dependency before production mutation (`2` rounds, `2` tools, `8,440` Tokens, `19,697 ms`, `release_switched=false`). The runtime now gives exactly one content-free correction listing completed request IDs and current authorized case/source IDs; no rejected response or unauthorized tool result is persisted.
-- The second candidate reached synthesis and rejected an uncited fact (`2` rounds, `2` tools, `8,557` Tokens, `17,596 ms`, `release_switched=false`). One bounded source-contract correction now covers invalid IDs, uncited facts, uncited recommendations and missing citations; a repeated violation still fails.
-- The third and final candidate attempt passed the policy scenario but returned controlled `evidence_insufficient` for case comparison, so it did not prove `search_cases -> compare_cases`; source verification was not reached. The old insufficient branch omitted scalar metrics from the exception, and is now covered so future failures use the same sanitized failure record.
-- Final local verification passed Spring `357` executed (`356` passed and one opt-in Provider smoke skipped), MySQL 8.4 `70/70`, Vitest `83/83` across 16 files, all eight frontend scripts, Python deployment `77/77`, migration `14/14`, explicit MySQL migration `7/7`, Vite/JAR builds and repository checks.
-- All three candidates failed before production backup, migration, restart or switch. Final preflight confirmed release `/opt/opc/releases/20260726-213258`, the same frontend/backend hashes, three active services, one loopback-only `opc` backend process and restored temporary-identity counts. No Phase 28 backup or rollback artifact exists.
-- Production hashes are frontend `ccc5886f1517799da838b4955eecd8e2d26e07957631e24a30a0758c032bf1fb` and backend `f998c99c56c31bb4fd130d60aa27ce0193f8eeac8ef739813ffe39cc74bb3eea`. The postdeploy Agent probe completed with 2 model rounds, 2 completed tools, 4 legal citations, 0 unknown citations and 9,965 total Tokens. Independent preflight confirmed three active services, valid nginx configuration, one `opc` backend process and loopback-only port 8082.
-
-## Phase 29 Real-provider Orchestration Closure Findings (2026-07-27)
-- Real output showed that a valid three-stage research run needs more headroom than the Phase 28 defaults: a 24,000-Token comparison reached three tools but settled 25,422 actual Tokens before the aggregate guard rejected it. The runtime now defaults to five rounds and 28,000 aggregate Tokens, while planning receives 3,200 output Tokens. The six-tool cap and cancellation/timeout boundaries are unchanged.
-- This is not a schema change, but it is a database change. `20260727_agent_multiround_budget` idempotently raises only lower existing settings, with precheck and postcheck; it does not lower an administrator's higher configured limit.
-- Initial invalid planning and continuation `UNKNOWN_FIELDS` can now receive at most two content-free recoveries. Once server-derived evidence is terminal, continuation disappears from the Schema and redundant tools are rejected instead of consuming another search round.
-- With the 24,000-Token build, policy lookup passed in 3 rounds/1 tool with 11,488 Tokens, 2 citations and 30,427 ms; source verification passed in 3 rounds/3 tools with 15,264 Tokens, 2 citations and 49,436 ms; comparison failed `AGENT_TOKEN_LIMIT` after 4 rounds/3 tools and 25,422 actual Tokens.
-- Later isolated candidates exposed `UNKNOWN_FIELDS`, `TRUNCATED_RESPONSE`, `UNCITED_RECOMMENDATION`, `INVALID_RESEARCH_QUESTIONS` and one further `AGENT_TOKEN_LIMIT`. Each run settled actual usage once, released its reservation and kept `release_switched=false`. No diagnostic was converted into a fabricated pass.
-- The last candidate stopped at the Provider connection gate with `PROVIDER_CONNECTION_FAILED` before any scenario. Candidate runtime/database cleanup completed; production backup, migration, restart and current-release switching all remained zero.
-- Final deterministic verification passed: focused orchestration/contract `53/53`; Spring `368` executed (`367` passed, one opt-in Provider smoke skipped); MySQL 8.4 `70/70`; Vitest `85/85`; Assistant component subset `35/35`; frontend scripts `8/8`; Python discovery `101` (`94` passed, seven explicit-MySQL cases skipped); static migration `14/14`; Vite/JAR builds, Python syntax and repository checks.
-- Production therefore remains `/opt/opc/releases/20260726-213258` with existing backup `/opt/opc/backups/20260726-213258`, dump `/opt/opc/backups/20260726-213258/opc_platform.sql.gz` and rollback `/opt/opc-backend.rollback.20260726-213258`. Phase Two cannot close until one real candidate passes all three scenarios and the single formal rollout succeeds.
-
-## Phase 30 Server-owned Intent And Final Deploy Findings (2026-07-27)
-- The `20260727-070820` isolated candidate proved that multi-round ID authorization was not the remaining root cause. The model classified explicit comparison and source-verification questions as lower-cost intents, and `AgentOrchestrator` then used that model-owned string to decide whether `compare_cases` or `get_source` was mandatory.
-- `ResearchExecutionRequirements` now resolves a finite operation set from the optional validated API intent and conservative normalized message signals. Model intent may add operations, but cannot remove `POLICY_SEARCH`, `CASE_SEARCH`, `CASE_COMPARISON` or `SOURCE_VERIFICATION` already required by the server.
-- Start and message requests accept optional `requestedIntent`; omission remains `auto`. The four Assistant starters carry local intent, materially editing a starter resets it to `auto`, and ordinary continuation messages always re-resolve from the current message. Intent never changes the stored profile region or industry.
-- Run persistence now stores `requested_intent`, and structured final results expose the server `resolvedIntent` rather than preserving a misleading lower model classification. The repeatable `20260727_agent_multiround_budget` migration adds the column while retaining the measured five-round, six-tool and 28,000-Token limits.
-- Candidate sequence validation now records actual tool order, expected/missing tools, server requirements, safe model/resolved intent, rounds, Token usage, citations, finish reason, settlement and reservation before it can fail. All three scenarios continue independently and aggregate controlled failures.
-- Candidate cleanup is scoped to the exact timestamp release created by the current command. It verifies the resolved `/opt/opc/releases/<timestamp>` target, protects current and previous releases, and appends only a fixed note if cleanup fails. Historic failed release `/opt/opc/releases/20260727-070820` is intentionally not removed.
-- Local verification passed: Spring `373` with zero failures/errors and one opt-in real Provider skip; MySQL 8.4 `71/71`; Vitest `87/87`; Assistant subset `36/36`; frontend scripts `8/8`; Python default `106` with seven opt-in MySQL skips; explicit MySQL `7/7`; deployment hardening `85/85`; Vite and executable JAR builds; syntax, diff, ignore, artifact and scoped secret gates.
-- The built public entry is `428.22 kB` and the lazy Assistant chunk is `204.03 kB`; the executable JAR is `opc-backend/target/opc-backend-0.0.1-SNAPSHOT.jar`.
-- Remote preflight passed. The single allowed deploy then ran all three isolated scenarios and stopped with `release_switched=false` because policy ended `REQUIRED_TOOL_CHAIN_UNSATISFIED` after 3 rounds, 2 completed tools, 15,679 Tokens and 41,041 ms; usage was `settled_actual` and reservation was zero. The pre-fix report did not query the failed Run's actual tool names before its terminal gate, so their sequence is unavailable rather than falsely reported as empty.
-- Case comparison passed `search_cases, search_policies, compare_cases` in 4 rounds/3 tools with 6 legal citations, 24,165 Tokens, 68,165 ms and sufficient coverage (`4` cases, `5` policies, `7` sources). Source verification passed `search_policies, get_source, get_source` in 4 rounds/3 tools with 2 legal citations, 18,257 Tokens, 45,079 ms and partial coverage (`0` cases, `2` policies, `2` sources). Both settled actual usage and released reservation.
-- A new red-to-green deployment test moved tool-sequence collection ahead of all terminal status checks while preserving the primary Run diagnostic. The complete Python suite now passes `107` tests with seven opt-in MySQL skips; deployment hardening is `86/86`. This fix was not redeployed in the same round.
-- Post-failure checks found no candidate services, databases, database users, environment files or new release directory. No new production backup or backend rollback artifact exists; services, Nginx, one backend process, hashes and current release remain unchanged. Phase Two is not complete.
-
-## Phase 31 Intent Priority And Bounded Deployment Findings (2026-07-28)
-- The policy failure was caused by priority inversion, not a missing policy tool. `ResearchExecutionRequirements.mergeModelIntent` always merged model intent, so explicit `policy_lookup` plus model `case_analysis` incorrectly required `CASE_SEARCH`. A red test observed that exact extra operation before the production change.
-- Non-`auto` requested intent is now authoritative. Deterministic server operations are authoritative for `auto`; model intent may supplement only when both sources are otherwise empty. Explicit `general_research` and `technology_assessment` remain stable.
-- The orchestrator now validates the server tool chain before source-contract repair. Invalid tool arguments switch to the continuation/final schema, and two distinct source violations may receive two bounded repairs under the unchanged five-round, six-tool and 28,000-Token caps.
-- Candidate records query actual tool names before terminal validation and normalize SQL `NULL` to an empty sequence. Failed scenarios retain rounds, completed tools, citations, Tokens, finish reason, latency, settlement, reservation and `release_switched=false` without model content.
-- Local verification passed focused orchestration `32/32`, deployment hardening `88/88`, Spring `380` with one opt-in Provider skip, MySQL 8.4 `71/71`, Vitest `87/87`, Assistant `36/36`, all eight frontend scripts, Python default `109` with seven skips, explicit MySQL `7/7`, both builds, syntax, diff, ignore, artifact and scoped secret checks.
-- Candidate attempts were bounded: initial Provider connection failure; one same-build transient retry where comparison returned `CANDIDATE_CASE_COMPARISON_EVIDENCE_INSUFFICIENT`; corrective attempt 1 exposed `PLAN_REPEATED`, `UNCITED_FACT` and `UNCITED_RECOMMENDATION`; corrective attempt 2 again returned comparison evidence insufficiency after the narrow fixes.
-- In the final batch, policy completed `search_policies, search_policies, search_cases` in 2 rounds/3 tools with 2 citations, 8,765 Tokens and 25,588 ms. Source verification completed `search_policies, get_source` in 4 rounds/2 tools with 2 citations, 17,218 Tokens and 42,430 ms. Comparison ended insufficient after `search_cases, search_policies`, 3 rounds/2 tools, 16,362 Tokens and 37,852 ms; `compare_cases` was missing.
-- The repeated comparison diagnostic meets the configured bounded stop. The only evaluator branch consistent with one completed case search and an accepted insufficient terminal state is a zero authorized-case result, which currently returns insufficient before the one-broader-search comparison rule. This is the final verified implementation hypothesis, not a deployed fix.
-- All failed candidates kept production unchanged. Final checks found zero candidate services, databases/users, environment files, port 18082 listeners and current-attempt releases. Production remains `/opt/opc/releases/20260726-213258` with its existing backup, dump and rollback assets; Phase Two is not complete.
-
-## Phase 32 Deterministic Tool-chain And Production Findings (2026-07-28)
-- The final comparison insufficiency was an ordering defect: `evaluateIntentEvidence` accepted zero cases before the comparison-specific broader-search branch. A zero-result Red replay proved the premature terminal state.
-- `AgentOrchestrator` now completes server-required tools through `AgentToolRegistry`. It reserves tool budget, runs normalized selected search, permits one cross-region expansion, deduplicates case IDs, and executes `compare_cases` or `get_source` with real request-level dependencies.
-- Required searches ignore model category and long query filters, preserve the confirmed industry/region profile and use limit 5. Optional research remains allowed only when it cannot consume reserved required-tool capacity.
-- Tool audits keep request ID, dependency, safe scope/presence flags, requested/returned counts and distinct authorization counts. Query/category text is not persisted in the diagnostic or safe arguments projection.
-- A real candidate returned four authorized cases but `compare_cases` failed because arbitrary natural-language comparison dimensions passed plan validation. The schema and server now share the six supported product dimensions; invalid suggestions fall back deterministically to `businessModel, outcome`.
-- Local gates passed: focused orchestration/contract `70/70`; Spring `387` with one opt-in Provider smoke skip; MySQL 8.4 `71/71`; Vitest `87/87`; Assistant `36/36`; frontend scripts `8/8`; Python discovery `110` with seven opt-in skips; explicit MySQL `7/7`; deployment hardening `89/89`; Vite/JAR builds and repository checks.
-- Candidate attempt 1 stopped at transient `PROVIDER_CONNECTION_FAILED`. Attempt 2 completed all three research chains but the report parser rejected the MySQL header as `CANDIDATE_AGENT_TOOL_DIAGNOSTIC_INVALID`. Attempt 3 passed policy/source but comparison failed `INVALID_TOOL_ARGUMENTS`, yielding the dimension replay. Every failure kept production unchanged and cleaned the current candidate.
-- Attempt 4 passed in one batch: policy `search_policies` (2 rounds, 1 tool, 7,503 Tokens, 19,955 ms, 2 citations); comparison `search_cases, compare_cases` (2 rounds, 2 tools, 10,281 Tokens, 34,003 ms, 2 citations); source verification `search_policies, get_source` (4 rounds, 2 tools, 18,544 Tokens, 65,468 ms, 2 citations). Every scenario settled actual usage with zero reservation.
-- Production switched once to `/opt/opc/releases/20260728-130142`. Local and remote hashes match: frontend `30d859fe3cc6fe7c9cfeb0c0c2525e040802dda4b46ecf42b5e853989ba0bc3f`, backend `f2a789d429a33a18c3b9ec44cdbcd392808f70c7310dc3695572ea52719cd97b`.
-- Independent production probes passed policy `search_policies, search_policies` (3 rounds, 10,141 Tokens, 29,238 ms), comparison `search_cases, compare_cases` (3 rounds, 11,992 Tokens, 44,254 ms), and source `search_policies, get_source` (3 rounds, 11,783 Tokens, 47,655 ms). Each had 2 legal citations, actual settlement and zero reservation.
-- Backup `/opt/opc/backups/20260728-130142`, dump `/opt/opc/backups/20260728-130142/opc_platform.sql.gz`, rollback backend `/opt/opc-backend.rollback.20260728-130142` and previous release `/opt/opc/releases/20260726-213258` exist. All candidate and temporary-probe counts are zero.
-- Historic failed release `/opt/opc/releases/20260727-070820` remains intentionally undeleted. It is the only old failed release explicitly identified by retained delivery records; the large unclassified historic release set requires separate authorization and provenance review before cleanup.
-
-## Phase Three Readiness Decisions (2026-07-29)
-
-- Production read-only audit succeeded against MySQL 8.0.46 and live release `/opt/opc/releases/20260728-130142`; only aggregate business-table SELECT/SHOW queries were used.
-- Current production has 106 case rows (106 published, 105 item-verified and full-chain eligible), 68 policies (59 published, 57 eligible), and 131 sources (122 published, 121 eligible).
-- The 105 eligible case rows are not a formal unique-business-case count: 23 exact title + original URL + source groups contain 42 excess rows, and all 23 groups vary in content fields. The interim compound key has 63 values, but canonical count remains unknown until review.
-- Case industry relations cover 105/105 rows across 19 industry tags; 7 cases have two industry tags. Policy industry relations cover 0/57, all 57 eligible policies are unclassified.
-- Structured technology coverage is 0/105. `ai_tools` is present on 100/105 and untyped non-industry tags on 100/105, but neither may be presented as a reviewed technology taxonomy.
-- Case and policy region fields are complete (105/105 and 57/57), covering 23 and 21 regions, union 26; case geography does not state registration versus operation semantics.
-- Policy business time is complete (57/57 publish_date). Case business time is 0/105; accessed_at is collection/access time and cannot be a silent substitute.
-- Structured revenue coverage is 0/105 because no revenue fields exist. All revenue charts are Red until amount range, currency, period, type, estimated/disclosure/as-of/source semantics and manual review exist.
-- Formal statistics retain the requested 20 principles. Backend owns eligibility, aggregation, canonical de-duplication, dataVersion, missing values and snapshot rehydration; the frontend never aggregates current pages or supplies trusted totals/citations/SQL/URLs/IDs to AI.
-- Green: verified policy count, policy publish trend, verification/source-chain rates and field-completeness quality metrics. Yellow: industry/region distributions, covered industry/region, source count and composite completeness. Red: canonical case total, case trend, policy-industry, all technology business metrics and all revenue business metrics.
-- Information architecture is one Assistant workspace plus one Data Insights route with tabs, existing history, and a saved-report view only after persistence exists. No empty route farm or second chat shell.
-- Phase order is A case/technology research, B analytics, C safe analytics-to-AI/report/export closure. This round added documentation only and did not authorize migrations or deployment.
-
-## Phase Three Specification Stabilization Decisions
-
-- Current code requires two explicit Analytics auth changes in the future implementation: Spring Security must permit `/api/analytics/**` so MVC receives it, while UserAuthInterceptor must cover the same path and enforce the platform user session. Admin tokens never substitute for user tokens.
-- Current AgentSessionStartDTO has no task selection payload. The frozen compatible extension is optional `taskContext.version=phase3-task-v1`; it is accepted only on first session start, must agree with requestedIntent, is fingerprinted/frozen, and cannot be changed through follow-up text.
-- Selected case IDs are untrusted inputs until the server re-reads each case, verifies the double published+verified source chain, projects taskSelectedEvidence and creates current-Run authorizedEvidence. They do not belong in profile.
-- `structuredResult.schemaVersion=phase3-structured-result-v1` adds task-specific result objects inside the existing agent-research-v2 Run envelope; legacy results remain readable without rewriting.
-- Structured Phase A starters keep requestedIntent aligned with taskContext.taskType when the user edits the research question; only legacy requests without taskContext retain the old auto fallback. The policy result discriminator is uniformly `policy_lookup`.
-- Case geography is now explicit: formal default is primary operation region, registration is separate, source geography is excluded, current case.region_id is legacy_related_region, and current Yellow charts must say “相关地区分布”. Policy geography is applicability; country policies are not copied to provinces.
-- Analytics-to-AI requests must explicitly carry normalized regionRole. Default case-region aggregation counts approved primary operation relations only; secondary operation relations are reserved for explicit footprint detail or a future metric.
-- Technology behavior is one contract: no explicit filter + taxonomy unavailable gives 200 unavailable; explicit unapproved/unavailable IDs give 409; ready taxonomy + no matches gives 200 empty.
-- Reports use active/trash/permanently_purged, 30-day trash retention, explicit restore/permanent endpoints and independent survival after source session purge. Feedback is one revisioned helpful/not_helpful record per user/run; administrators see only controlled aggregates.
-- Feedback reasons are closed by rating: positive reasons cannot accompany not_helpful and negative reasons cannot accompany helpful; invalid combinations have a dedicated 400 contract and test seam.
-- Data completeness is component macro averaging with separate caseScore and policyScore, never a mixed marketing score. Revenue uses value_status only, explicit interval bins and Type 7 percentiles over actual point values.
-- Phase B may be a partial production release. Phase Three product complete additionally requires formal technology and revenue visualizations, safe AI linkage, reports, feedback and the complete 40-question/performance gates.
-- DESIGN.md wins over generic accent advice: commands are ink/white/gray; green is semantic and never fills ordinary command buttons. The repository currently contains 26 deploy SQL files, not 27.
-
-## Phase A Contract Closure Findings (2026-07-29)
-
-- `AgentSessionStartDTO.content` is already non-blank and bounded at 2,000 characters. Phase A keeps that compatibility contract: the UI may prefill a question, but the backend never infers a goal from empty content.
-- `research_context_json` is mutable clarification state, so it cannot hold a frozen task boundary. The sole forward model is nullable session `task_context_version/task_context_json/task_context_hash`, atomically written on first start, included in idempotency identity, immutable afterward and erased by permanent session purge.
-- Existing Agent Run `evidence_hash` is generated at enqueue from session/message/idempotency identity and is not updated by `settleAgentCompleted`; it cannot be renamed into evidenceVersion. The authoritative Phase A evidenceVersion lives in `result_json.structuredResult` and reports copy it.
-- source_verification currently reaches get_source only through controlled authorization. The compatible extension is an optional positive sourceId used only by that task; absence selects claim-search mode, and neither content IDs nor arbitrary URLs authorize evidence.
-- The API contract now contains one closed Draft 2020-12 schema plus six schema-valid placeholder examples. `sourceIds` is the only conclusion-level reference key; Run allowlist membership, comparison set equality and recomputed evidence coverage remain mandatory service-level validation.
-- Phase A evidenceVersion and Analytics dataVersion are different ledgers. Every new Phase A result has evidenceVersion; ordinary Phase A has null dataVersion; from-analytics requires both.
-- Case region responses are no longer inferred from array length: unready operation/registration is unavailable, explicit legacy is partial, and only a ready normalized relation with no matches is empty. A 0% Green completeness value does not unlock a business distribution.
-- Report purge_after requires an automatic consumer with bounded batches, multi-instance locking, revision-aware restore competition and idempotent retries. Feedback eligibility is completed, or evidence_insufficient with a persisted user-visible result; all other Run states are ineligible and administrators cannot submit on a user's behalf.
-
-## 2026-07-29 Phase A v1 Structured Result Implementation Gate
-
-- The remaining P1 root cause was specification expansion past stable runtime limits: the prior schema allowed a direct-answer ceiling above the runtime, independently budgeted ClaimItem arrays and a citation ceiling above the runtime despite stable limits of 600 characters, six aggregate claims and six citations.
-- The former single evidence field also conflated immutable user task selection with mutable current-Run authorization. It is replaced by `taskSelectedEvidence` (exact normalized taskContext projection) and server-only `authorizedEvidence` (the full current-Run allowlist).
-- Existing runtime limits determine the v1 authorization ceiling: at most 12 configured tool calls and at most 10 results from each evidence-producing case/policy search yield no more than 120 case IDs, 120 policy IDs or 120 source IDs, with case IDs plus policy IDs no more than 120. `compare_cases` and `get_source` can only consume already authorized IDs and cannot expand the set.
-- The six placeholder contract fixtures now pair normalized taskContext with structuredResult. Case analysis and comparison include selected cases, authorized case/source chains, matching citation metadata and at least one supported fact; selected-source verification uses one selected and authorized source.
-- Comparison planning is explicitly narrower than the current tool: one to three unique allowlisted dimensions are required for case comparison, and every other task has an empty dimension array. The service never adds hidden defaults.
-- All user-triggered report lifecycle mutations use JSON-body compare-and-set. Invalid expectedRevision is 400, stale revision is 409 `REPORT_REVISION_CONFLICT`, a successful state change increments once, current target state plus current revision is a no-change response, and an old-revision replay remains a conflict.
-- Phase A evidenceVersion remains mandatory and independent of nullable Analytics dataVersion. The documentation gate does not imply the DTOs, persistence, validators, UI or runtime behavior have been implemented.
-
-## 2026-07-29 Phase A v1 Explicit Evidence Closure Findings
-
-- RED-A reproduced all `6/6` ambiguity signals: pre-persistence eligibility failure, post-acceptance insufficiency, product behavior, no-half-product evaluation wording, the missing case error code and non-unique side effects. The sole v1 boundary is now HTTP 400 before persistence for an invalid explicit selection, using `PHASE3_CASE_NOT_ELIGIBLE` or `PHASE3_SOURCE_NOT_ELIGIBLE`; a successfully accepted Run alone may later become `evidence_insufficient`.
-- RED-B reproduced all `6/6` fixture defects: zero digests, no Run evidence records, no case-source relation, missing revision/contentHash/eligibility, no independent digest calculation and incomplete prior semantic assertions.
-- The contract-test-only `runEvidenceFixture` closes that gap with `fixtureVersion`, cases, policies, sources, caseSourceLinks and policySourceLinks. It is neither accepted by production APIs nor persisted in user results.
-- `evidenceVersion` hashes a fixed-order compact UTF-8 JSON object containing schemaVersion and only authorized evidence records/links. Entity inputs use ID, evidenceRevision, contentHash and eligibility; stable sorting and fixed field order make the digest portable across Java and JavaScript implementations.
-- The six recomputed values are: case analysis `sha256:9d7a818ff4f57a7dec741fb8d58f4686f7f2b2ccce3604971bd3318689430ee2`; case comparison `sha256:aa512915e31bfdf3be5d0cc242ca058f1a54dd7155614e0d01736b1efb97f38f`; source verification `sha256:8be41268f7949faf0da1d76402363a9011e3f6c61a1b5a34975f541fdf7c17b0`; technology assessment and general research share the canonical empty-evidence digest `sha256:d93e8851c631b2eca793eeda59b20eff593db61e95168526bed0f9b9ee2f58df`. The policy lookup digest is superseded by the non-empty policy-source fixture recorded below.
-- The replacement gate passed Schema `6/6`, full service semantics `6/6`, evidenceVersion recomputation `6/6`, positive assertions `28/28`, original negatives `19/19` and new reason-specific negatives `20/20`. No P0/P1 remains in the Phase A v1 specification. Runtime implementation and deployment remain unstarted.
-
-## 2026-07-29 Phase A v1 Start Transaction, Policy Provenance And Evidence Uniqueness Findings
-
-- RED-1 reproduced all `3/3` ordering defects: authoritative eligibility was described before the start transaction, exact successful replay did not clearly precede revalidation, and a revocation between precheck and persistence could leave the contract ambiguous. The sole order is now idempotency resolution under the start transaction first; only a miss locks and revalidates selected evidence before atomic creation.
-- Exact successful replay returns the original `202` receipt without revalidating current evidence, recreating research objects or reserving Token again. A same-key identity mismatch returns `409 PHASE3_IDEMPOTENCY_CONFLICT` before evidence lookup. On a miss, selected evidence and required relation rows are locked and revalidated inside the same transaction; any eligibility or creation failure rolls everything back.
-- RED-2 reproduced all `5/5` vacuous policy-provenance signals. The `policy_lookup` fixture now proves `policy 2001 -> source 9004 -> fact -> citation`, with policy content hash `sha256:25c69d0d7334e552312f82cbb39d898039fc1a15763d803641c8d0a69be82f47`, source content hash `sha256:57867082282ca54c2d4f6d48d2e1d9faf28bb1e2effb2347620cf2f623a4dd46` and evidenceVersion `sha256:8491a7a0ad58ec5c91ef9a7d90553817d7d0049ae40f3f0e99a91f96bd4317aa`.
-- RED-3 reproduced all `4/4` uniqueness defects and demonstrated that an unvalidated duplicate changed the naive evidence hash. Entity IDs are unique within each entity type and link pairs are unique within each link type. Valid many-to-many relationships remain allowed, but duplicates fail before sorting or hashing and are never silently deduplicated.
-- The final targeted gate passed Draft 2020-12 meta-validation, structuredResult Schema `6/6`, complete fixture semantics `6/6`, evidenceVersion recomputation `6/6`, start transaction/idempotency assertions `8/8`, policy-source assertions `10/10`, fixture uniqueness assertions `9/9`, original negatives `19/19`, existing reason-specific negatives `20/20` and new targeted negatives `9/9`. No P0/P1 remains in the Phase A v1 specification.
-- These findings freeze documentation and implementation seams only. They do not state that the Phase A runtime, migrations, UI or deployment exist.
-
-## 2026-08-08 Source Verification Verdict Closure
-
-- Root cause: `PhaseThreeStructuredResultAssembler.sourceVerification` mapped only `evidence_insufficient` to `insufficient` and every other action to `supports`; the synthesis contract had no bounded per-claim support relationship from which the server could distinguish partial support, contradiction, or conflict.
-- The compatible optional `verificationClaims` shape contains only `claimId`, bounded text, `supports|contradicts|unresolved`, and current-Run allowlisted source IDs. The model does not supply the final verdict.
-- The server groups relations by claim ID. Two distinct authorized sources that support and contradict the same claim produce `conflicting`; mixed supported and unresolved/contradicted claims produce `partially_supports`; contradiction without support produces `does_not_support`; no authorized evidence produces `insufficient`.
-- Unauthorized or duplicate source IDs fail the structured-result contract. Empty citations cannot yield a supported factual result. Legacy responses without verificationClaims remain readable and are conservatively mapped from action, citations, and coverage.
-- Focused results: assembler `8/8`, orchestrator/assembler/schema `67/67`, and structured-result Vue component `8/8` passed.
-
-## 2026-08-09 Source Verification Insufficient-State Closure
-
-- Root cause: the assembler derived the `insufficient` verdict after top-level legacy fields had already been copied, so a provider `action=final` with no verification claims could retain factual directAnswer, key findings and citations. `ensureCitationUse` could then reintroduce a fact from a legacy citation, and the orchestrator only sanitized Markdown for the raw `evidence_insufficient` action.
-- The assembler now computes the server-owned verdict decision once, clears all factual fields and citations for derived `insufficient`, keeps only source-free methodology invalidity reasons for unresolved claims, sets zero fact/citation coverage with a null ratio, and leaves publisher assessment unknown. The orchestrator renders Markdown from this sanitized structured result and never merges model citations back.
-- The Vue result component defensively applies the same suppression to saved historical payloads whose taskResult is `source_verification/insufficient`; it keeps the fixed evidence-insufficient answer, verdict explanation and methodology caveat without trusting legacy factual fields.
-- RED evidence: the new assembler/orchestrator regression cases failed with retained legacy text, and the Vue regression failed with a visible legacy directAnswer. GREEN evidence: focused backend `66/66`, expanded backend `87/87`, complete non-MySQL Spring `465` tests with zero failures/errors and one existing skip, MySQL 8.4 `80/80`, frontend Vitest `173/173`, all eight npm scripts, Vite build, Spring Boot package, migration `17/17`, deployment hardening `103/103`, and `git diff --check` all passed.
-- No database migration was added. Docker was available, the single bounded MySQL run completed in 11:12, its Testcontainers instance exited, and no Maven/Java/Surefire process remained. Production deployment is still pending guarded credentialed execution; no Provider request was made.
-
-## 2026-08-09 Guarded Production Release
-
-- Remote preflight passed before rollout. Candidate-only release `/opt/opc/releases/20260809-145547` passed isolated migration and Agent source-verification probes with no release switch; candidate resources were removed.
-- Production release `/opt/opc/releases/20260809-150138` switched atomically from `/opt/opc/releases/20260809-133127`. Backup is `/opt/opc/backups/20260809-150138`, database dump is `/opt/opc/backups/20260809-150138/opc_platform.sql.gz`, and backend rollback JAR is `/opt/opc-backend.rollback.20260809-150138`.
-- Deploy probes passed Assistant readiness/advice, Agent research, report save/export, preferences, feedback CAS, Analytics ownership and admin quality authorization. The source-verification candidate completed with legal tools and zero unknown citations. A provider completion with `finish_reason=length` was recorded only in the separate Assistant probe and did not fail the guarded gate.
-- Independent postflight passed three active services, Nginx syntax, loopback-only `127.0.0.1:8082`, `/`, `/assistant`, admin login, `/api/health`, and anonymous AI/Analytics/admin envelopes (`code=401`). Local and deployed frontend hashes match. Candidate units, port 18082, env files, databases and temporary admins are all zero.
-
-## 2026-08-10 Assistant Research Workspace Phase Four
-
-- The real user-facing problem was visual and spatial, not an Agent/runtime data contract problem: model state, evidence counts, task controls, profile, reports, and conversation had all become permanently visible. The workbench needed progressive disclosure rather than another dashboard.
-- The new information architecture is a 276px history rail, one maximum-880px research document column, and a single on-demand Inspector. New research is a local starter from the history rail; the bottom Composer only continues an existing writable session.
-- The corrected height chain uses `100dvh`, shrinking grid/flex tracks, one scroll owner per surface, safe-area Composer padding, and no Assistant `100vh` sizing. This removes the prior final-message/Composer clipping path without a fixed overlay over content.
-- Evidence, citations, reports, research conditions, and process details preserve their existing API/state-machine boundaries and show only current-Run authorized data. No client-side policy, case, citation, metric, Provider state, or user-history value is fabricated.
-- Accessibility review confirmed focus-managed mobile drawers, Escape/focus restoration, `inert` isolation, semantic controls, visible focus, 44px touch targets, explicit status text/icons, guarded hover styles, reduced-motion handling, and long-content overflow protections.
-- Final local gates: Spring `547` with `0` failures/errors and `1` opt-in skip; owned MySQL 8.4 `80/80` with no container leak; explicit MySQL migration `7/7`; Vitest `191/191`; Assistant component subset `69/69`; all eight npm scripts; Vite/JAR builds; Python `133/133` with 7 opt-in skips; syntax, diff, secret, artifact, and ignore checks all passed.
-- One remote preflight and one guarded formal deployment succeeded. Current `/opt/opc/releases/20260810-112153`, backup `/opt/opc/backups/20260810-112153`, dump `/opt/opc/backups/20260810-112153/opc_platform.sql.gz`, rollback `/opt/opc-backend.rollback.20260810-112153`, previous `/opt/opc/releases/20260809-193452`. Independent postflight passed public/admin/Assistant/health/static requests, anonymous Assistant `code=401`, local/remote frontend hash parity, loopback backend, active services, and zero candidate units/env files.
-
-## 2026-08-10 Assistant Motion Refinement
-
-- Motion is limited to pre-existing controls and surfaces: details menus, mobile drawers, Inspector, history fold/reveal, close actions, toast lifecycle, run-stage replacement, and button feedback. It does not add an animation framework, a new dependency, an AI capability, or an API behavior.
-- The review found and corrected a visual continuity defect in the desktop sidebar: the fold had retained the rightmost 64px while the final sidebar retains the leftmost 64px. A transform-driven mask now preserves the actual command rail throughout.
-- The initial pointer refinement used 120-240ms; the subsequent desktop history/mobile history-drawer continuity transition uses the requested 500ms. Keyboard-triggered opens/closes are immediate, fine-pointer hover is explicitly gated, and reduced-motion users receive no spatial transition. The audited files contain no prohibited `transition: all`, `ease-in`, bounce, infinite decoration, or width/height/padding/margin/top/left animation.
-- Current local proof: focused layout/history Vitest `15/15`; full motion suite `109/109`; full Vitest `198/198`; all eight package scripts and Vite build passed. This refinement is deliberately local and has not changed the formal production release or rollback paths.
-
-## 2026-08-10 Assistant Motion Refinement Production Release
-
-- The explicit formal deployment used the existing guarded workflow once. Its isolated candidate and Agent contract scenarios completed, candidate resources were cleaned, migration precheck/migration/postcheck passed, and the production release changed atomically only after the gate passed.
-
-## 2026-08-11 Assistant Workspace Release Gate Repair
-
-- The failed `20260810-224534` release did not leave production partially switched. Its broad production Agent question reached `AGENT_TOKEN_LIMIT` after four rounds and five tools, then the guarded workflow restored the prior release.
-- The production-only terminal gate now requests `source_verification` explicitly: it searches a local policy, verifies one returned source, and requires a real current-Run source citation. Candidate validation still runs policy, case-comparison and source-verification scenarios before a release may switch.
-- A second infrastructure defect surfaced only after the unpin MySQL regression: `run_phase_one_mysql_test.py` still required exactly 80 tests. Its own tests were changed to 81 first (RED), then the runner gained one shared `EXPECTED_TEST_COUNT = 81` used by both its progress marker and pass condition (GREEN).
-- Final MySQL acceptance completed `81/81` in `648.750s`, with zero failures/errors, no diagnostic snapshots, zero current-run containers and no leak. Full Spring separately completed `549` tests with zero failures/errors and one explicit opt-in skip.
-- One guarded formal deployment succeeded at `20260811-003256`. The production source-verification probe completed in three model rounds with three tool calls, one authorized source citation, one source evidence item and `17,935` total tokens, below the configured `28,000` limit.
-- Current release `/opt/opc/releases/20260810-130518`; backup `/opt/opc/backups/20260810-130518`; database dump `/opt/opc/backups/20260810-130518/opc_platform.sql.gz`; backend rollback `/opt/opc-backend.rollback.20260810-130518`; previous `/opt/opc/releases/20260810-112153`.
-- Independent checks passed public, Assistant, administrator, health, and deployed static JavaScript HTTP 200 responses. Nginx/MySQL/backend are active, backend port 8082 is loopback-only, the service user is `opc`, and candidate units/environment files/databases count 0.
-
-## 2026-08-10 Assistant 500ms Motion Continuity Release
-
-- The remaining sidebar tear came from animating the workspace `grid-template-columns`: the history rail and the whole reading desk recalculated width every frame, so its child detail rail could disappear before the visual boundary had completed its movement.
-- The repair commits the collapsed/expanded grid state once, then coordinates the existing 276px history overlay and the research desk with only `transform` and `opacity` over 500ms. The desktop motion phases are `collapsing`, `collapsing-revealing`, `expanding`, and `revealing`; rapid pointer toggles retarget the CSS transition instead of waiting for a keyframe to finish.
-- Selecting a history row on mobile now passes the originating pointer event into the close path, so it receives the same drawer exit as the backdrop and close button. During a desktop fold, the mounted extended controls are both `inert` and `aria-hidden`, preventing a temporary invisible Tab stop.
-- Keyboard-triggered toggles remain immediate; `prefers-reduced-motion` disables spatial movement; fine-pointer hover remains gated; no `transition: all`, `ease-in`, bounce, infinite animation, or width/height/padding/margin/top/left transition was introduced.
-- Final release evidence: targeted history/workspace Vitest `20/20`; full frontend Vitest `32` files / `203` tests passed; all eight package test scripts; Vite production build (`1836` modules); Spring Boot `547` tests (`0` failures, `0` errors, `1` skip) and executable package; MySQL 8.4 Testcontainers acceptance; Python deployment/migration tests (`126` passed, `7` skipped) and syntax checks; `git diff --check`; high-confidence secret scan; artifact tracking check; and `.codegraph/` ignore check all passed.
-- One guarded formal deployment switched production to `/opt/opc/releases/20260810-155624`. Backup `/opt/opc/backups/20260810-155624`, database dump `/opt/opc/backups/20260810-155624/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260810-155624`, and previous release `/opt/opc/releases/20260810-130518` are retained. Public, admin, Assistant, health, and deployed static assets returned HTTP 200; services remained active, 8082 loopback-only, and deployment residues were zero.
-
-## 2026-08-10 Assistant Inspector And Motion Finish
-
-- RED/GREEN public-behavior coverage now proves an inline source hash opens the current Run's real citation Inspector only when it maps to authorized evidence. External links retain their normal navigation behavior and are not intercepted.
-- The report Inspector's top spacing now matches the shared Inspector structure. During the 500ms desktop history transition, only the pseudo-element boundary is visible; the static rail border is transparent so the two borders cannot tear apart or double up.
-- Final local evidence: frontend Vitest `32` files / `206` tests; seven npm package scripts; Vite production build (`1836` modules); Spring `547` (`0` failures, `0` errors, `1` skipped), including MySQL 8.4 Testcontainers `80/80`; executable JAR packaging; Python `133` with `7` skips; explicit MySQL `7/7`; Python syntax, `git diff --check`, high-confidence secret scan, artifact tracking, and `.codegraph/` ignore checks all passed.
-- One frontend-only atomic release switched production to `/opt/opc/releases/20260810-183007` with frontend hash `4ba885...c54b`. The retained previous release `/opt/opc/releases/20260810-155624` is the atomic rollback target. No SQL, JAR, API, migration, or new database backup was required. Postflight returned HTTP 200 for public, `/assistant`, administrator login/settings, `/api/health`, and the new JavaScript/CSS assets; services were active, Nginx was valid, and 8082 remained loopback-only.
-
-## 2026-08-11 Assistant Sidebar Geometry Follow-up
-
-- The remaining desktop sidebar defect was not a missing click handler: the former 500ms choreography delayed the grid state, fixed the sidebar element at 276px, hid its native border, and moved a synthetic boundary independently. This allowed the document column and visible edge to separate.
-- The repair commits the target `history-collapsed` grid state in the pointer event's render, transitions `grid-template-columns` for 500ms, removes the pseudo boundary and removes the motion-time 276px sidebar width. The native 1px rail border now follows the actual grid edge; only extended inner controls are clipped/faded while collapsing.
-- Keyboard-triggered toggle remains instant; reduced-motion removes the grid transition; no API, Provider, evidence, report, draft, quota, SQL, or backend contract changed.
-- RED/GREEN public behavior tests now require the target rail class immediately after a pointer click. Targeted assistant tests `94/94`, full Vitest `32/210`, all eight frontend scripts, Vite build (`1836` modules), diff/artifact/ignore checks passed.
-- One guarded production deployment switched to `/opt/opc/releases/20260811-012139`; backup `/opt/opc/backups/20260811-012139`, dump `/opt/opc/backups/20260811-012139/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260811-012139`, previous `/opt/opc/releases/20260811-003256`. The deployed frontend hash matches local `b75d2935613a168e77c506ff196f4bcc2d239f11f9b5424b4fcd7d8ad364743f`; main, Assistant, admin, health, and Assistant assets returned HTTP 200.
-
-## 2026-08-11 Ordered Sidebar Control And Responsive Follow-up
-
-- The New Research command still appeared to collapse in the wrong order because its label and wide button persisted while the desktop rail began moving. The fix makes it become the 44px plus command first, holds the rail for 120ms, then moves the real grid boundary for 500ms.
-- Header/list content no longer receives a 276px motion-time width. It fades before the rail moves and naturally contracts inside its actual grid cell, eliminating fixed-overlay clipping and final-frame width pops.
-- Phone and tablet behavior was hardened: at `<=840px`, an inherited desktop collapsed state is overridden by the full-width history drawer command; at `<=1023px`, Inspector remains an overlay. This covers the required 375px/768px/1024px/1440px layout boundaries without adding horizontal page overflow.
-- RED/GREEN layout coverage passed `96/96`; full frontend Vitest `32/212`, all eight package scripts, Vite (`1836` modules), diff/artifact/ignore checks passed. No backend/API/migration/provider/evidence/report/draft/quota change was made.
-- One guarded production deployment switched to `/opt/opc/releases/20260811-014621`; backup `/opt/opc/backups/20260811-014621`, dump `/opt/opc/backups/20260811-014621/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260811-014621`, previous `/opt/opc/releases/20260811-012139`. Frontend hash `112672de103b092dad2c6282f28e02d6d3b223969944a9598735467e7ec1bbc6` matches production; public, Assistant, admin, health, and Assistant assets returned HTTP 200.
-
-## 2026-08-11 Recorded Sidebar Stretch Closure
-
-- Frame review of the supplied 59fps recording confirmed a visual continuity defect: the wide New Research command remained present while the `276px` desktop rail was interpolating toward `64px`, so its fluid width was clipped by the rail and appeared to stretch before the compact state snapped in.
-- Collapse now leaves the grid at 276px for a 120ms compact-command handoff. The wide command, title, search, and history content are removed from the accessibility tree and faded before `history-collapsed` starts the 500ms rail transition. The only visible moving control is the fixed 44px plus command.
-- Expand starts the rail immediately, retains the fixed compact command, then hands both the visible command and the accessibility tree back at 320ms. The title and history content use interruptible 160ms `opacity`/`transform` transitions at that same handoff; the former keyframe no longer restarts on a rapid interaction.
-- Responsive Inspector container queries and 44px phone targets remain in place. Keyboard toggles stay immediate, hover remains fine-pointer-only, and reduced motion removes spatial transitions. No API, Provider, evidence, report, draft, quota, authentication, SQL, or backend behavior changed.
-- RED/GREEN targeted Assistant tests passed `101/101`; full frontend Vitest passed `32/218`; all eight package scripts, Vite (`1836` modules), Spring `549` (`0` failures/errors, `1` explicit skip), MySQL runner `81/81` with zero owned containers, JAR packaging, Python `126` passed with `7` opt-in skips plus explicit migration `7/7`, syntax/diff/credential/artifact/motion/ignore checks all passed.
-- One frontend-only atomic release switched production to `/opt/opc/releases/20260811-032203`; frontend hash `cd42620b363ac4ec8e8e3d08e0be4522e6ac212caaecb11478a7670c9e1692a1`. The prior `/opt/opc/releases/20260811-014621` remains the rollback target. Public, Assistant, admin login/settings, health, and the deployed Assistant JavaScript asset returned HTTP 200. No database mutation or new database backup was required.
-
-## Assistant Single-Control Rail Finding (2026-08-11)
-
-- The prior 120ms compact-command handoff remained visually discontinuous because it changed which control/content was rendered before the native `276px` to `64px` history rail had changed width. In the recording this read as "content disappears, divider moves later".
-- The correction uses one black New Research surface at every desktop width. Its outer boundary inherits the same grid-track interpolation as the rail; the icon moves within that single surface while the one-line label is clipped and only fades in the transition tail.
-- History title, search, and rows now remain physically present behind the shrinking rail and fade only during the last 100ms. A pointer reversal keeps currently visible content available, preventing the prior expand-side flicker.
-- The visual-only change preserves `<=840px` drawer behavior, keyboard immediacy, focus semantics, reduced motion, Inspector rules, and all runtime/API/data contracts. Focused tests passed `106/106`; full frontend Vitest passed `32/223`; production is `/opt/opc/releases/20260811-035739` with `/opt/opc/releases/20260811-032203` retained for atomic rollback.
-
-## 2026-09-01 Public Archive And University OPC Findings
-
-- The public home inherited the archive shell's reading-width cap on high-density displays. Its contact/footer treatment also combined viewport-width padding with a capped parent, which could compress the readable column instead of scaling the page proportionally.
-- `UniversityOpcView` already consumes the public `/api/public/university-opc` preview response and already exposes the four real object types. The needed correction is presentational and client-side: the endpoint, source evidence, static-preview wording, and no-write behavior stay intact.
-- The original view rendered every filtered record at once. Pagination now bounds the DOM to the selected page and resets to page one whenever the active category, a real filter, or page size changes. `10`, `20`, and `50` are the only offered page sizes.
-- `06 高校 OPC` is a genuine navigation group with four existing destinations, not a replacement public route. It now uses the numbered archive navigation structure and keeps a closeable Vue transition, outside-click close, Escape close, current-tab highlighting, and normal RouterLink behavior.
-- The high-density layout rules deliberately enlarge only the public reading geometry and measured type at desktop breakpoints. They retain the existing narrow-screen grid collapse and add long-content wrapping; no dark theme, React component, new dependency, fictitious data, or Assistant runtime behavior was introduced.
-- Final local frontend evidence is focused University Vitest `6/6`, complete Vitest `37` files / `241` tests, all eight frontend contract scripts, and a Vite production build. Python discovery passed `133` tests with `7` designed opt-in skips; syntax, diff, high-confidence credential, artifact, and ignore checks also passed. The non-container Spring suite passed `471` tests with `0` failures/errors and `1` explicit skip, and JAR packaging succeeded.
-- The complete Spring invocation has one error only because `PhaseOneMySqlIntegrationTest` cannot initialize Testcontainers without Docker. The MySQL runner and opt-in migration tests stop before running for the same reason: this workstation has no Docker CLI/service and no registered WSL distribution. The release is intentionally not started until that required MySQL 8.4 gate can execute.
-- The user then explicitly authorized the initial public frontend release. One remote preflight and one `frontend` atomic switch succeeded at that point: `/opt/opc/current` resolved to `/opt/opc/releases/20260901-235819`, frontend hash `8c7c5601e1b8c36b408281159832593734bd05c09bc9e6a9fea35a5492691443`, with `/opt/opc/releases/20260901-151149` retained for rollback. Public home, `/assistant`, `/university-opc`, administrator login/settings, `/api/health`, and the deployed CSS/JS assets returned HTTP `200`; the deployed assets contain the University pagination and API endpoint references. This does not turn the unavailable MySQL test into a pass.
-
-## 2026-09-02 University OPC Navigation Closure
-
-- The four real `06 高校 OPC` destinations now use bilingual archive rows: `OPC communities`, `Support measures`, `Competition activities`, and `University venture cases`. Their content grid is vertically centered, while the title, subtitle, active state, hover state, and mobile-drawer height reuse the numbered archive navigation vocabulary.
-- The user-authorized visual follow-up used one additional frontend-only atomic switch. Current production is `/opt/opc/releases/20260902-003155`, with `/opt/opc/releases/20260901-235819` retained as the atomic rollback release and frontend index SHA-256 `2c2c68af3ba5a93b5bda7a60090a4c6cbc4d8a93f262b8a43adff5f819141b91`. Public home, `/assistant`, administrator login, `/api/health`, and the deployed JavaScript asset returned HTTP `200`; the asset contains all four bilingual submenu strings. No migration, Provider request, database backup, backend restart, or external data write occurred.
-
-## 2026-09-02 University OPC Mobile Rail Follow-up
-
-- The 375px reproduction showed the submenu grid collapsing to a narrow intrinsic column, so Chinese and English labels stacked character by character. The final rule gives the submenu the parent rail width minus its 34px archive indent, removes the inherited pseudo-number column, and keeps labels on readable lines with ellipsis fallback.
-- Focused `MainLayout` tests passed `4/4`, full Vitest passed `244/244`, all eight frontend contract scripts, Vite build, Python discovery (`133` passed, `7` designed skips), syntax, diff, artifact, and ignore checks passed. One frontend-only atomic release switched production to `/opt/opc/releases/20260902-081330`; `/opt/opc/releases/20260902-003155` is the rollback target and the deployed asset hash is `6235336ba392fee6dfc5f575f855835b69e535a11f75a43bdd20605c4e0deae8`. Postflight routes and CSS/JS asset checks returned `200`.
-
-## 2026-09-02 University OPC Typography Follow-up
-
-- The visible mismatch was not a different loaded font file: both rows inherited the same Prisma Songti stack. The ordinary `01-05/07` titles computed to `line-height: 1.5`, while `06` independently forced `1.2`, changing the title's vertical rhythm and glyph placement.
-- A shared archive-navigation rule now owns the Chinese title family, `14px` size, `760` weight, and `1.5` line height for both ordinary links and the University trigger. Their English subtitles also share the same family, `11px` size, `1.2` line height, and Prisma quiet color token.
-- The Red/Green regression test failed on the missing shared contract and then passed. Focused navigation tests are `5/5`, full Vitest is `245/245`, Vite build passes, and production is `/opt/opc/releases/20260902-235323` with `/opt/opc/releases/20260902-081330` retained for atomic rollback. All postflight routes and the new CSS asset returned `200`.
+更新此文件每两次仓库或浏览器检查操作后。
+
+## 管理员登录单行描述 (2026-07-19)
+- 包装来自共享遗产 `.login-visual p { max-width: 360px; }`规则，而不是管理器面板宽度。
+- 现在一个域名管理员覆盖使用`max-width: none`, `width: max-content`和 `white-space: nowrap`.
+- 紧  的移动变体保留可读类型，而不是缩小整个句子直到它成为不可读的。
+- 产品浏览器检查在 1440x900和 320x844显示单行高度，零移动溢出，没有应用控制台错误。
+
+## 密码验证完成 (2026-07-19)
+- 之前的用户界面和`/api/auth/verify`终端实现了电子邮件代码登录，因为这是早期明确的产品请求.新的权威合同是密码登录，电子邮件验证为注册保留。
+- 公共身份验证终点现在是 `POST /api/auth/login`, `POST /api/auth/register`和仅注册的 `POST /api/auth/email-code`.旧的 `/api/auth/verify`路径返回了明确的商业拒绝而不是通用 500.
+- `platform_users.password_hash`仅适用于前迁移账户.新和升级的帐户在持久之前总是获得BCrypt哈希。
+- 用户名搜索依赖于现有的不敏感案例的 MySQL集结以及新的独特用户名指数.电子邮件搜索仍然正常化到小字母。
+- 产品迁移保留了2帐户，添加了一个密码列和一个用户名独特索引，并发现零重复用户名。
+- 稳定卡几何是实现的，而不会在可见登录控制器之间放置隐藏的字段:登录使用固定的最低表格高度，提交操作将  结到最后一行网格上，而注册则使用相同的自然高度。
+- 产品浏览器测量:桌面表格 login/registration表格 `408px`;移动表格 login/registration表格 `470px`;移动板块 `1194.104px`;水平溢出表格 `0`.
+- 首先部署的健康门意外相比 `200` 与 `%200`;自动滚动恢复了旧后端，而增量方案迁移仍然兼容。
+- 最后的生产密码登录冒烟测试插入了一个孤立的 BCryptQA帐户，验证了用户名和电子邮件登录路径，阅读`/me`,开启登陆并删除所有QA行.账户数量返回2.
+
+## 管理员子域和 ALTCHA完成 (2026-07-18)
+- `admin.findopc.online` 通过直接的华为 DNS 记录到 `39.105.25.189`; 云  云代理不使用，也不需要。
+- Nginx将子域上的管理员路线隔离，重定向主域 `/admin*` 管理员的子域线路返回公共领域。 HTTPS 有效通过 2026-10-16.
+- ALTCHA使用官方的v2合同:在 PBKDF2/SHA-256参数上具有顶级签名.生产配置是支持成本 `5000`和寿命 300-second 的。
+- 后端将挑战与 `register` 行动绑定，并拒绝过期，错误的操作，无效解决方案，缺失证据和重播.登录和最终电子邮件代码帐户创建仍然没有变化。
+- 没有发送电子邮件或创建数据，生产证明验证到达现有账户监护人。重新使用相同的有效载荷被拒绝。
+- 管理员设置页面显示account/session, email/code和注册验证选项.在 320px,选项标签是故意隐藏的，三个标签都保持在一个行上，没有水平溢出。
+- ALTCHA在启动后删除其原始主机属性，因此一个具有属性资格的CSS选择器无法控制它的布局.最终规则检查了用户登录表单的直接`altcha-widget`子女，保持它连接和运行，并将其从文档流中移除。
+- 在 320x844的最终生产测量显示相同的 login/registration几何: `1105.104px`面板，`381px`形式，零水平溢出和一个空置应用程序 warning/error控制台.
+- 最后的检查数值验证前端是 `/opt/opc/releases/20260718-235925/frontend`; `/var/www/opc.rollback.20260718-235925`即时回滚.服务指数 SHA-256是 `2c664ccb1f9f6721ed72e6004320a96329f9c45324b96ecc05afb93d4bad8ee7`.
+
+## 产品服务器库存 (2026-07-18)
+- 正确的生产目标: `39.105.25.189`;最初提供的IP不是目标，并没有获得部署变化。
+- SSH登录成功作为阿里巴巴云Linux的根源 3.主机键是ED25519,具有SHA-256六指纹 `119ae50f7f0bdb545996a90b49521db3e1404aeae327c13d64c7e67af8195672`.
+- 恩金斯在 80/443上收听并服务于 `findopc.online`加上 `www.findopc.online`;Nginx报告的前端根是`/var/www/opc`和`/api/`代理到 `127.0.0.1:8082/api/`.
+- 目前部署的前端输入是 `/var/www/opc/index.html` (时间盖章 2026-07-17 20:35).
+- 现场后端流程是 `java -jar /root/opc-backend.jar --spring.config.location=file:/root/application.yaml`;第二个较老的容器在 `/opt/opc-backend.jar`.
+- MySQL 8在 3306上收听，后端在 8082上收听，磁盘使用率仅为 18%,留下足够的空间进行时间印记的备份。
+- 虽然Java进程存在，但`opc-backend.service`已安装和启用，但未被列在运行系统d服务中.其单元状态和发射所有权必须在重新启动之前解决。
+- 详细的服务检查证实了分部部署:现场手动过程使用`/root/opc-backend.jar`和 `/root/application.yaml`,而`opc-backend.service`使用`/opt/opc-backend.jar`和 `/opt/opc/application.yaml`.
+- 由于手动过程拥有 8082,因此启用的 systemd 服务处于自动重启循环中，并且已经超过了 8,400 失败重启.在部署窗口期间，生产应将其正常化为一个系统d 拥有的进程。
+- 远程数据库是 `opc_platform` 现有商业数据(49 政策，106 案件，35 区域，1 来源，263 标签，以及 889 该系统还包含用户授权表和两个平台用户。所有数据必须保存。
+- 现有数据库表尚未包含新的管理员会议和平台设置表.只应应用无效的增值迁移。存储器的完整方案不能取代生产数据库。
+- 目前的远程应用程序配置具有生产数据源认证和基本作者时间，但缺乏新的 admin/settings/mail 配置块.该配置必须在不暴露或重写现有数据源密码的情况下扩展。
+- 前端目录包含了以前的几份过时的哈希捆绑.一个时间标记的目录更名，然后是清洁的 `dist` 升级比重叠更多的哈希更安全。
+- 产品 MySQL 8将`sensitive`视为保留的词.一个最小的临时表探测器在未引用时决定性地失败，并且在引用时成功，因此DDL和MyBatis场地映射都必须使用背  .
+- 目前的后端测试套件中没有数据库支持的集成-测试接口.正确的回归循环是真正的 MySQL无能迁移，其次是管理器设置终点，而不是仅含浅字符串单元测试。
+- 部署将后端正常化到 `/opt/opc-backend.jar` 下 `opc-backend.service`;服务已在 PID 335368 和零重启中活跃.旧的 `/root` jar/config仍然未被触及作为直接滚动选项.
+- 公开 HTTPS 航线和所有四个核心 API 返回的存存回 200 在切断后，HTML 引用新的哈希包 `index-BZ03F9Wn.js`.
+- 确实有配置密码的管理员登录返回200.邮件设置和注册用户的认证阅读也返回 200,证明了新的 auth拦截器，`app_settings`地图化和用户管理路径与生产工作MySQL;临时会话被登陆。
+- 产品邮件仍然是故意禁用的，没有SMTP密码配置.设置页面报告 SoloFirm, `smtp.qq.com`,邮件被禁用和密码未配置。
+- 实在浏览器桌面检查 `https://findopc.online/` 显示部署的Prisma Hero,当前生产数据以及所有 analysis/contact 视频主角正在积极使用 readyState 4,外层背景指部署的本地框架，SoloFirm 没有文字影子，水平溢出是零，并控制台 warnings/errors 它们是空的。
+- 滚动部署的首页进入工作流程部分，启动第二个视频按设计的方式，同时暂停屏幕外的英雄视频。readyState 4.
+- 公共用户登录通过桌面和 320x844浏览器检查，共享的 Xiaowei/Kaiti类型图形,单行标题，没有旧装饰性 labels/admin链接,没有水平溢出，没有页面控制台 warnings/errors.
+- 浏览器管理员登录 `opc2026` 设置页面显示了注册账户，SMTP/auth 政策形式，18x18 密码清除的选项框，SoloFirm 在 desktop/mobile 没有页面水平水平溢出。
+- 固定宽度电子邮件文物预览故意在自己的iframe中滚动到 320px视角端。应用程序文件本身仍然保持305px client/scroll宽度.浏览器管理员会话经验后明确登录出来.
+- 最终生产路线是 `/var/www/opc` 对前端，`/opt/opc-backend.jar` 以后端为后端，`/opt/opc/application.yaml` 用于 datasource/application 配置 `/etc/opc-backend.env` 保护运行时间秘密，`/etc/systemd/system/opc-backend.service` 程序所有权。
+- 释放文物仍然在 `/opt/opc/releases/20260718-2037`.完整备份为 `/opt/opc/backups/20260718-2037`,包括一个验证的压缩数据库垃圾。前端也保留在 `/var/www/opc.rollback.20260718-2037`.
+- 终端服务审计: nginx, mysqld 和 opc-backend 都是活跃的。正确存在一个后端 Java 进程。systemd 报告零重启和没有启动后错误。 HTTP 将转向到 HTTPS 并所有需要的公共 routes/API 回复 200.
+- TLS证书为`findopc.online`有效到 2026-10-07 13:47:13 GMT.证书更新仍然是一个基础设施责任在这个代码部署之外。
+- 部署的哈希:后端   `b939045b31efdb64d4040b9a4f4479b7a364fd117b35108fb14195bef515dd5b`;前端索引 `8ea31cc71168fbdb3f5920a5cc6f2fdb88771b75f292cff2c9a76a98983603b2`.
+- 滚动数据库不需要破坏性数据库变化，因为迁移是添加性的。 如果需要重新执行应用程序的滚动，请恢复前端目录和备份 `/opt` jar/unit/config 或启动未触及的 `/root` jar/config
+- 现在的热固件构建通过1,663转换模块，发射 `index-BZrxl8ZH.css`加上 `index-CLRqV0ZH.js`.
+- 在 1440 x10 的浏览器测量证明登录和注册现在有相同的 743.646px 面板、 319 px 表格和 96.854px 产权区块。在登录模式中，保留用户名输入禁用了 `tabIndex=-1` 并启用了登记模式。
+- 在 320x844,登录和注册保留相同的 1105.104px板块和 381px表格，零水平溢出.在卡后版权保持正常流动，不会重叠输入或操作.管理员登录通过同一移动 copyright/overflow检查.
+- `admin.findopc.online` 当前返回 NXDOMAIN 调自 AliDNS 谷歌和谷歌 DNS现有 TLS 证书仅包含 `findopc.online` 和 `www.findopc.online`管理员的虚拟主机和证书不能完成，直到 DNS 传播。
+- 云  云代理是可选的.使用它需要将该区权威名称服务器转移到Cloudflare,然后复制所有现有记录。低风险直接路径是华为 DNS `admin` 一个记录到 `39.105.25.189`.
+- 前端热修正版本 `20260718-213515`在 `https://findopc.online`上现场.该部署通过SHA-256验证了所有六个文件，保存`/var/www/opc.rollback.20260718-213515`,仅重新加载Nginx,并将`opc-backend.service`保持无重启状态。
+- 产品浏览器QA证实桌面最近更新的卡片具有计算式12px分离和 `18px 20px`填充。移动卡片具有10px分离和 `15px 16px`填充.屏幕截图显示了两种布局中的视觉不同的纸张卡片。
+- 生产 `/login` 精确复制 login/register 平等在男女平等和 1440x10 版权的更正 320x844. `/admin/login` 也通过 320x844 overflow/copyright 与空 warning/error 控制台。
+- 匿名命令行访问 `/api/policies`返回403前端切断之前和之后，而浏览器首页成功地加载了其生产分析.它被删除为前端发布门口，但仍然记录为服务器访问政策行为。
+- ALTCHA将其内部的检查框呈现成光线DOM.因此，公众全球输入规则在表格输入高度上取代了官方控制，产生了一个高窄的检查盒。明确的小程序尺寸没有修改图库。
+- 官方的 ALTCHA 检查框可能未被检查，以重置证明.这是安全的，因为Vue状态立即清除了有效载荷并禁用电子邮件代码交付，而后端则拒绝丢失，无效，过期，错误行动和重新播放证据。
+- 经过成功的电子邮件代码请求，证明已经被消耗了，并且不能关门最终帐户创建.UI现在将小程序替换成已完成状态。只有明确重新发送需要新的证据。
+- 管理员通知碰撞来自后来的 `.admin-shell .settings-notice { margin: 0 !important; }`规则.一个专门的包装带有底层填充使间隔独立于段落边缘优先级。
+- 产品版本 `20260719-033330`包含了帐户删除后端和所有六个请求的页面修复。 前端热修正 `20260719-034543`包含ALTCHA geometry/workflow纠正和强大的管理员通知间隔.
+
+## 值得信赖的数据和人工智能基金会 (2026-07-23)
+- 修订的提案作为平台路线图是可行的，但其首次可见发布应缩小到基于证据的案例分析。
+- 公共案件，政策，来源，细节和仪表板阅读已经分离到 `published`;管理员阅读现在使用 `/api/admin/**`.
+- 剩下的P0隔离差距是 `/api/admin/export/policies.xlsx`:它被排除在 `AdminAuthInterceptor`之外，其服务查询目前出口了每个政策状态。
+- 目前的公共分析路线是`/analysis`;未来的分析工作应该扩大或重新引导 `/analytics`,而不是创建两个竞争对手仪表板。
+- 目前的记录有出版状态，但没有独立验证状态，修订，源快照或索赔级别证据.历史发表的行必须按 `legacy_unverified`启动。只有手动审查的黄金集才能进入AI文本。
+- CodeGraph在要求的仓库中初始化于2026-07-23: 182索引文件，3,423节点和 7,045边缘。
+- 生成的 `.codegraph/`目录已经被仓库根 `.gitignore`覆盖，并且不出现在 Git状态中。
+- 首个实施  接是经验证的管理员出口边界，随后仅通过公布和核实证据支持的认可 `/api/ai/**`请求。
+- CodeGraph从Vue `PolicyListView`点击处理器追踪出口政策，通过`src/api/export.js`到`ExcelExportController.exportPolicies`和`ExcelExportService.exportPolicies`.
+- 目前前的前端使用`window.open`,无法连接现有的 `X-Admin-Token`;正确修复需要一个认证的Axios Blob请求加上删除后端拦截器排除。
+- `UserAuthService.getCurrentUser(token)`已经验证了会话过期和活跃账户状态.未来的 `/api/ai/**`拦截器或参数解决器可以重新使用此服务，而不是创建第二次用户会话实现。
+- `SecurityConfig`不实现载体Token认证。它只允许已知public/auth/admin路径,并且需要其他地方的框架认证.因此AI路线需要一个明确的用户会议拦截器，支持`UserAuthService`,而不是依赖于当前的Spring Security默认。
+- 公共政策出口现在与管理出口分开:`/api/public/export/policies.xlsx`仅发布，而 `/api/admin/export/policies.xlsx`则受保护，可以保留管理员数据集语义。
+- 提供商中立的AI界限是作为 `AiClient`实现的，具有不可变的请求，响应和描述器记录.默认的提供者被禁用。只有明确的 `opc.ai.provider=fake`设置才能实现确定性测试输出。
+- 禁用生成器反复返回`SERVICE_UNAVAILABLE` (503) 而不是制造答案.提供商描述符只显示供应商，模型和可用性。没有 API关键或供应商凭证被序列化。
+- `GET /api/ai/capabilities`由现有`UserAuthInterceptor`保护，并返回当前的提供商准备性加上已改编的`case-analysis-v1`功能.在现有的 401结果合同中，匿名访问被拒绝。
+- 专注 AI套件现在涵盖提供商选择，禁用故障行为，最小的身份认证处理和能力响应.所有6专注测试都通过了。
+- 完整后端验证通过48测试，前端Vite生产构建通过 1,684转换模块.同时的首页编辑正在稳定，而生产部署仍然是故意等待的。
+- 首个生产探测器暴露了 Spring Security 整合缺口: `/api/ai/**` 并不在许可名单中，并在用户-会议拦截器之前返回HTTP 403.安全过  链退缩测试现在涵盖了这一路径，并且`/api/ai/**` 明确允许对接器级的会话验证。
+- 后安装，完整的后端包再次通过所有 48测试.生产版本 `20260723-233915`与前端 SHA-256 `6db5afaa98e0ba06e6446836f6980cb801a4d746b1ede4844fbfe021c8b64f05` 和后端 SHA-256 `8d8f0dd66d58bef4182ade6ea194c35e20875945ab1eda5da983d2ab601334c2` .
+- 释放备份和滚动后退文物保存在 `/opt/opc/backups/20260723-233915`, `/var/www/opc.rollback.20260723-233915`和 `/opt/opc-backend.rollback.20260723-233915`.
+- 产品冒烟检查返回200的公共根，用户登录，管理员登录，健康，政策，案例和来源.匿名 `/api/ai/capabilities`现在进入应用程序并返回商业代码 401如意。
+
+## 人工智能案例分析第一阶段的发现2026-07-24
+- 官方的 DeepSeek文档域被浏览器安全政策阻止，因此没有DeepSeek V4 Flash模型标识符猜测或编译成生产。
+- 否则管理员需要在每次后端重新启动 enable/disable 或是模型的变化。 `ManagedAiClient` 现在提供了运行时间的连接。
+- 单独的出版状态并不是足够的人工智能证据治理.独立的 `legacy_unverified/verified/excluded` 字段保留历史数据，同时允许一个小的手动审查的黄金集。
+- 模型提供引用标题和URLs不值得信赖.后端只接受已知验证源 IDs,并用数据库值取代显示元数据。
+- 生成的 `active_guard`列和唯一密钥提供跨过程单次运行分析-每个用户保护。内存锁不会保护多个后端实例。
+- 连接测试应在供应商被禁用期间运行.它们使用存储的凭证，并没有回复请求，并且不使生产提供商实现。
+- 产品没有真正的模型凭证.正确的当前状态是加密关键基础设施准备好，提供商被禁用，并且功能无法使用直到管理员提供官方值。
+
+## 产品反转代理和服务硬化 (2026-07-24)
+- 恩金斯已经是公众 API的边界，但Spring听了 `*:8082`并依赖云安全组来防止直接访问。
+- 现在的生产设置是 `SERVER_ADDRESS=127.0.0.1`;这个JVM/Linux组合将插座报告为 `[::ffff:127.0.0.1]:8082`,这是一个IPv4映射的IPv6循环回路地址表示。
+- 听器验证现在分析IP语义，并拒绝了字符串，未指定的错误端口和外部地址，而不是仅进行显示链接比较。
+- `opc-backend.service` 作为没有登录的运行 `opc` 没有环境能力的用户，`NoNewPrivileges`保护的私人临时文件 home/devices/system 路径，SUID/SGID 限制，住址有限的家庭。
+- `/etc/opc-backend.env`和`/opt/opc/application.yaml`是`root:opc 0640`;可执行的JAR仍然是`root:root 0644`.
+- 案例分析终点具有一个确切的Nginx位置，有 64 KiB请求限制，5-second连接时间限，15-second发送时间限，190-second响应时间限，缓存禁用，以及 IP率为 20 requests/minute与爆破 5.
+- JSON 由于终点没有 SSE应用程序登录，每日Token配额和同时检查仍然是权威的。
+- 由于原始健康声明不接受映射循环回放显示形式，两次部署尝试被自动推迟.该服务本身已成功启动`opc`;退缩现在由测试覆盖。
+- 最后发布: `/opt/opc/releases/20260724-030722`;备份: `/opt/opc/backups/20260724-030722`;前端滚动: `/var/www/opc.rollback.20260724-030722`;后端滚动: `/opt/opc-backend.rollback.20260724-030722`.
+- 独立验证发现了一个Java进程，没有发布后错误日志的输入，外部端口 8082关闭，两个精确的Nginx位置都加载了，以及直接起源率限制响应 `200,200,200,200,200,200,429,429`.
+
+## 独立创业研究助理的发现2026-07-24
+- 要求的独立助理是与 `/cases/:id/analysis`不同的产品工作流程:它从用户的创业者配置文件开始，并取回几个本地案例和政策，而不是分析一个选定的案例。
+- 有限的配置文件是适当的第一份合同.风险类型，地区，行业，阶段，预算，目标，资源和一个 500-character问题保持功能有用而不需要打开无限的通用聊天终接口。
+- 数据库案例和政策匹配在后端上被确定性地组装.模型输出不能创建本地匹配。它只能提供建议并引用当前证据捆绑中分配的源 IDs.
+- 证据的资格仍然存在 `status=published AND ai_evidence_status=verified`,包括底层来源.缺失的资格包将返回 `evidence_insufficient`而不需要打电话给提供商。
+- 现有的 `ai_analysis_runs`表可以通过添加`task_type`和使`case_id`无效的支持两个工作流程.生成的活跃保护继续执行每个用户每一个运行AI任务在功能中。
+- 公共页面使用现有的光 SoloFirm普里斯马语言而不是参考技能的原始黑暗演示板:纸面，墨水打字图形，细边界，限制绿色证据状态，没有装饰聊天泡  .
+- `/assistant`仍然故意不在主页和侧边  导航中，符合在选择公开入口点之前建立页面的早期要求。
+- 后者确认部署可以继续.发布 `20260724-050106`仍然是现场的，提供商仍被禁用。存储的 API键配置，但未由管理员 API返回。
+
+## 智能化证据稳定结果2026-07-24
+- 实际上，这两个服务都包括重叠配额，活动运营，模型服务调用和结算逻辑。 `AiTaskExecutionService` 现在拥有了这两个公共人工智能  的生命周期。
+- 证据在识别器上进行哈希，当证据文本，出版元数据或源内容发生变化时，不会无效分析.稳定的哈希包括案例，政策和源 content/version字段.
+- 没有有效的后端分配引用，但不应被视为事实输出。 当引用缺失或无效时，现在两个工作流程都以控制的方式失败。
+- 管理员的证据审查队列使验证保持明确和可审计.没有完整，公布，经过验证的来源链的情况下或政策无法进行验证。
+- 产品部署验证之前拒绝了所有启用配置.修改的验证器只允许在加密凭证状态，严格的 HTTPS终接口政策和模型 ID 都存在时启动。它仍然永远不会打印或返回秘密。
+- 实际的黄金证据需要人类对来源信誉和内容进行审查.没有历史生产线自动推广，而黄金集数量是`0`而不是捏造的。
+- 发布 `20260724-073422` 时刻标记 frontend/backend 通过了健康，授权和秘密编辑检查。
+- 最后的重版是发布`20260724-074745`.服务器部署前检查确认了活跃的Nginx, MySQL和后端服务，一个Java进程，仅循环后端结合以及硬化的 `opc`过程用户。
+
+## 首轮人工智能稳定结果 (2026-07-24)
+- 退出准备必须保持确定性:以模型辅助的行业分类现在是单独的认证行动，每一个付费请求都通过 `AiTaskExecutionService`.
+- 模糊和低信心的AI匹配是建议，而不是最终配置文件状态.用户必须确认它们，拒绝建议会阻止观众默默恢复它。
+- 配额安全需要一个不可变的运行时间快照。 一项任务现在保留，审计和调用相同的 provider/model/output limit/quota配置的提供商,即使管理员同时修改设置。
+- 基于字节的UTF-8快速估计是故意保守的，为散文，随机 ASCII标识符，情感符号，罕见 CJK,和混合文字.缺失提供商使用保留了预订而不是定位到零。
+- 省份要求将后裔城市视为本省的证据。市区要求分离具体城市，更广泛的省 national/unknown祖先穿越是多级的,并且安全于循环。
+- 准备现在是 `sufficient`, `partial`或 `insufficient`.一个经验证的来源是个案例或政策的有效性条件，而不是第三类内容，必须独立填写。
+- 历史案例 CSV标签通过法规名称和  名来填写.如`AIGC`,政策侧标签可以明确在现有管理员标签页面中作为行业标签标记。模糊的政策标签仍然存在于手动审查队列中。
+- 经过代码审查，没有发现管理员连接测试以外的直接生产模型生成。`AiTaskExecutionService`搜索源状态没有问题 `active` 迁移边界后的状态。
+- 湖北省的检查清单仅包含真实记录，并不会自动推广它们。
+- 产品发布 `20260724-232140`通过了扩展的迁移后检查，没有任何故障。 `/opt/opc/current`解决该版本，所有服务都活跃，并且没有`active`源行留下来。
+- 目前已验证的生产证据仍然是案例`0`,政策 `0`,来源 `0`;30模糊的行业标签候选环境仍在排队进行管理员审查。
+
+## 综合证据审查工作台的发现2026-07-25
+- 之前，普通的 create/update有效载荷可以携带`aiEvidenceStatus`;后端相信价值和验证内容编辑不会无效于以前审查.现在只有 `EvidenceReviewService`拥有证据资格。
+- 单独的时间  印不是可靠的审查快照 MySQL `DATETIME` 现在的案例，政策和源列都具有独立的单调性 `evidence_revision`需要更新，修改和更新的时间表。
+- 案例和政策验证现在使用原子 SQL连接对当前源状态进行。 这将验证与源 downgrade/edit串行,并防止一个被验证的孩子对不有效的源进行承诺。
+- 源下调或关键编辑在一个操作ID下的验证依赖性无效。在依赖性仍然存在，源删除被阻止，所有验证记录必须在物理删除之前通过工作台离开 `verified`.
+- 源 URLs只被接受为绝对的HTTP/HTTPS地址,没有用户信息.不安全的方案不能通过普通来源 CRUD存储或作为证据批准。
+- 排列行仍然轻量级。 完整内容，检查，源链，相关记录，审计历史和同步版本仅在选择后加载。
+- 工作台保留了在 URL 中的过  器，页面和选择。移动使用排列到细节导航，而批量审查总是执行一个不变部署前检查行之前原子提交。
+- 黄金证据仍然是人类审查结果，而不是迁移副作用。
+- 发布 `/opt/opc/releases/20260725-014753` 生命通过 `/opt/opc/current`时间标签 database/config 备份是 `/opt/opc/backups/20260725-014753` 之前的释放仍然存在 `/opt/opc/releases/20260725-001538`.
+- 产品包含一个历史案例标记 `verified`但没有经验证的来源.由源链检查排除了有效的人工智能证据，因此有效的黄金证据数量是`0`;它故意被留给人类审查而不是在部署期间默默地改变。
+
+## 产品证据审查结果2026-07-25
+- 经过保守的来源初审批准 38 联 联 年 月 日 130 源和源 36 联 联 年 月 日 68 政策、政策和政策。 36 已批准的政策已经验证了其存储的总结来源链和源页支持。
+- 之前的历史验证案例已被重新调整到 `legacy_unverified`;目前有效的验证案例已达到 `0`.
+- 悬而未决的来源包括9未发表的草案，62没有出版者元数据的发布行和21已公布的行，其可访问性或内容相应仍然需要人为确认。
+- 暂停的政策包括9草案，21行，其来源尚未得到验证，以及2行，其summary/content证据不足以获得自动批准.
+- 所有 106 案件仍在待审，因为目前没有一个有完整的出版商元数据的经验证来源。
+
+## 经纪人运行时段第二个基线发现 (2026-07-25)
+- 库在 `main` 在 `ecb4c21`清洁，和 `main` 正确匹配`origin/main`之前的第二阶段编辑。
+- CodeGraph在 292文件，5,972节点和 12,085边缘上是当前的。`.codegraph/`仍然被根`.gitignore`排除。
+- 目前`AiProviderRequest`和 `AiProviderResponse`仅有一个结构化完成型号。与OpenAI兼容的适配器尚未暴露提供商中立工具定义或工具调用。
+- `AiTaskExecutionService`已经提供了每用户的原子动态保护，配额保留，后期结果拒绝，使用结算和无秘密审计，但其生命周期目前假设每个运行一个模型服务调用。
+- `CaseAnalysisService` 仍在不检查的情况下分析内容 `finish_reason`通过使用最小反应方案，崩  响应诊断，并没有返回任何审计的数据。 `analysisId` 如果证据不足。
+- 证据服务已经执行了已发布和验证的 case/policy/source链,政策适用性语义，版本化证据哈希以及适合代理工具界限的冲突检查。
+- 在本地过程环境中，生产凭证没有存在，因此直播 provider/model能力检查和部署不能运行直到现有的安全凭证路径可用;没有任何秘密值被读取或打印。
+- 根据最新完成审查记录的现有生产证据，包括38验证来源，36验证政策和 0验证案例.可以安全地调查政策搜索，而成功的案例比较需要后期的人类验证案例。
+
+## 助手运行时第二阶段实施结果2026-07-25
+- 现有 `ai_analysis_runs` 总计数量和审计账本，如果扩展到 session/message 连接，无能，阶段计数，可见的进展 cancellation/completion 时间  印，每次会议都能产生一个活跃的警卫。
+- 控制 `json_plan`模式是安全默认的，因为生产模型官方原生工具调用功能尚未被验证.原生 OpenAI兼容的工具调用仅通过明确管理员设置可使用。
+- 在开启message/run交易之前必须检查代理权的启用. 一项红色测试证明，只有在运行生命周期中进行检查，可以通过澄清信息来实现操作，而Agent Runtime被禁用。现在配置已经在任何持续前得到验证。
+- 工具参数被消化为强 DTOs无知的工具和错误的论证从来没有进入证据映射器。
+- 每个最终答案都以确定性来复制每个工具，并将其SHA-256证据进行比较.因此改变的案件，政策或来源会产生 `EVIDENCE_CHANGED` 而不是对现旧证据进行完成。
+- `get_source`和`compare_cases`使用由先前工具填充的运行本地允许列表.它们不能用于编写任意来源或案例 IDs.
+- 澄清是决定性的，仅限于一个问题。区域，行业或研究目标不足不使供应商或证据工具。
+- 用户信息仅储存为会话连续性，最多为2,0个字符。助理信息最多为12,0。历史由管理员设置封套，默认为12条信息。没有思维链或原始提供者的回应。
+- `DELETE /api/ai/research/sessions/{id}`是一个档案操作.自动保留期限和物理清除没有实施，因此保留政策和清除工作仍然是明确的后续。
+- 管理员运行记录暴露了操作元数据和有限的工具总结，不完整私人用户问题，提供商秘密，原始模型响应或隐藏推理。
+- 在稳定度通过之前进行了初步二期验证。取代的最终数量记录在下面的稳定性结果中。
+- 确定论者 20-question 评估完成任务 1.0、有效引用 1.0, citation/claim 一致性 1.0,未知的已接受来源 IDs 0工具成功率 1.0证据不足的拒绝 1.0平均数 2.1 模拟圆，1.1 工具调用，和 31.5 带有 P 符号的50 40 ms 及P95 60 ms.
+- 产品仍然运行提供商 `deepseek`,模型 `deepseek-v4-flash`,提供商启用，配置加密的 API键和成功之前连接测试.直到迁移部署，代理设置是缺失的。
+- HTTPS管理员验证确认了生产设置，并立即登录.可用的凭证不验证`root` SSH,并且本地没有SSH agent/key 和 `OPC_SSH_PASSWORD` 文件，因此未尝试过任何生产突变。
+
+## 经纪人运行时间稳定性发现2026-07-25
+- 数据库运行现在是持久的队列项.消息提交承诺一个 `received`运行和配额预订。执行人发送只加速唤醒，而计划工作者原子租待定或过期的工作。
+- 短期租  不够满足长期供应商要求。 `resume`在限定的运行期限内更新租  ,执行过程中工人心跳，并且过期的租  恢复了经审计的尝试数量和终端疲劳。
+- 取消和使用会计是分别的问题.模型服务调用有自己的 `(run, round)`本书和结算状态，因此取消，失败或过期运行可以保留实际使用或限制估值而不需要重新进入 `completed` 或两次收费。
+- 会议档案，提交和取消现在锁定一个活动运行之前的会话.每用户和每个会话生成的非终端保护者覆盖`received`和 `running`,关闭旧queue/archival比赛跨例.
+- 澄清需要持续的研究背景.验证答案在之前分析的文本和初始配置文件中取消了，并且 `湖北省` 在下一次规划转向前将解决为实际区域ID;模糊值只继续澄清到配置最大程度。
+- 现在，生产工具目录使用相同的闭式元数据来进行本地调用，JSON - 计划说明，方案，验证和审计.在工具执行之前，顶级和嵌入式未知的字段都会被拒绝。
+- 索引后检查计数必须使用不同的名称，因为复合索引有多列 `information_schema.statistics` .稳定检查明确验证所有15预期的名称和报告缺失和意想不到的名字。
+- 确定性评估现在有20的固定件，包含明确的供应商轮回，工具数据，状态痕迹，参数预期，引用权限表和证据要求地图.它只报告运行时间合同正确度。选择入 DeepSeek烟雾仍然是单独的付费模型结果。
+- 终点地方验证是绿色的: 270 测试用 1 显然跳过实用供应商烟雾，MySQL 8.4 测试器 48 测试，Vestic 14 测试，所有前端合同脚本，Python部署测试 17,前端构建 1,705 模块，可执行 JAR 包装，Python语法，diff,artifact,忽略和高信心的秘密检查。
+- 之前的缺失凭证部署前检查后通过过渡过程环境注射解决。 `20260725-215634`版本通过了迁移，反弹，服务，授权，助理和实际的 DeepSeek代理门，而没有在存储文件或部署输出中存储凭据。
+
+## 助理研究工作场所发现 (2026-07-25)
+- 之前的助理UI通过一个选择来加载完整的历史记录，并将研究配置文件与导航混合.专用服务器支持的历史轨道现在拥有搜索，组分，缓冲卡路由加载，更名，脚本，档案，垃圾，恢复和清除，而对话仍然是主要表面。
+- `localStorage`只存储选定的会话，侧边  状态，新研究资料和未发送的每次会议草案.服务器会话，消息，运行，引用和使用仍然是数据库支持的并可见于设备中。
+- 单击  新研究  不再插入空置服务器行.第一个发送创建了会话并提交消息。提交故障使得创建的会话被选中，可恢复而不是隐藏孤儿。
+- MySQL 集成测试发现了两个注释:SQL  刺的虫子不能: HTML- 逃跑了 `<=` 在清除要求查询中，`>=` 现在，两个都作为本地执行 SQL 直接的 MySQL 8.4 涵盖范围。
+- MyBatis随着这个过程，我们将会在一个单个中进行一次清除。 `profile_json` 永久清除现在使用了明确的 SQL `SET ... = NULL` 清理后，测试数据库。
+- 现有会议标题是保守地作为 `manual`后填写。重复迁移不会过度编写后的 `auto`标题.这防止了第一条升级后消息默默取代历史标题。
+- 清除的会话被旧细节路径拒绝，并从兼容性列表中省略.废弃的会话只能通过所有 history/detail路线进行阅读,直到恢复或清除。
+- 安全的Markdown使用`markdown-it`加上 DOMPurify,不允许原始的 HTML和 executable/data URLs,并将外部链接硬化为 `noopener noreferrer`.助理答案仍然是开放的文档布局而不是聊天泡  卡。
+- 清理计划器是交易清除服务的条件包装.测试在直接测试真实claim/scrub交易时禁用时间表,避免迁移之前出现虚假绿色背景故障。
+- 扩大部署门仅在助手运行时后检查之后应用助理工作区 SQL,并验证自动标题，`latestRun`,历史搜索，消息，使用，rename/pin, archive/unarchive, trash/restore,以及临时数据清除。
+- 终点地方验证是绿色的: 287 测试用 1 选择实供应商的冒烟测试跳过，MySQL 8.4 测试器 52 测试，Vestic 22 跨 6 全部文件 8 前端脚本，Python 26 测试，前端构建 1,800 模块，可执行 JAR 包装，Python语法，diff,artifact,忽略和高信心的秘密检查。
+- 产品发布 `20260725-215634`通过了组合迁移门，服务开关，助理工作流探讨和实际的 DeepSeek代理证据探讨.它产生1有效引用从 2完成工具调用并接受0未知的引用。
+- `/opt/opc/backups/20260725-215634`包含database/configuration备份,`/opt/opc-backend.rollback.20260725-215634`是后端滚动文物，`/opt/opc/releases/20260725-080213`仍然是之前的版本。
+
+## 助理工作区稳定性发现 (2026-07-26)
+- 孤儿会话风险来自浏览器组合 `create session`和 `send message`;新的开始交易将同时重播创建的会话推迟，并返回原始的 session/message/runtuple.
+- 可变的 `last_message_at` 缓冲器不能提供穿越稳定性.历史查询现在将数据库水位中的可见消息活动  结，并将用户，范围，查询和排序位置注入了缓冲器中。
+- 永久清除不仅需要写回覆屏障，而不仅仅是终端运行状态.会议内容生成加上运行的快照，租  和 `purged_at`现在保护消息，工具，证据，引用和提供商最终化路径。
+- 标题后填和索引定义必须独立于 DDL存在可恢复。 前向迁移总是修复限制的前推出标题所有权，并验证了准确的索引顺序和独特性。
+- 专用路线  和容器查询删除double-scroll/five-column故障模式.可搜索的行业控制现在与本地选择分享了场代币和雪佛龙几何,而不会失去AI确认或键盘行为。
+- 最终验证通过:春季 `299`执行，一个选择提供商跳过烟雾，MySQL 8.4Testcontainers `58`,Vitest `57`,前端脚本 `8`,默认 Python `63`执行 (`57`通过，`6`选择跳过) 加上明确的 Python MySQL `6/6`,可执行 JAR,Vite `1,802`模块，生产依赖审计，语法，diff,文体，忽略和秘密门。
+- 字符串中使用的三次引用SSH命令使用单个 `\0`/`\n`逃逸，因此 Python 发出了真实的 NUL/newline 并服务器关闭了 SSH运输.一个 AST 回归测试现在拒绝控制字符，命令会发送文字母 `tr`逃逸，并在重新启动后检查和滚动之前重新连接。
+- 制作开始于`spring.config.location`指向外部 YAML,取代了JAR YAML.服务器进程继承了线索机的秘密，但旧外部 YAML没有绘制它，导致控制历史 `503`. `AgentSessionHistoryService`现在保留嵌套属性，同时直接回到 `OPC_ASSISTANT_CURSOR_HMAC_SECRET`;一个春语境测试覆盖这个生产形状。
+- 发布 `/opt/opc/releases/20260726-015858`通过migration/postcheck,原子交换器，dual-domain/health/authorization检查,原子重播，过-50-record历史页面化，生命周期，使用，清除屏障，实际的 DeepSeek证据和临时清理.备份 `/opt/opc/backups/20260726-015858`,后端滚动 `/opt/opc-backend.rollback.20260726-015858` 和之前的版本 `/opt/opc/releases/20260725-215634`保留。
+- 最后的真实代理探测器使用`deepseek`/ `deepseek-v4-flash`,终结原因`stop`,2模型轮子，1完成工具调用，1有效引用，0未知引用，3,722提示令牌，699完成令牌，4,421总Token和 7,842 ms延迟。
+
+## 助理工作场所接受关闭结果2026-07-26
+- 调查器清理之前只能在 `create_temporary_probe_admin`返回后开始.成功插入之后，ID查找，解析，会议创建或运输故障因此没有留下了清理手柄.现在打电话给用户在任何写作前拥有随机精确匹配身份，清洁接受可选记录 ID,重复清除仅删除匹配的帐户和会议。
+- 单独的消息时速拍不  结针，范围，删除或标题元数据。 `platform_users.assistant_history_revision`现在被复制成签署的缓解器 v2和仅通过所有元数据突变增加.一个不匹配返回 HTTP 业务冲突 `409` 和诊断 `HISTORY_CURSOR_STALE`;消息附件保留现有的快照行为并不会无效穿越。
+- 客户端处理该冲突作为一个不阻  第一页重新加载.它清除了过时的页面组，同时保留了选定的会话和搜索文本，其请求生成仍然阻止迟到的网络结果覆盖更新列表。
+- 电脑平板布局错误来自在没有分配语义领域组的情况下应用单跨度标签.集装箱规则现在明确地将 type/region,全行业，stage/budget和 goal/resources设置为 521-680 px;宽度在或以下 520 px使用一个列，而宽度布局保留六条轨道。
+- 之前的清除测试只证明了事实后的防卫检查。 MySQL集成测试现在将真正的 callback/purge比赛与锁定协调起来:一个活跃运行拒绝了清除，而不会破坏其回调，而在完成终端清除之后被拒绝发布的回调无法恢复消息，引用，工具 arguments/results,证据哈希或运行内容。
+- 通过最后的本地验证:春季 `306` 执行中 (`305` 通过，`1` 选择接入提供商跳烟), MySQL 8.4 测试器 `62/62`, 维est `60/60` 横 12 全部文件 `8` 预先端脚本，Python默认 `73` 执行中 (`66` 通过，`7` 选入 MySQL 跳过), 明确 MySQL 迁移迁移人口移 `7/7`,部署加固 `52/52`, 合计 deployment/migration 支票检查 `65/65`, JAR快速生产，语法，不同，忽略，文物，生产依赖性和高安全性的秘密门。
+- 版本 `/opt/opc/releases/20260726-080227`是现场的.备份 `/opt/opc/backups/20260726-080227`,数据库排放 `/opt/opc/backups/20260726-080227/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260726-080227`,和之前的版本 `/opt/opc/releases/20260726-015858`保留。
+- 部署的真实探测器使用`deepseek`/ `deepseek-v4-flash`,终结原因`stop`, 3模型轮子，2完成工具，3模型服务调用，1有效引用，0未知的引用，6,254提示令牌，762完成令牌，7,016总Token和 9,943 ms延迟。 独立的部署后部署前检查确认了三个活跃服务，一个 `opc`后端进程，预期发布和哈希，管理员帐户数量恢复到 `4`.
+
+## 2026-07-26 准备和和解结局结果
+- 一个深度分析器将草稿持久性与证据验证相结合.原始依赖密钥现在仅包含`regionId`, `industryTagId`和正常化`industry`;目标，资源，风险类型，阶段和预算仍然是本地唯一的编辑并保留现有的readiness/send状态.
+- 编曲器有一个无条件的延续标签.它现在只收到一个 `newResearch`语境比特，在持久之前暴露了第一问题副本，同时保持现有的原子启动和消息实现不变。
+- 取消已经抑制了用户可见的输出，但永久清除并没有考虑`provider_dispatched`结算债务.手动和计划清除现在等待终端提供商结算，允许延迟使用在内容被擦除之前完全一次清算。
+- 增加在新会议后的历史修改暴露了 MySQL 在同时启动重播期间，共享到独家的母行锁升级.原子启动现在锁定了用户在无权查找和孩子创建之前的历史修改，因此第二次请求观察并重新使用承诺的图普尔。修改仍然是完全 `1`.
+- 自动标题应用程序只有当第一个标题更新实际上成功时才能增加现有历史修改.后来的用户消息和手册标题不会通过自动标题路径改变它。
+- 现在，平板电脑的粗略指针规则提供了范围 44 px 键盘导航滚动了主机行业选项，`block: nearest` 在自己的名单盒里。
+- 滚动的非零出口和运输故障不再消失或取代原始部署错误。主要例外只收到固定无秘密的通知。
+- 地方验证通过:春季 `307` (`306` 通过，`1` 选择入境提供商跳烟), MySQL 8.4 测试器 `63/63`, 维est `65/65` 横 13 全部文件 8 面端脚本，部署Python `53/53`迁移，皮顿人 `14/14`,明确 MySQL 迁移迁移人口移 `7/7`产品构建，语法，不同，忽略，文物，依赖和范围的秘密门。
+- 版本 `/opt/opc/releases/20260726-092000`是现场的.备份 `/opt/opc/backups/20260726-092000`,数据库排放 `/opt/opc/backups/20260726-092000/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260726-092000`,和之前的版本 `/opt/opc/releases/20260726-080227`保留。
+- 实际探测器使用`deepseek`/ `deepseek-v4-flash`,终结原因`stop`,3模型轮  ,3模型服务调用，2完成工具，1有效引用，0未知引用，6,254提示Token,702完成Token,6,956总Token和8,593 ms延迟.独立的飞行前确认了三个活跃服务，一个`opc`后端进程，仅循环回收听和匹配local/remote哈希.
+
+## 2026-07-26 研究能力和证据工作场所的发现
+- 低高度剪切根分别拥有:路线  子边界定视角，但研究桌面仍然依赖于脆弱的多行布局.桌面现在是一个垂直柔性高链。标题，配置文件和作曲器不会缩小，而对话本身仅有剩余空间滚动。
+- 工具数量不是用户证据。 `GET /api/ai/research/runs/{runId}/evidence`现在授权了拥有的运行，仅从完成的工具审计中得出，重新加载当前域列，在 12 上减复和每种类型都被盖上限，并在发布或验证状态发生变化时发放不可用标记.原始工具 JSON 和私人结果内容永远不会进入响应。
+- 维1 循环工具的协议是正确的，但研究不足。 `agent-research-v2` 验证一个关闭任务的意图和包含研究问题，工具请求，比较尺寸和输出部分的有限计划.独立搜索是确定性的。来源和比较工具只可引用 IDs 其他国家，
+- 案例检索现在扩大了选定的省份到其后裔城市，因此湖北包括武汉.政策范围被排列为后裔，选择和ancestor/national文本.准确的行业标签过  不再需要相同词在标题或总结中出现。
+- 结构化合成验证了每一个所需的输出部分，来源支持的事实 findings/recommendations,引用权限和证据覆盖.部分经过验证的证据是完全有局限性。只有无法支持核心事实的证据才成为`evidence_insufficient`.
+- 模型服务调用解决方案可能在后续运行更新失败之前提交.新的 `AgentProviderSettlementService`锁定了呼叫列和更新调用解决方案加上运行使用在一个 `REQUIRES_NEW`交易中。未成功的运行更新都会重新滚动，并同时估计的使用被实际使用取代一次。
+- 兼容性会议列表以前每次会议都采用了Active Run. 一个拥有者范围的SQL投影现在提供所有返回会议的活跃运行，而不会改变传统响应形状。
+- 部署恢复之前可能会用重连接，紧急关闭，倒车或清洁错误取代部署例外.现在，恢复只附加固定的无毒纸币，并且总是将原始例外丢弃了。
+- 第一阶段 26 实际探测器正确阻止了部署 `TRUNCATED_RESPONSE` 然后回到了 `20260726-092000`. V2在两轮模型中发送了合并的 planning/tool/final方案和完整的工具目录,同时允许每一个结果部分共享高达 12项。 JSON-计划模式现在首先发送一个仅为计划的方案，在工具执行后取代系统消息，发送第二个紧  的最终的方案，并强制限制总数。 代理请求现在使用1600用于规划和3200用于组合，在配置的总运行限制下，而所有非代理任务都保留管理员设置。
+- 第三阶段 26 在预算范围内完成的检测，但被正确拒绝 `UNCITED_FACT`公共结果 " Schema " 允许空的 `sourceIds` 对于事实的数矩阵，而服务器验证至少需要一个授权源。 `oneOf`:事实需要一份非空源清单，而推论和方法可以省略。综合指示也规定了同样的规则。 `20260726-092000`.
+- 在 `INVALID_OUTPUT_SECTIONS` 工具执行之前，第四名候选环境被拒绝。 Java规划器验证器将咨询相关部分列表视为最终结果合同，尽管`ResearchPlan`没有经过验证的清单，并且最终方案独立要求每个领域。 首先过度校正强制了所有十三个值。第五次探测器随后以 `TRUNCATED_RESPONSE`击中了规划输出上限。 红色能力的方案和调整测试现在锁定了正确的分区:规划选择2-13已知独特相关部分，而合成总是返回完整的结构化结果和不适用的部分空格阵列。
+- 随后的尝试在部署之前停止，当现有的提供商连接口返回控制故障时。飞机前确认没有释放开关。 接下来的候选环境完成了两个工具，但再次返回了一个空源 `fact`. 由于DeepSeek不一致执行`oneOf/minItems`方案，服务器现在只确定性地重新标记空源事实为 `inference` 在验证和持久之前。 Missing/invalid字段和所有未空的未知或未拥有源代码仍然是严重失败.
+- 第八次尝试确认规划仍然可以合法填写六个 300-character问题和六个 80-character比较尺寸，超过其 1200-Token 顶值在工具之前.计划方案和Java验证器现在将这些领域限制为四个 120-character问题和四个 40-character维度。六种工具的天花板保持不变。
+- 第九个候选环境完成了两个工具，但未能进行结构性结果验证.最终的方案允许在单独阵列中使用高达 16 证据声明和 24 补充字符串，而Java则允许每组共六个.每个领域的方案和Java限制现在是`2/1/1/2`,因此每个跨阵列最大值确切为六个，并且一个有效的方案不能违反总量限额。
+- 十次尝试在发射前停留于提供者连接门口。 第十一名候选环境完成了两种工具，但使用`sourceId`的无所有数字身份证。 现在合成收到了一个明确的电流源允许列表。 在坚持之前，未知的整数从声明，建议和引用源域中被删除。不支持的事实变成推断，没有来源的建议被遗漏，完成结果仍然需要至少一个有效引用。 错误的 IDs仍然是协议故障。
+- 其他一般药物在规划过程中拒绝了第十二名候选环境 `INVALID_AGENT_PLAN` 诊断和生产再次停留在 `20260726-092000`现在的计划验证报告了固定无内容分支: `PLAN_JSON_INVALID`, `PLAN_REPEATED`, `PLAN_UNKNOWN_FIELD`, `PLAN_TOOL_REQUEST_INVALID`, `PLAN_RESEARCH_QUESTIONS_INVALID`, `PLAN_COMPARISON_DIMENSIONS_INVALID`, `INVALID_OUTPUT_SECTIONS`,和 `PLAN_DEPENDENCY_ARRAY_INVALID`逆转测试是由于公共调整失败而无法检查或维持原始模型内容。
+- 经过最终修改后进行的本地验证:春季 `322` (`321` 通过，`1` 选择入境提供商跳烟), MySQL 8.4 `67/67`, 维est `73/73` 横 14 全部文件 8 预先端脚本，Python默认 `77` (`70` 通过，`7` 明确-MySQL 跳过)、 清除 Python MySQL `7/7`, Vite/JAR 构建，Python语法，diff,忽略，文物，生产依赖性和高信心的秘密门。
+- 没有添加过Phase 26方案字段或迁移.部署继续运行之前的前进仅助理稳定和历史修订迁移无力。
+- 生产检查发现八例湖北甲壳虫(HUBA),并有受控的AI、AI应用或 AIGC 文字证据，但没有直接的斜体 `1027` 关系。现在，精确的标签搜索只返回到卡通标记名称和已注册的别名上，横跨捆绑的大小写字段。 MySQL 证明这些回归 Wuhan/Hubei 追回案件时没有记录，也没有受管制的人工智能证据。
+- 第一个最后候选人在两个成功工具后被否决，因为 16-field 合成击中前一 2,0-token 红色对绿色申请合同合同测试只更正了 3,200 重新重建后的候选人在完全有理由的情况下完成 `stop`.
+- 版本 `/opt/opc/releases/20260726-162930`是现场的.备份 `/opt/opc/backups/20260726-162930`,数据库排放 `/opt/opc/backups/20260726-162930/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260726-162930`,和之前的版本 `/opt/opc/releases/20260726-092000`保留。
+- 生产哈希是前端 `43b5354cb0d7dbe09a3c0a1618d0a7af6a83b30455d04ba5d0a115958e05c517`和后端 `3ed8b7346314cd75e23b14ad542fe77a65f2a2835c6d67aad2dc9d3865fe36ad`.真正的`deepseek-v4-flash`探测器使用3轮，3模型服务调用，2工具，5案例项目，2政策项，4有效引用，0未知引用，11,039Token和 46,160 ms延迟.独立部署前检查证实了三个活跃服务，一个循环背端所有的后端过程并恢复了临时账户数量。
+
+## 预定提供商评估和合同融合 (2026-07-26)
+- 之前的部署循环仅在现场发布链接发生变化后才首次暴露model/validator漂移.计划有效响应仍然可以超过Java总数限,省略所有源 IDs,混  case/policyIDs和源 IDs或被请求预算缩小而异于验证器表面。
+- `AgentResearchContract`现在是代理 v2的正规Java界限。 计划和合成仍然是独立的合同。方案，快速界限文本和验证器使用相同的限制而不是在方法之间复制数字。
+- 十五种内容最小重播装置保存了观察到的故障形状，而不存储提示，问题，制作文本，私人 URLs或模型响应.乐队演员重播声明涵盖诊断以及 Provider/tool数量;生命周期和 MySQL测试具有持久性和Token解决副作用。
+- 模型 `evidenceCoverage`仅是咨询的.调整器将其取代于已完成授权工具结果所衍生的现行案例，政策，独特来源和区域范围计数。不匹配得到了消毒诊断标记。
+- 跨区域检索不再接受任意正确的 IDs. `AgentRegionResolver`解决了公共数据库目录输入，返回其水平和母语，并且运行文本在搜索工具使用它之前授权已解决的ID.
+- 助理引用身份是 `(runId, sourceId, citationId)`.历史消息会加载自己的证据快照，而不安全或具有凭证的外部URLs则被压制。
+- 部署候选环境使用移动数据库快照，删除了私人 user/admin/runtime 数据，短暂的数据库帐户和循环回端上过渡后端 18082. 在生产符号链接可以移动之前，提供商连接和代理 v2评估完成。
+- 候选环境审计现在包括提供商的呼叫数量，轮回，工具，引用，prompt/completion/total代币,延迟，终点原因，结算状态，剩余预订，独特的 case/policy/source证据和 `release_switched=false`.失败只暴露固定诊断和规模度。
+- 候选数据库路径故意依赖于服务器本地 `mysql -uroot`插座管理.缺失许可是前开关故障，不是绕过候选隔离的理由。
+- 阶段 27没有添加数据库迁移.它重复使用部署的助手运行时，证据快照和助理历史字段。现有的前向迁移和后检仍然是权威的。
+- 最后的本地验证通过了春天 `341` (`340`通过，`1`选择提供者冒烟测试跳过), MySQL 8.4 `68/68`,Vitest `77/77`,所有 `8`前端脚本，Python deployment/migration `83/83`,明确的Python MySQL `7/7`, Vite/JAR构建和仓库门.
+- 单独的候选环境使用`deepseek-v4-flash`和 `agent-research-v2`,并在推出之前完成:2 model/Provider轮, 3完成工具，4有效引用，0未知引用，5案例，2政策和 4独特来源证据项目，服务器衍生的 `sufficient`覆盖，11,723总Token和 27,586 ms延迟.和解达到 `settled_actual`,预订达到了零，候选环境的审计记录了 `release_switched=false`.
+- 版本 `/opt/opc/releases/20260726-213258`是现场的.备份 `/opt/opc/backups/20260726-213258`,数据库排放 `/opt/opc/backups/20260726-213258/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260726-213258`,和之前的版本 `/opt/opc/releases/20260726-162930`保留。
+
+## 阶段 28 多轮和独立的工作区发现 (2026-07-26)
+- 一个单一的 JSON计划在搜索返回之前不能安全地命名`compare_cases.caseIds`或`get_source.sourceId`.第一项计划现在只允许独立的 case/policy搜索;一个有限的延续接收了紧  的授权结果，并且可能仅引用完成的同运行请求 IDs和实际的 case/source IDs.
+- 根据`dependsOn`的指导，一个依赖请求必须指出在同一运行中完成的请求，其项目 IDs必须存在于该请求的授权投影中。 在工具执行之前被拒绝了猜测，历史-Run 和交叉要求 IDs
+- 搜索参数不再暴露任意区域或行业标识符。 个人资料行业标签仍然具有权威性，而`AgentRegionResolver`将受控范围转换为数据库支持的地区，并作为参考证据标记跨区域材料。
+- 在存储消息或保留代币之前,在建立的会话返回中明确界限变化 `CONFLICT` 和 `需要基于新条件创建研究`. 省略类别词语如直接转换到一个省份或行业都被涵盖;仅仅提到另一个地区的比较仍然有效.
+- 16 KiB失败是边界不匹配，而不是无效的证据.工具审计现在允许128 KiB完成UTF-8 JSON,而模型文本使用确定性12 KiB`_authorized`投影。 字段在UTF-8边界被缩小。删除的项目从未获得授权IDs.
+- 目前，证据数量分别于 `availableCount`, `totalCount`, `unavailableCount`, `availableGroups`和 `totalGroups`.不可用记录仍然可见作为状态标记，但不是引用。所有不可用的结果显示了重新检索信息。
+- `/assistant`现在是`AssistantLayout`下一个顶级保护的  惰路线.它不呈现公共档案侧行，保留了完整的登录重定向，并且拥有一条历史轨道，一个对话表面和一个按需证据抽  .
+- 部署工作流程现在将当前的数据库复制到一个孤立的候选环境，迁移并检查只有那个候选环境，启动候选环境的运行时间，并在任何生产数据库 backup/migration,服务重启或 `/opt/opc/current`开关之前运行提供者加上三个代理探测器。
+- 阶段 28没有引入数据库迁移.它重复使用现有的代理运行，工具审计，证据，解决方案，会议历史和部署迁移。
+- 第一个阶段 28候选环境拒绝了生产突变之前不有效的延续依赖性 (`2`轮，`2`工具，`8,440`Token, `19,697 ms`, `release_switched=false`).运行时间现在给出了完全一个内容免费纠正列表完成请求 IDs和当前授权 case/source IDs;没有拒绝的响应或未授权的工具结果持续。
+- 第二个候选环境达到了合成并拒绝了未引用的事实 (`2`轮子，`2`工具，`8,557`Token, `17,596 ms`, `release_switched=false`).一个有限的源合同纠正现在涵盖无效的 IDs,未引用的事实，未引用的建议和缺失引用。一次重复违反仍然失败。
+- 第三次和最后一次候选环境尝试通过了政策情景，但返回控制`evidence_insufficient`进行例比较，因此它没有证明 `search_cases -> compare_cases`;源验证未达到.旧的不足分支省略了从例外中扩展度量表，现在被覆盖，所以未来失败使用相同的清洁失败记录。
+- 通过了最后的本地验证春季 `357` 执行中 (`356` 通过了，一个选择进入提供商的冒烟测试跳过了), MySQL 8.4 `70/70`, 维est `83/83` 横 16 文件，所有八个前端脚本，Python部署 `77/77`迁移 `14/14`,明确 MySQL 迁移迁移人口移 `7/7`, Vite/JAR 建立和仓库检查。
+- 所有三个候选环境在生产备份，迁移，重新启动或转换之前都失败了.最后的飞行前确认发布 `/opt/opc/releases/20260726-213258`,相同的 frontend/backend哈希,三项活跃服务，一个仅循环回归 `opc`后端进程和恢复临时身份计数.没有Phase 28备份或滚动文物存在。
+- 产品哈希是前端 `ccc5886f1517799da838b4955eecd8e2d26e07957631e24a30a0758c032bf1fb`和后端 `f998c99c56c31bb4fd130d60aa27ce0193f8eeac8ef739813ffe39cc74bb3eea`. Postdeploy Agent探测完成了2模型轮，2完成的工具，4有效引用，0未知引用和 9,965总Token.独立预航证实了三个活跃服务，有效的 nginx配置，一个 `opc`后端进程和仅循环回归端口 8082.
+
+## 阶段 29实用供应商管弦乐结局结果 (2026-07-27)
+- 实际产出显示，一项有效的三阶段研究比本阶段更需要主室 28 默认值: a 24,0-对立的比较达到三个工具，但解决了 25,422 在总警备队驳回之前，实际的Tokets 拒绝。 现在的运行时间默认为五轮 28,0 在规划收到时，总计 Tokens 3,200 输出调制当量。 cancellation/timeout 边界线不变。
+- 这不是一个方案的改变，但它是一个数据库的变化。 `20260727_agent_multiround_budget` idempotently只提高较低的现有设置，预检查和后检查。它不会降低管理员的更高配置限制。
+- 首次无效的规划和延续 `UNKNOWN_FIELDS`现在可以获得最多两次免费内容恢复.一旦服务器衍生证据终端，继续从计划中消失，而冗余工具被拒绝，而不是消耗另一个搜索轮。
+- 与 24,0- 建设，通过政策调查 3 rounds/1 工具工具的工具 11,488 东尼 2 和物证和 30,427 ms; 源核查通过 3 rounds/3 工具工具 15,264 东尼 2 和物证和 49,436 ms; 比较失败 `AGENT_TOKEN_LIMIT` 之后 4 rounds/3 工具、工具和工具 25,422 实际的代号。
+- 后来，孤立的候选环境暴露在 `UNKNOWN_FIELDS`, `TRUNCATED_RESPONSE`, `UNCITED_RECOMMENDATION`, `INVALID_RESEARCH_QUESTIONS` 和一个进一步的 `AGENT_TOKEN_LIMIT`.每个跑步都确定了实际使用一次，释放了预订并保留了 `release_switched=false`.没有诊断转换为假冒的通过。
+- 之前，最后一个候选环境在 `PROVIDER_CONNECTION_FAILED` 的提供商连接门上停留了.候选环境 runtime/database清理完成;生产备份，迁移，重启和电流发布的切换都保持在零状态。
+- 最后确定性验证通过:集中 orchestration/contract `53/53`;春季 `368`执行 (`367`通过，一个选择提供商冒烟测试跳过); MySQL 8.4 `70/70`; 快速测试 `85/85`;助理组件子集 `35/35`;前端脚本 `8/8`; Python发现 `101` (`94`通过，七个明确-MySQL案例跳过);静态迁移 `14/14`; Vite/JAR构建,Python语法和仓库检查。
+- 因此，生产仍然存在 `/opt/opc/releases/20260726-213258` 备份 `/opt/opc/backups/20260726-213258`,倾倒 `/opt/opc/backups/20260726-213258/opc_platform.sql.gz` 和回放 `/opt/opc-backend.rollback.20260726-213258` 第二阶段不能结束，直到一个真正的候选环境通过了所有三个场景并成功完成单一正式推出。
+
+## 阶段 30服务器所有意图和最终部署结果 (2026-07-27)
+- 下 `20260727-070820` 单独的候选环境证明多轮身份证授权不是其余的根本原因。 该模型将明确的比较和源验证问题归类为低成本的意图，`AgentOrchestrator` 然后使用模型所有的字符串来决定是否 `compare_cases` 或 `get_source` 必须做。
+- `ResearchExecutionRequirements`现在从可选验证的API意图和保守的正常信息信号中解决了一个有限操作.模型意图可以添加操作，但不能删除已被服务器要求的`POLICY_SEARCH`,`CASE_SEARCH`,`CASE_COMPARISON`或`SOURCE_VERIFICATION`.
+- 启动和消息请求是可选的 `requestedIntent`;遗漏仍然存在 `auto`.四个助手启动器携带本地意图，实质上编辑一个启动器将其重置为 `auto`,普通的延续信息总是从当前消息中重新解决.意图永远不会改变存储的个人资料区域或行业。
+- 正在运行的耐久性库存 `requested_intent`,以及结构化最终结果暴露服务器 `resolvedIntent` 而不是保留误导性较低的分类模式。 `20260727_agent_multiround_budget` 添加列，同时保留所测量的五轮、六把和 28,0- 定时限制
+- 候选环境序列验证现在记录了实际工具顺序，expected/missing工具,服务器要求，安全的 model/resolved意图,轮子，Token使用，引用，终结原因，和解和预订之前可能失败.所有三个场景都继续独立并汇总控制失败。
+- 候选清理是根据当前命令创建的准确时间  印发布范围进行的.它验证了解决的 `/opt/opc/releases/<timestamp>`目标，保护了目前和之前的版本，并且如果清理失败时只添加固定注释.历史失败的版本 `/opt/opc/releases/20260727-070820`故意不被删除。
+- 通过本地验证:春季 `373`与零 failures/errors和一个选择实用提供商跳转; MySQL 8.4 `71/71`; Vitest `87/87`;助手子集 `36/36`;前端脚本 `8/8`; Python默认 `106`与七个选择 MySQL跳转。明确 MySQL `7/7`;部署保护 `85/85`;快速执行的 JAR构建。语法，diff,ignore,artifact 和范围秘密门。
+- 公共输入是 `428.22 kB`,  惰的助理部分是 `204.03 kB`;可执行的 JAR 是 `opc-backend/target/opc-backend-0.0.1-SNAPSHOT.jar`.
+- 远程部署前检查通过.单机允许部署后运行了三个孤立的场景，并停止`release_switched=false`因为政策结束 `REQUIRED_TOOL_CHAIN_UNSATISFIED`之后3轮回，2完成工具，15,679Token和 41,041 ms;使用是`settled_actual`和保留是零.预定报告没有在终端门之前查询失败的Run实际工具名称，因此他们的序列不存在而不是错误地报道为空白。
+- 案例比较通过 `search_cases, search_policies, compare_cases`在 4 rounds/3工具中,具有有效引用6 , 24,165Token, 68,165 ms和足够的覆盖 (`4`案件，`5`政策，`7`来源).源验证通过 `search_policies, get_source, get_source`在 4 rounds/3工具中,具有 2 法定引用，18,257Token, 45,079 ms和部分覆盖 (`0`案件，`2`政策，`2`来源).
+- 一个新的红色到绿色部署测试将工具序列集合移动，在所有终端状态检查之前保留了主要运行诊断。 `107` 七个选择的测试 MySQL 飞船。部署保护是 `86/86`这项补丁并不是在同一轮重新部署的。
+- 失败后的检查发现没有候选服务，数据库，数据库用户，环境文件或新发布目录.没有新的生产备份或后端滚动文物存在。服务，Nginx,一个后端流程，哈希和当前版本保持不变.第二阶段尚未完成。
+
+## 阶段 31意图优先级和限制部署结果 (2026-07-28)
+- 政策失败是由优先转换引起的，而不是缺少的政策工具。 `ResearchExecutionRequirements.mergeModelIntent`总是合并模型意图，所以明确的 `policy_lookup`加上模型 `case_analysis`不正确要求 `CASE_SEARCH`.红色测试在生产变化之前观察到了这一精确的额外操作。
+- 现在非`auto`请求的意图是权威的.确定性服务器操作为 `auto`;模型意图只能在两个来源都空时补充.明确的 `general_research`和 `technology_assessment`保持稳定。
+- 在源合同修理之前，管弦乐队现在验证服务器工具链。无效的工具参数切换到 continuation/final 两种不同的来源的违规事件可按无变化的五轮、六门和两台 28,0- 立马的帽子
+- 候选记录在终端验证之前查询实际工具名称，并将 SQL `NULL`正常化为空序列.失败的场景保留轮子，完成的工具，引用，Token,结束原因，延迟，结算，预订和`release_switched=false`没有模型内容。
+- 地方验证通过了集中编排 `32/32`,部署保护 `88/88`,春季 `380`与一个选择提供者跳转，MySQL 8.4 `71/71`,Vitest `87/87`,助理 `36/36`,所有八个前端脚本，Python默认 `109`和七次跳转，明确 MySQL `7/7`,两个构建，语法，diff,忽略，文物和范围的秘密检查。
+- 候选环境尝试是有限的:初始提供商连接故障。一个相同构建过渡试验，比较返回 `CANDIDATE_CASE_COMPARISON_EVIDENCE_INSUFFICIENT`;纠正试图 1暴露`PLAN_REPEATED`, `UNCITED_FACT`和 `UNCITED_RECOMMENDATION`;纠正试图 2再次返回了狭窄修正后的比较证据不足。
+- 在最后一批中，政策完成了 `search_policies, search_policies, search_cases`在 2 rounds/3工具中2引用, 8,765Token和 25,588 ms.源验证完成的 `search_policies, get_source`在 4 rounds/2工具中2引用, 17,218Token和 42,430 ms.比较结束后不够`search_cases, search_policies`, 3 rounds/2工具, 16,362Token和 37,852 ms; `compare_cases`缺失。
+- 复制比较诊断满足配置的边界停止.唯一符合完成一个案例搜索和被接受的不够终端状态的评估分支是零允许案例结果，目前在一个更广泛的搜索比较规则之前返回不足.这是最终验证实现假设，而不是部署的修正。
+- 所有失败的候选环境都保持了生产不变.最后检查发现零候选服务，databases/users,环境文件，端口 18082听者和当前试图发布.生产仍然存在 `/opt/opc/releases/20260726-213258` 备份，倾倒和滚动资产。第二阶段尚未完成。
+
+## 阶段 32确定性工具链和生产发现 (2026-07-28)
+- 最后的比较不足是一个排序缺陷:`evaluateIntentEvidence`在比较特定更广泛搜索分支之前接受了零案例.一项无结果的红色重播证明过早终端状态。
+- `AgentOrchestrator`现在通过`AgentToolRegistry`完成服务器所需的工具.它保留了工具预算，运行了正常化的选择搜索，允许一个跨地区扩展，将案例 IDs 复制，并执行`compare_cases`或`get_source`与实际请求级依赖性。
+- 需要的搜索忽略了模型类别和长度查询过  器，保留了确认的 industry/region配置文件和使用限制 5.可选的研究只允许在不能消耗预留的必要工具容量时。
+- 工具审计保持请求身份，依赖性，安全 scope/presence 旗帜，requested/returned 其他类型的许可证。 Query/category 在诊断或安全论据投影中，文本不存在。
+- 一个真正的候选环境返回了四个授权案例，但`compare_cases`失败了，因为任意自然语言比较尺寸通过计划验证.该方案和服务器现在共享支持的六种产品尺寸。无效建议决定性地回到 `businessModel, outcome`.
+- 通过本地验证:集中 orchestration/contract `70/70`;春季 `387`,一个选择提供者烟雾跳转。MySQL 8.4 `71/71`;快速的 `87/87`;助理 `36/36`;前端脚本 `8/8`;Python发现 `110`,七个选择跳转。明确的 MySQL `7/7`;部署保护 `89/89`;Vite/JAR构建和仓库检查.
+- 候选环境尝试 1停止在过渡性 `PROVIDER_CONNECTION_FAILED`.试图 2完成了三个研究链，但报告分析器拒绝MySQL标题作为`CANDIDATE_AGENT_TOOL_DIAGNOSTIC_INVALID`.试图 3通过policy/source但是比较失败`INVALID_TOOL_ARGUMENTS`,产生维度重播.每次失败都保持生产不变并清理当前的候选环境。
+- 试图 4 通过一批:政策 `search_policies` (2 子弹，1 工具，7,503 东尼 19,955 ms, 2 引用。比较 `search_cases, compare_cases` (2 子弹，2 工具，10,281 东尼 34,003 ms, 2 来源核查 `search_policies, get_source` (4 子弹，2 工具，18,544 东尼 65,468 ms, 2 每个场景都以零保留来解决实际使用问题。
+- 产品转换一次到 `/opt/opc/releases/20260728-130142`.本地和远程哈希相匹配:前端 `30d859fe3cc6fe7c9cfeb0c0c2525e040802dda4b46ecf42b5e853989ba0bc3f`,后端 `f2a789d429a33a18c3b9ec44cdbcd392808f70c7310dc3695572ea52719cd97b`.
+- 独立生产探测器通过了政策 `search_policies, search_policies` (3轮，10,141Token, 29,238 ms),比较 `search_cases, compare_cases` (3轮，11,992Token, 44,254 ms),和来源 `search_policies, get_source` (3轮，11,783Token, 47,655 ms).每个都有2法定引用，实际结算和零保留。
+- 备份 `/opt/opc/backups/20260728-130142`,倾倒 `/opt/opc/backups/20260728-130142/opc_platform.sql.gz`,滚动后端 `/opt/opc-backend.rollback.20260728-130142`和之前的版本 `/opt/opc/releases/20260726-213258`存在.所有候选环境和临时探测器计数是零。
+- 历史失败发布`/opt/opc/releases/20260727-070820`仍然是故意未删除的.这是唯一一个旧的失败版本，被保留的交付记录明确识别。大型非分类历史发行集需要在清理之前单独授权和来源审查。
+
+## 第三阶段准备性决定 (2026-07-29)
+
+- 仅阅读生产审计成功于MySQL 8.0.46和现场发布 `/opt/opc/releases/20260728-130142`;只使用了总体商业表 SELECT/SHOW的查询.
+- 目前的生产有106案例行 (106发布，105项目验证和全链资格), 68政策 (59发表，57资格), 和 131来源 (122发布，121资格).
+- 下 105 符合条件的案例行不是正式单独商业案件数量: 23 缩写标题+原标题 URL +源组包含 42 过剩的行，以及所有 23 部分组的内容不同。 63 根据"法定数量"的规定，
+- 案例产业关系涵盖 105/105行在 19行业标签中。7案件有两个行业标签.政策产业关系覆盖 0/57,所有符合条件的57政策都未分类。
+- 结构化技术覆盖范围是0/105. `ai_tools`在 100/105和未类型的非行业标签上 100/105,但任何一个都不能作为审查的技术分类别。
+- 案例和政策区域领域是完整的 (105/105和 57/57),涵盖23和21地区，联盟 26;案例地理没有说明注册与运营语义。
+- 政策工作时间已完成 (57/57发布日期).案例工作时间是 0/105;访问_at 是 collection/access时间,不能作为一个默认的替代。
+- 结构化收入覆盖率是0/105,因为没有收入领域.所有收入图表都是红色的，直到数量范围，货币，时期，类型，estimated/disclosure/as-of/source语义和手动审查存在.
+- 官方统计数据保留了所要求的20原则.后端拥有资格，聚合，可信性减倍，dataVersion缺少值和快照再  ;前端从来没有将当前页面或供应totals/citations/SQL/URLs/IDs与AI进行聚合.
+- 绿色:验证的政策计数，政策发布趋势，verification/source-chain率和现场完整性质量指标.黄色: industry/region分布,覆盖 industry/region,来源数和复合性的完整性.红色:可信案例总数，案例趋势，政策行业，所有技术业务指标和所有收入业务指标。
+- 信息架构是一个助理工作区加上一个数据洞察路线，有标签，现有的历史记录和保存报告视图.只有在存在的持续后才可存储.没有空路线农场或第二个聊天  .
+- 阶段顺序是A case/technology研究,B分析，C安全 analytics-to-AI/report/export关闭.本轮仅添加了文档,并没有授权迁移或部署。
+
+## 第三阶段规范稳定决策
+
+- 目前代码需要在未来的实现中明确两项分析作者变化:Spring Security必须允许 `/api/analytics/**`所以MVC接收它，而 UserAuthInterceptor必须覆盖相同的路径并执行平台用户会议.管理员令牌永远不会替换用户令牌。
+- 现在的 AgentSessionStartDTO没有任务选择有效载荷.冷  兼容扩展是可选的 `taskContext.version=phase3-task-v1`;它只在第一次会议开始接受，必须同意 requestedIntent,是fingerprinted/frozen,并且不能通过后续文本更改。
+- 选中的案例IDs是不值得信赖的输入，直到服务器重新阅读每个案例，验证双重发布+验证源链，项目 taskSelectedEvidence和创建当前运行 authorizedEvidence.它们不属于个人资料。
+- `structuredResult.schemaVersion=phase3-structured-result-v1`在现有的代理-研究-v2运行封筒中添加任务特定结果对象。旧的结果仍然可以读取，而不需要重写。
+- 结构化阶段A初始者保持 requestedIntent 符合 taskContext.taskType 当用户编辑研究问题时。只有遗留请求，没有 taskContext 政策结果差异均  `policy_lookup`.
+- 案例地区明确区分主要运营地、注册地和来源地区。正式默认按主要运营地，注册地单列，来源地区排除。现有 case.region_id 属于 legacy_related_region，黄色图表标为「相关地区分布」。政策按适用地区统计，全国政策不复制到各省。
+- 分析对AI的请求必须明确包含正常化的 regionRole.默认案例区域汇总仅计算批准的主要运营关系。二次运营关系保留用于明确的足迹细节或未来的指标。
+- 技术行为是一个合同:没有明确的过  器+不可用的分类别给了 200不可用。明确的 unapproved/unavailable IDs给了 409;准备的分类别 +没有匹配给了 200空。
+- 报告使用情况 active/trash/permanently_purged, 30-day 垃圾堆留，明确 restore/permanent 源集团的数据库，helpful/not_helpful 记录每 user/run管理员只看到受控的集体.
+- 反  理由按评分关闭:积极的原因不能伴随不_有用的和负面的原因不能伴随有帮助的。无效的组合具有专门的 400合同和测试连接。
+- 数据完整性是分别的 caseScore和 policyScore的组件宏观平均值，从来没有混合营销分数.收入仅使用 value_status,明确间隔桶和Type 7百分比对实际点值进行了分析。
+- 阶段B可能是部分生产发布.第三阶段的产品完成还需要正式技术和收入可视化，安全的人工智能链接，报告，反  以及完整的 40-question/performance门口.
+- DESIGN.md胜于通用口音建议:命令是ink/white/gray;绿色是语义性的，从来没有填写普通的命令按  .仓库目前包含26部署SQL文件，而不是27.
+
+## 合同关闭的第一阶段结果2026-07-29
+
+- `AgentSessionStartDTO.content` 已经是空的，并被绑在 2,0 字符 A 阶段保持兼容性合同:UI可以预填问题，但后端从不推断空内容的目标。
+- `research_context_json`是可变的澄清状态，因此不能保持一个  结任务边界.唯一的前进模型是 nullable session `task_context_version/task_context_json/task_context_hash`,在第一次开始时被原子写入，包含在无能身份中，之后不可改变并通过永久性的会议清除而删除。
+- 现有代理运行 `evidence_hash`从 session/message/idempotency身份中生成,并没有在 `settleAgentCompleted` 更新。它不能更名为 evidenceVersion.权威的阶段A evidenceVersion生活在 `result_json.structuredResult` 和报告复制。
+- 目前，源_验证仅通过控制授权才能达到get_source.兼容的扩展是该任务使用的可选正值 sourceId;缺席选择索赔搜索模式，并且内容 IDs 和任意 URLs都不能授权证据。
+- API合同现在包含一个关闭的草案2020-12方案加上六个有效的方案占位例。 `sourceIds`是唯一的结论级别参考钥匙。运行权限会员，比较设置平等和重新计算证据覆盖仍然是强制性的服务级验证。
+- 阶段A evidenceVersion和分析dataVersion是不同的账本.每一个新的阶段A结果都有 evidenceVersion;普通的阶段A具有零 dataVersion;从-分析需要两者。
+- 案例区域响应不再从数组长度推断:未准备 operation/registration 只有一个已准备的正常关系，没有匹配。 0% 绿色完整值不会开启业务分布。
+- 报告清除后需要自动消费者，限量批次，多实例锁定，修订意识恢复竞争和无效的重复尝试.反  资格已完成，或证据不够，用户可见结果持续。所有其他运行状态是不可资格的，管理员不能代表用户提交。
+
+## 2026-07-29 阶段A v1结构化结果实施门
+
+- 剩下的P1根源原因是规格扩展超过稳定的运行时间限制:之前的方案允许直接响应上限在运行时间以上，独立预算 ClaimItem阵列和引用上限在运行时间以上尽管有稳定的限制 600字符，六个总结索赔和六个引用。
+- 之前的单个证据字段也将不可变的用户任务选择与可变的流动运行权限结合在一起.它被`taskSelectedEvidence` (精确正常化的 taskContext投影) 和仅供服务器使用的 `authorizedEvidence` (完整的流程运行权限列表) 取代了。
+- 现有运行时间限制决定了v1 许可限额:最高 12 配置工具调用，最多 10 根据每种证据的结果 case/policy 搜索结果不超过 120 案件数 IDs, 120 政策政策 IDs 或 120 来源 IDs,以 IDs 加政策 IDs 不超过 120. `compare_cases` 和 `get_source` 只有已授权的消费者 IDs 并且不能扩展集。
+- 现在六个位居合同固定件已正常化taskContext和 structuredResult.案例分析和比较包括选定的案例，授权的 case/source链,匹配引用元数据以及至少一个支持的事实。选择源验证使用一种选择和授权来源。
+- 比较规划显然比目前的工具更窄:对于例例比较需要一个到三个唯一允许的维度，而其他每个任务都有空格维度阵列.服务从来没有添加隐藏默认设置。
+- 所有用户触发的报告生命周期突变都使用JSON-body compare-and-set.不有效 expectedRevision是400,过时修改是409 `REPORT_REVISION_CONFLICT`,成功地改变状态一次增长，当前目标状态加上当前修改是一个没有更改的反应，旧修改重播仍然是一场冲突。
+- 阶段A evidenceVersion仍然是强制性的，独立于无可取消的分析dataVersion.文档门并不意味着已实现了DTOs,持久性，验证器，UI或运行时间行为。
+
+## 2026-07-29 阶段A v1明确证据结论结果
+
+- RED-A复制了所有`6/6`模糊性信号:前持久资格不合格，后接受不足，产品行为，没有半产品评估措辞，缺失案例错误代码和非独特的副作用.唯一v1边界现在是HTTP 400使用`PHASE3_CASE_NOT_ELIGIBLE`或`PHASE3_SOURCE_NOT_ELIGIBLE`在不有效明确选择之前。成功接受的运行单独可能后来成为`evidence_insufficient`.
+- RED-B复制了所有`6/6`固定器件缺陷:零消化，没有 Run证据记录，没有案例源关系，缺失revision/contentHash/eligibility,没有独立的消化计算和不完整的先前语义断言。
+- 只有合同试验 `runEvidenceFixture` 通过 `fixtureVersion`其他案件，政策，来源 caseSourceLinks 和 policySourceLinks产品也没有接受 APIs 没有在用户结果中持续。
+- `evidenceVersion`  化一个固定序列的紧密 UTF-8 JSON 含有 schemaVersion 只有授权证据 records/links. 实体输入使用ID, evidenceRevision, contentHash 稳定分类和固定的场次序使得消化器在Java中可移植 JavaScript 执行。
+- 六个重新计算的值是:案例分析 `sha256:9d7a818ff4f57a7dec741fb8d58f4686f7f2b2ccce3604971bd3318689430ee2`;案例比较 `sha256:aa512915e31bfdf3be5d0cc242ca058f1a54dd7155614e0d01736b1efb97f38f`;来源验证 `sha256:8be41268f7949faf0da1d76402363a9011e3f6c61a1b5a34975f541fdf7c17b0`;技术评估和一般研究共享了正规空白证据摘录 `sha256:d93e8851c631b2eca793eeda59b20eff593db61e95168526bed0f9b9ee2f58df`.政策查询摘录被下面记录的非空白政策源固定取代。
+- 替代门通过了 Schema `6/6`,全服务语义学 `6/6`, evidenceVersion 重计算 `6/6`,正确的断言 `28/28`,原始负面`19/19`和新的原因特定的负面 `20/20`.No P0/P1仍然存在于阶段A v1规范中.运行时间实施和部署仍未启动。
+
+## 2026-07-29阶段A v1开始交易，政策来源和证据独特性结果
+
+- RED-1复制了所有`3/3`订单缺陷:在开始交易之前描述了权威资格，精确的成功重播并没有明确先于延期，预检和持久之间的撤销可能会使合同模糊.现在唯一的命令是首先在启动交易下解决无效率。只有一个错误锁定并重新验证原子创建前选择的证据。
+- 精确成功重复返回原始的 `202`收件，而不需要重新验证当前的证据，再创建研究对象或再次保留Token.在查找证据之前，相同密钥的身份不匹配返回`409 PHASE3_IDEMPOTENCY_CONFLICT`.在错误时，选择的证据和所需关系行被锁定并重新验证在同一交易内。任何资格或创建失败都会将一切滚动到后面。
+- RED-2 全部复制 `5/5` 它们的来源是空气的政策信号。 `policy_lookup` 现在的设备证明 `policy 2001 -> source 9004 -> fact -> citation`, 含有政策内容的哈希 `sha256:25c69d0d7334e552312f82cbb39d898039fc1a15763d803641c8d0a69be82f47`,源内容哈希 `sha256:57867082282ca54c2d4f6d48d2e1d9faf28bb1e2effb2347620cf2f623a4dd46` 和 evidenceVersion `sha256:8491a7a0ad58ec5c91ef9a7d90553817d7d0049ae40f3f0e99a91f96bd4317aa`.
+- RED-3复制了所有`4/4`独特性缺陷，并证明一个未验证的重复改变了天真的证据哈希.实体IDs在每个实体类型中是独特的，链接对是在每个链接类型内是独特的.有效的多到许多关系仍然允许，但在排序或哈希之前重复失败，从来没有默认地分复。
+- 终极目标门通过了草案 2020-12 元校验，structuredResult 沙眼 `6/6`,完整的固定语义 `6/6`, evidenceVersion 数号 `6/6`,开始 transaction/idempotency 索赔 `8/8`、政策来源主张 `10/10`、固定独有性 `9/9`,原负数 `19/19`现有特定原因的负面 `20/20` 针对新型负面 `9/9`否。 P0/P1 剩余物在A V阶段1 具体说明。
+- 这些发现仅  结了文档和实施接口.它们没有说明A阶段运行时间，迁移，UI或部署存在。
+
+## 2026-08-08来源验证判决结束
+
+- 根原因: `PhaseThreeStructuredResultAssembler.sourceVerification`仅映射到 `evidence_insufficient` 到 `insufficient` 和其他所有行动都在 `supports`;合成合同没有任何限制的要求支持关系，服务器可以区分部分支持，矛盾或冲突。
+- 兼容的可选 `verificationClaims`形状只包含`claimId`,边界文本，`supports|contradicts|unresolved`和当前运行允许源 IDs.该模型没有提供最终判决。
+- 服务器按索赔ID组分关系.两个不同的授权来源支持和矛盾相同的索赔产品 `conflicting`;混合支持和unresolved/contradicted索赔产品 `partially_supports`;没有支持的矛盾产品 `does_not_support`;没有授权证据生产 `insufficient`.
+- 没有授权或重复源 IDs 失败了结构化结果合同.空白引用不能产生支持的事实结果.未经 verificationClaims 的遗产回应仍然可读，并且从行动，引文和覆盖中被保守地映射出来。
+- 集中结果:组件 `8/8`, orchestrator/assembler/schema `67/67`和结构性结果Vue元件 `8/8`通过。
+
+## 2026-08-09来源验证不足 - 关闭状态
+
+- 根源原因:在顶级遗产领域已经被复制后，组装人员推出了`insufficient`判决，因此没有验证索赔的提供商 `action=final`可以保留事实性 directAnswer,关键发现和引用。 `ensureCitationUse` 然后可以从遗产引用中重新引入一个事实，并调整器只为原始 `evidence_insufficient`行动进行了Markdown净化。
+- 现在，组装者一次计算了服务器所有判决决定，清除了所有事实领域和引用的衍生 `insufficient`,仅保留未解决索赔的无源方法理性的无效理由，设置零 fact/citation覆盖率与零比率,并让出版商评估不清楚.主管从这个净化结构化的结果中将Markdown进行回归，永远不会把模型引用合并。
+- 维测结果组件对保存的历史有效载荷进行了相同的抑制，其 taskResult 是 `source_verification/insufficient`;它保持了固定的证据不足答案，判决解释和方法警告，而不会依赖传统的事实领域。
+- RED证据:新的assembler/orchestrator回归案例未能保留旧文本,而Vue回归则未能使用可见的遗产 directAnswer. GREEN证据:集中后端 `66/66`,扩展后端 `87/87`,完整的非MySQL春季 `465`测试，零 failures/errors和一个现有跳转, MySQL 8.4 `80/80`,前端 Vitest `173/173`,所有八个npm脚本，Vite构建，春季启动包，迁移 `17/17`,部署保护 `103/103`,和 `git diff --check`都通过。
+- 没有添加数据库迁移.Docker可用，单限 MySQL运行在 11:12完成，其Testcontainers实例退出了，并没有Maven/Java/Surefire过程留下来.生产部署仍在等待受保护的认证执行;没有提供商请求。
+
+## 2026-08-09 监控生产发布
+
+- 远程部署前检查在推出之前通过.仅供候选环境发射 `/opt/opc/releases/20260809-145547`通过了孤立迁移和代理源验证探测器，没有释放开关。候选环境资源被删除。
+- 释放生产 `/opt/opc/releases/20260809-150138` 原子从 `/opt/opc/releases/20260809-133127`备份是 `/opt/opc/backups/20260809-150138`数据库倾弃 `/opt/opc/backups/20260809-150138/opc_platform.sql.gz`后端回滚 JAR 是 `/opt/opc-backend.rollback.20260809-150138`.
+- 部署探测器通过助理 readiness/advice,代理研究，报告 save/export,偏好，反  CAS,分析所有权和管理员质量授权.源验证候选环境使用法律工具完成并没有任何未知的引用.一个提供商完成的 `finish_reason=length`仅记录在单独的助理探测器中，并且没有失败监护门。
+- 独立后飞行通过了三个活跃服务，Nginx语法，仅循环回归 `127.0.0.1:8082`, `/`, `/assistant`,管理员登录，`/api/health`,和匿名 AI/Analytics/admin封   (`code=401`).本地和部署的前端哈希匹配.候选单位，港口 18082,env文件，数据库和临时管理员都是零。
+
+## 2026-08-10 助理研究工作室第四阶段
+
+- 实际上，用户面临的问题是视觉和空间，而不是 Agent/runtime 数据合同问题:模型状态，证据数量，任务控制，个人资料，报告和对话都变得永久可见.工作台需要逐步披露而不是另一个仪表板。
+- 新的信息架构是276px历史轨道，一个最大的880px研究文档列和单个按需检查器.新研究是从历史轨道开始的地方。下部作曲家只继续现有可写的会议。
+- 修改的高度链使用`100dvh`,缩小 grid/flex轨道,每表面有一个滚动车主，安全区域组合填充，没有助理 `100vh`尺寸.这消除了以前的 final-message/Composer剪切路径,而无固定覆盖内容。
+- 证据，引用，报告，研究条件和过程细节保留了现有的 API/state-machine边界,只显示当前运行授权数据.没有客户端政策，案例，引用，测量表，提供商状态或用户历史值被捏造。
+- 访问性审查证实了重点管理的移动抽  , Escape/focus恢复, `inert`隔离，语义控制，可见焦点，44px触摸目标，明确状态 text/icons,保护式浮动风格，运动减少处理和长内容溢出保护。
+- 最后的本地验证:春天 `547`与`0` failures/errors和`1`选择跳转。拥有MySQL 8.4 `80/80`没有容器泄漏。明确 MySQL迁移 `7/7`;快速 `191/191`;助理组件子集 `69/69`;所有八个npm脚本。Vite/JAR构建; Python `133/133`与 7选择跳转。语法，diff,秘密，文物和检查都通过了。
+- 一次远程部署前检查和一个保卫的正式部署成功.当前`/opt/opc/releases/20260810-112153`,备份 `/opt/opc/backups/20260810-112153`,倾倒 `/opt/opc/backups/20260810-112153/opc_platform.sql.gz`,滚动 `/opt/opc-backend.rollback.20260810-112153`,之前 `/opt/opc/releases/20260809-193452`.独立后飞通过 public/admin/Assistant/health/static请求,匿名助理 `code=401`, local/remote前端哈希平衡,循环背后端，活跃服务和零候选环境 units/env文件.
+
+## 2026-08-10 助理运动精炼
+
+- 运动仅限于现有控制器和表面:详细菜单，移动抽  ,检查器，历史 fold/reveal,接近操作，烤面包生命周期，运行阶段更换和按  反  .它不添加动画框架，新的依赖性，人工智能能力或API行为。
+- 审查发现并纠正了桌面侧  中的视觉连续性缺陷:折叠一直保持右边 64px,而最后的侧  保留左边 64px.一个转换驱动的面具现在保存整个实际命令轨道。
+- 首先使用的指针精炼 120-240ms; 随后的桌面 history/mobile 历史文件  连续性转换使用所需的 500ms键盘触发 opens/closes 无限运动用户没有空间过渡。 `transition: all`, `ease-in` 起，无限装饰或 width/height/padding/margin/top/left 动画。
+- 目前的本地证明:集中 layout/history Vitest `15/15`;全动作套件 `109/109`;完整的 Vitest `198/198`;所有八个包脚本和Vite构建都通过.这种精炼是故意本地，并没有改变正式的生产发布或滚动路径。
+
+## 2026-08-10 助手运动精炼生产发布
+
+- 显然的正式部署使用了现有的保护工作流程.其孤立的候选环境和代理合同场景完成，候选资源被清理，迁移 precheck/migration/postcheck通过,并在门经过后才发生原始变化。
+
+## 2026-08-11 助理工作区释放门维修
+
+- 由于`20260810-224534`的发布失败，生产并没有部分转变.其广泛的生产代理问题在四次发射和五次工具后达到 `AGENT_TOKEN_LIMIT`,然后监控的工作流恢复了上一版本。
+- 现在只需要生产的终端门 `source_verification` 具体:它搜索一个本地政策，验证了一个返回的源头，并需要真正的当前运行来源引用。 在发布之前，候选环境验证仍然执行了政策，案例比较和源核实场景。
+- 只有在  开后才出现了第二个基础设施缺陷 MySQL 回归: `run_phase_one_mysql_test.py` 仍需要的 80 它们的测试改为 81 第一次(RED),然后运行器获得了一个共享 `EXPECTED_TEST_COUNT = 81` 通过其进步标记和合格条件 (GREEN).
+- 最后最后 MySQL 已完成验收 `81/81` 内 `648.750s`,以零 failures/errors没有诊断快照,零电流容器和没有泄漏。 `549` 测试为零 failures/errors 一个明确的选择跳转。
+- 一次保卫式部署在 `20260811-003256`成功.生产源验证探测器完成了三个模型轮，包括三次工具调用，一个授权来源引用，一个来源证据项目和`17,935`总Token,低于配置的`28,000`限制。
+- 现在的版本 `/opt/opc/releases/20260810-130518`;备份 `/opt/opc/backups/20260810-130518`;数据库倾倒 `/opt/opc/backups/20260810-130518/opc_platform.sql.gz`;后端回滚 `/opt/opc-backend.rollback.20260810-130518`;之前的 `/opt/opc/releases/20260810-112153`.
+- 独立检查通过了公共，助理，管理员，健康和部署的静态 JavaScript HTTP 200响应。 Nginx/MySQL/backend是活跃的,后端端口 8082仅循环回路，服务用户是 `opc`,候选环境 units/environment files/databases数量 0.
+
+## 2026-08-10助理 500ms 运动连续性释放
+
+- 剩下的侧边  撕裂来自动画工作区 `grid-template-columns`:历史轨道和整个阅读桌子重新计算了每个框的宽度，因此其儿童细节轨道在视觉界限完成运动之前可以消失。
+- 维修一次提交collapsed/expanded格式状态,然后协调现有的 276px历史覆盖和研究桌子仅在 `transform` 和 `opacity` 上 500ms.桌面运动阶段是 `collapsing`, `collapsing-revealing`, `expanding` 和 `revealing`;快速指针转换器重定向CSS过渡而不是等待键盘完成。
+- 在移动上选择历史行，现在将源头指针事件传递到关闭路径中，因此它与背景和关闭按  相同的抽  出口.在桌面折叠过程中，安装扩展控制器是`inert`和 `aria-hidden`,防止暂时不见的Tab停止。
+- 键盘触发的开关仍然是立即的。`prefers-reduced-motion`禁用了空间运动。细针悬浮仍被封锁。没有`transition: all`,`ease-in`,弹跳，无限动画或width/height/padding/margin/top/left过渡.
+- 最后的发布证据:目标 history/workspaceVitest `20/20`;全前端Vitest `32`文件 / `203`测试通过。所有八个包装测试脚本。Vite生产构建 (`1836`模块);春季启动 `547`测试 (`0`故障，`0`错误，`1`跳) 和可执行的包裹。MySQL 8.4Testcontainers接受。Python deployment/migration测试 (`126`通过，`7`跳过) 和语法检查。`git diff --check`;高安全性秘密扫描。文物追踪检查。和 `.codegraph/`忽略检查全部通过。
+- 一个正式的监督部署将生产转换为 `/opt/opc/releases/20260810-155624`备份 `/opt/opc/backups/20260810-155624`数据库倾弃 `/opt/opc/backups/20260810-155624/opc_platform.sql.gz`后端回滚 `/opt/opc-backend.rollback.20260810-155624`,以及先前的释放 `/opt/opc/releases/20260810-130518` 公共，管理员，助理，健康和部署的静态资产返回 HTTP 200;服务仍然活跃，8082 只有循环回放，部署残留量为零。
+
+## 2026-08-10 助理检查员和运动完成
+
+- RED/GREEN公众行为覆盖现已证明,在线源哈希只能打开当前运行的真实引用检查器，只有当它将其映射到授权证据时.外部链接保留了正常导航行为，并且不会被拦截。
+- 报告检查员的顶部距离现在与共享检查器结构相匹配.在 500ms桌面历史转换期间，只有伪元素边界可见。静态铁路边界是透明的，因此两个边界不能撕裂或翻倍。
+- 最后的本地证据:前端Vitest `32`文件 / `206`测试。七个npm包脚本。Vite生产构建 (`1836`模块);春季 `547` (`0`故障，`0`错误，`1`跳过),包括 MySQL 8.4Testcontainers `80/80`;可执行的 JAR包装。Python `133`与 `7`跳过。明确 MySQL `7/7`;Python语法，`git diff --check`,高安全性秘密扫描，文物跟踪和 `.codegraph/`忽略所有通过的检查。
+- 只有一个前端的原子弹释放，`/opt/opc/releases/20260810-183007` 前端有hash 散列 `4ba885...c54b`保留上一版本 `/opt/opc/releases/20260810-155624` 核弹射目标是什么? SQL, JAR, API需要重新安装，迁移或新的数据库备份。 HTTP 200 供公众使用，`/assistant`, 管理员 login/settings, `/api/health`和新的 JavaScript/CSS 资产。服务活动，Nginx有效，8082 仍然只回覆。
+
+## 2026-08-11 助理侧边  几何
+
+- 剩下的桌面侧边  缺陷不是一个不存在的点击处理器:前 500ms编程延迟了格式状态，将侧边  元素固定在 276px,隐藏了本地边界，并独立移动了一个合成边界。 这使文档列和可见边缘分开。
+- 修复将目标 `history-collapsed`格式状态提交在指针事件的  染中，转换`grid-template-columns`为 500ms,删除伪界限并移除运动时间 276px侧边框宽度.本土的 1px铁路边缘现在遵循实际的网极。只有扩展的内部控制器是 clipped/faded而崩  .
+- 键盘触发的转换仍然是即时的。减动移除了电网过渡。没有API,提供商，证据，报告，草案，配额，SQL或后端合同改变。
+- RED/GREEN 针对助理测试的目标是指针点击后立即需要目标轨道类。 `94/94`,全胜 `32/210`八个前端脚本，`1836` 模块), diff/artifact/ignore 支票通过。
+- 一个受保护的生产部署转换为 `/opt/opc/releases/20260811-012139`;备份 `/opt/opc/backups/20260811-012139`,倾倒 `/opt/opc/backups/20260811-012139/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260811-012139`,之前 `/opt/opc/releases/20260811-003256`.部署的前端哈希匹配本地 `b75d2935613a168e77c506ff196f4bcc2d239f11f9b5424b4fcd7d8ad364743f`;主，助理，管理员，健康和助手资产返回HTTP 200.
+
+## 2026-08-11 命令的侧边控制和响应的跟踪
+
+- 新研究命令似乎仍然在错误的顺序下崩  ,因为其标签和宽按键持续存在，而桌面轨道开始移动.修复使它成为 44px加上命令首先，保持轨道为 120ms,然后移动实际网格边界为 500ms.
+- Header/list内容不再获得276px运动时间宽度.在轨道移动之前,它会消失并自然地缩小其实际的电网细胞内部，消除固定覆盖剪辑和最终框架宽度弹出。
+- 电话和平板电脑的行为变得更加硬化:在 `<=840px`,继承的桌面崩  状态被全宽历史抽  命令覆盖。在 `<=1023px`,检查器仍然是一个叠加.这不需要添加水平页面溢出的情况下涵盖所需的375px/768px/1024px/1440px布局界限.
+- RED/GREEN布局覆盖通过`96/96`;全前端Vitest `32/212`,所有八个包脚本，Vite (`1836`模块),diff/artifact/ignore检查通过.没有backend/API/migration/provider/evidence/report/draft/quota的变化进行了.
+- 一个受保护的生产部署转换为 `/opt/opc/releases/20260811-014621`;备份 `/opt/opc/backups/20260811-014621`,倾倒 `/opt/opc/backups/20260811-014621/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260811-014621`,前期 `/opt/opc/releases/20260811-012139`.前端哈希 `112672de103b092dad2c6282f28e02d6d3b223969944a9598735467e7ec1bbc6`匹配了生产。公众，助理，管理员，健康和助理资产返回HTTP 200.
+
+## 2026-08-11 记录了侧边  拉伸关闭
+
+- 提供的 59fps录音的框架审查证实了视觉连续性缺陷:在 `276px`桌面轨道向 `64px` 进行插曲时，宽度的新研究命令仍然存在。
+- 崩  现在离开了网格在 276px为 120ms紧密命令转移.广泛的命令，标题，搜索和历史内容从可访问性树中被删除并在 `history-collapsed`开始500ms铁路过渡之前消失.唯一可见的运动控制是固定 44px加上命令。
+- 扩展将立即启动轨道，保留固定紧  命令，然后把可见的命令和访问性树都交回 320ms.标题和历史内容使用相同的转移时可以被打断的 160ms `opacity` /`transform`过渡。前一个键盘不再在快速互动上重新启动。
+- 检查员对集装箱的查询，44px 键盘开关保持立即，悬浮只能进行微小指针，运动减少会消除空间转移。 API提供商，证据，报告，草案，配额，身份验证 SQL后端的行为改变了。
+- RED/GREEN目标助理测试通过`101/101`;全前端Vitest通过`32/218`;所有八个包脚本，Vite (`1836`模块),春季 `549` (`0` failures/errors,`1`明确跳转),MySQL运行者 `81/81`与零拥有容器，JAR包装，Python `126`通过 `7`选择跳转加上明确迁移 `7/7`, syntax/diff/credential/artifact/motion/ignore检查都通过.
+- 一个仅在前端的原子版本将生产转换为 `/opt/opc/releases/20260811-032203`;前端哈希 `cd42620b363ac4ec8e8e3d08e0be4522e6ac212caaecb11478a7670c9e1692a1`.之前的 `/opt/opc/releases/20260811-014621`仍然是倒车目标.公众，助理，管理员 login/settings,健康和部署的助理 JavaScript资产返回HTTP 200.没有数据库突变或新的数据库备份所需。
+
+## 助理单控制轨道检测 (2026-08-11)
+
+- 前一 120ms 由于它改变了 control/content 在本地人之前，`276px` 至 `64px` 记录中写道:"内容消失，分器稍后移动".
+- 校正使用每台桌面宽度一个黑色的新研究表面.它的外界继承与轨道相同的网路线交差。图标在单一的表面内移动，而单行标签被剪切，只会在过渡尾巴中消失。
+- 历史标题，搜索和行列现在仍然存在于缩小的轨道背后，并且仅在最后一次 100ms期间消失.一个指针倒车使目前可见的内容保持可用，防止以前的扩张侧闪  .
+- 仅视觉变化保留了 `<=840px`抽  行为，键盘即时性，焦点语义学，减少运动，检查器规则以及所有 runtime/API/data合同.集中测试通过`106/106`;全前端Vitest通过`32/223`;生产是`/opt/opc/releases/20260811-035739`和`/opt/opc/releases/20260811-032203`保持为原子滚动。
+
+## 2026-09-01 公开档案和大学 OPC 发现
+
+- 公共住宅继承了档案  的高密度显示屏读宽盖.其contact/footer处理还结合了视角宽盖和一个被盖住的父母,这可以压缩可读列而不是比例地扩大页面。
+- `UniversityOpcView`已经消耗了公共的 `/api/public/university-opc`预览响应，并且已经暴露了四种真正的对象类型.所需的纠正是演示和客户端:终点，源证据，静态预览措辞以及不写行为保持完整。
+- 页面现在限制了 DOM 在选择的页面上，每当活跃类别，一个真正的过  器或页面大小发生变化时，重新设置到第一个页面。 `10`, `20`,和 `50` 只有提供页面大小。
+- `06 高校 OPC`是一个真正的导航组，有四个现有的目的地，而不是一个替代公共路线.它现在使用编号档案导航结构并保持可以关闭的Vue过渡，外部点击关闭，逃离关闭，当前标签突出和正常的RouterLink行为。
+- 高密度布局规则故意扩大桌面断点上的公众阅读几何和测量类型.它们保留了现有的窄屏网格崩  ,并添加长内容包装。没有黑色主题，反应组件，新依赖性，虚构数据或助理运行时间行为引入。
+- 最后的本地前端证据是专注于大学维特斯 `6/6`,完整的维特斯 `37`文件 / `241`测试，所有八个前端合同脚本和Vite生产构建。 通过了`133`测试，使用`7`设计的选择跳转。语法，差异，高信任凭证，文物和忽略检查也通过。 没有容器的春季套房通过 `471` 测试用 `0` failures/errors 和 `1` 直跳，和 JAR 包装成功 。
+- 完全的春季调用只有一个错误，因为`PhaseOneMySqlIntegrationTest`不能在Docker的情况下启动Testcontainers. MySQL运行者和选择迁移测试在运行之前停止出于同样的原因:这个工作站没有Docker CLI/service和没有注册的 WSL分布.直到所需的 MySQL 8.4门才能执行，发布是故意开始的。
+- 之后用户明确授权了首次公开前端发布。 在那个时候，成功了一个远程部署前检查和一个 `frontend`原子交换机: `/opt/opc/current`被解决为 `/opt/opc/releases/20260901-235819`,前端哈希 `8c7c5601e1b8c36b408281159832593734bd05c09bc9e6a9fea35a5492691443`,而`/opt/opc/releases/20260901-151149`保留用于反转。 公共住宅，`/assistant`, `/university-opc`,管理员 login/settings, `/api/health`,以及部署的 CSS/JS资产返回HTTP `200`;部署的资产包含大学页面化和 API终端指标引用。 这并不能使不可用的 MySQL 测试成为合格。
+
+## 2026-09-02 大学 OPC 航行关闭
+
+- 现在，四个真正的 `06 高校 OPC`目的地使用双语档案行: `OPC communities`, `Support measures`, `Competition activities`,和 `University venture cases`.它们的内容格式垂直中心，而标题，字幕，活跃状态，悬浮状态和移动抽  高度则重新利用编号的档案导航词汇。
+- 接下来，用户授权的视觉跟踪使用了一个额外的前端单独原子交换机。 目前的生产是`/opt/opc/releases/20260902-003155`,`/opt/opc/releases/20260901-235819`保留为原子滚动释放和前端指数 SHA-256 `2c2c68af3ba5a93b5bda7a60090a4c6cbc4d8a93f262b8a43adff5f819141b91`. 公众家，`/assistant`,管理员登录，`/api/health`,以及部署的 JavaScript资产返回HTTP `200`;该资产包含所有四个双语子菜单字符串。 没有迁移，提供商请求，数据库备份，后端重启或外部数据写。
+
+## 2026-09-02 大学 OPC 移动铁路的跟踪
+
+- 375px复制显示子菜单格列崩  成狭窄的内在列，因此中国和英语标签堆叠字符按字符.最后规则给子菜单母轨宽减去34px档案印记，删除遗传伪数字列，并保留标签可读的线上有斜率倒退。
+- 专注的`MainLayout`测试通过 `4/4`,完整的Vitest通过 `244/244`,所有八个前端合同脚本，Vite构建，Python发现 (`133`通过，`7`设计跳转),语法，diff,文物和忽略检查通过.一个仅在前端的原子版本将生产切换到 `/opt/opc/releases/20260902-081330`; `/opt/opc/releases/20260902-003155`是反弹目标，部署的资产哈希为 `6235336ba392fee6dfc5f575f855835b69e535a11f75a43bdd20605c4e0deae8`.部署后检查路线和 CSS/JS资产检查返回 `200`.
+
+## 2026-09-02大学 OPC 类型学跟踪
+
+- 显而易见的不匹配不是一个不同的加载字体文件:两个行继承了相同的Prisma Songti堆  .普通 `01-05/07`标题计算为 `line-height: 1.5`,而 `06`独立强迫`1.2`,改变标题垂直节奏和字符形位置。
+- 共有档案导航规则现在拥有普通链接和大学触发器的中文标题家族，`14px`大小，`760`重量和 `1.5`线高.他们的英语字幕也分享相同的家庭，`11px`大小，`1.2`线高，以及Prisma安静色符号。
+- 由于没有完成的共享合同，但Red/Green回归测试失败了.集中导航测试是 `5/5`,完整的Vitest是 `245/245`,Vite构建通过，生产是 `/opt/opc/releases/20260902-235323`和`/opt/opc/releases/20260902-081330`保留原子弹倒车.所有飞行后路线和新的 CSS资产返回 `200`.

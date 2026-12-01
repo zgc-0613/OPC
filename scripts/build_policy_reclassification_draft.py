@@ -3,8 +3,8 @@ from collections import Counter
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
-src=ROOT/'outputs/policies-production-20260826.json'
-outdir=ROOT/'outputs/policy-reclassification-20260828'; outdir.mkdir(parents=True,exist_ok=True)
+src=ROOT/'outputs/archive/policy-evidence/V1-20260826/policies-production-20260826.json'
+outdir=ROOT/'outputs/archive/policy-review/V2-20260828'; outdir.mkdir(parents=True,exist_ok=True)
 rows=json.loads(src.read_text(encoding='utf-8'))
 cats={
  'computing_support':('算力技术',['算力','智算','模型券','Token','大模型','智能体工具','数据集','数据标注','算法','低代码','API','技术平台']),

@@ -8,7 +8,7 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path(r"e:\个人发展\0-科研\OPC\opc-sci\调研表\人工智能OPC政策汇总_新增_广东浙江新疆_0825.xlsx")
-OUT = ROOT / "outputs" / "policy-new-gd-zj-xj-20260826"
+OUT = ROOT / "outputs" / "archive/policy-import/V2-20260826"
 
 LABELS = {
     "comprehensive": "综合发展政策",

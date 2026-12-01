@@ -32,7 +32,7 @@
 - 产品与历史：`PRODUCT.md`、`DESIGN.md`、`AI_READINESS.md`、三份工作记录和要求指定的五份基线文档。
 - 前端：路由、`AssistantView`、Assistant 布局/组件/composables/API、安全 Markdown、公开案例/政策/来源/地区/标签页面、旧分析页及依赖。
 - 后端：案例、政策、来源、地区、标签的 Entity、DTO、VO、Mapper、Service、Controller；AI capabilities、单案例分析、创业建议、Agent session/message/run/tool/citation/evidence/history；用户鉴权拦截器和错误处理。
-- 数据库：`schema.sql`、全部 26 个部署 SQL 文件、`opc_platform.sql`、生产 `SHOW COLUMNS`、Testcontainers MySQL 8.4 夹具和契约路径。26 来自当前 `deploy/sql` 的实际文件清单，不把目录外 SQL 重复计入。
+- 数据库：`schema.sql`、全部 26 个部署 SQL 文件、`data/snapshots/opc_platform.sql`、生产 `SHOW COLUMNS`、Testcontainers MySQL 8.4 夹具和契约路径。26 是当时 `deploy/sql` 的文件数，目录外的 SQL 另计。
 - 生产访问：受保护的 `.local-secrets/opc-deploy.env` 文件名、现有 SSH 指纹固定和数据库凭据远端加载逻辑；未输出任何秘密。
 
 CodeGraph 索引先执行了同步；结构查询可用时优先使用索引，SQL、字符串和样式用 `rg`。`.codegraph/` 仍被 Git 忽略。

@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location('deploy', root / '.codex_deploy_opc.py')
+spec = importlib.util.spec_from_file_location('deploy', root / 'scripts' / 'deploy_opc.py')
 deploy = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = deploy
 spec.loader.exec_module(deploy)
@@ -44,7 +44,8 @@ for line in output.splitlines():
         'sourceUrl': decode(parts[3]) or None,
     })
 
-target = root / 'outputs/policy-original-urls-production-20260826.json'
+target = root / 'outputs/archive/policy-evidence/V1-20260826/policy-original-urls-production-20260826.json'
+target.parent.mkdir(parents=True, exist_ok=True)
 target.write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding='utf-8')
 print(json.dumps({
     'records': len(rows),

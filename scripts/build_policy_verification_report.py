@@ -3,10 +3,10 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-records = json.loads((ROOT / 'outputs/policies-production-20260826.json').read_text(encoding='utf-8'))
-candidates = {r['id']: r for r in json.loads((ROOT / 'outputs/policy-classification-candidates-20260826.json').read_text(encoding='utf-8'))}
-sources = {r['id']: r for r in json.loads((ROOT / 'outputs/policy-source-batch-1-88.json').read_text(encoding='utf-8'))}
-evidence = {r['id']: r for r in json.loads((ROOT / 'outputs/policy-source-evidence-sentences-20260826.json').read_text(encoding='utf-8'))}
+records = json.loads((ROOT / 'outputs/archive/policy-evidence/V1-20260826/policies-production-20260826.json').read_text(encoding='utf-8'))
+candidates = {r['id']: r for r in json.loads((ROOT / 'outputs/archive/policy-evidence/V1-20260826/policy-classification-candidates-20260826.json').read_text(encoding='utf-8'))}
+sources = {r['id']: r for r in json.loads((ROOT / 'outputs/archive/policy-evidence/V1-20260826/policy-source-batch-1-88.json').read_text(encoding='utf-8'))}
+evidence = {r['id']: r for r in json.loads((ROOT / 'outputs/archive/policy-evidence/V1-20260826/policy-source-evidence-sentences-20260826.json').read_text(encoding='utf-8'))}
 labels = {
     'comprehensive': '综合发展政策',
     'computing_support': '算力技术',
@@ -81,9 +81,9 @@ for record in records:
         'needsManualReview': True,
     })
 
-target = ROOT / 'outputs/policy-verification-detail-candidates-20260826.json'
+target = ROOT / 'outputs/archive/policy-evidence/V1-20260826/policy-verification-detail-candidates-20260826.json'
 target.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding='utf-8')
-csv_path = ROOT / 'outputs/policy-verification-detail-candidates-20260826.csv'
+csv_path = ROOT / 'outputs/archive/policy-evidence/V1-20260826/policy-verification-detail-candidates-20260826.csv'
 with csv_path.open('w', encoding='utf-8-sig', newline='') as f:
     fields = ['id','title','regionName','primaryTypeLabel','involvedTypeLabels','detailKeySentence','detailKeySentenceType','detailOfficialKeySentences','sourceEvidenceSentenceType','evidenceLevel','adminReviewAction','sourceUrl','sourceState','sourcePageTitle','tags','needsManualReview']
     writer = csv.DictWriter(f, fieldnames=fields)

@@ -14,7 +14,7 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path(r"E:\个人发展\0-科研\OPC\OPC政策整合表_20261011.xlsx")
-OUTPUT_DIR = ROOT / "outputs" / "policy-import-20261011"
+OUTPUT_DIR = ROOT / "outputs" / "archive/policy-import/V4-20261011"
 SHEET = "合并11条"
 REVIEWER = "manual-workbook-20261011"
 BATCH = "policy-import-20261011"

@@ -56,7 +56,7 @@ npm.cmd run dev
 
 ## 本地案例向量索引
 
-首批案例从现有 MySQL `opc_platform` 读取已发布且核验通过的记录和来源。索引内容包括案例摘要、商业模式、AI 工具和实际成效。PostgreSQL `opc_vector` 中的 `case_search.case_passage` 保存案例 ID、证据版本及来源，与政策共用 BGE 模型。助手检索时按 MySQL 当前证据版本过滤，撤回或改写后的旧片段会被排除。
+案例索引从 MySQL `opc_platform` 读取已发布、已核验且提供公开来源链接的记录。索引内容包括案例摘要、商业模式、AI 工具和实际成效。PostgreSQL `opc_vector` 中的 `case_search.case_passage` 保存案例 ID、证据版本及来源，与政策共用 BGE 模型。助手检索时按 MySQL 当前证据版本过滤，撤回或改写后的旧片段会被排除。
 
 在已有正式案例数据和已初始化的本地 pgvector 环境中，将 MySQL 密码设为当前终端的 `MYSQL_PWD`，执行：
 
@@ -64,6 +64,18 @@ npm.cmd run dev
 .venv/Scripts/python.exe scripts/build_case_vector_index.py --mysql C:/path/to/mysql.exe --mysql-user your-local-user --container opc-pgvector-dev
 ```
 
-MySQL 默认端口为 `3306`，可用 `--mysql-port` 修改。`--container` 使用本地 pgvector 容器名，`--model-cache` 可指定与政策共用的 BGE 缓存，导入结果和示例问题命中记录位于 `outputs/case-vector-pilot/index.json`。样本政策开发库只含三条政策，运行案例索引脚本需要包含首批案例的 MySQL 数据库。
+默认使用首批 20 条案例复现试点。扩建时给同一条命令追加 `--scope verified --output outputs/case-vector-verified`，脚本会覆盖当前所有满足条件的案例，并为本批次重建各个案例的片段。结果文件 `index.json` 记录本批覆盖数、类别数及示例问题命中情况。MySQL 默认端口为 `3306`，可用 `--mysql-port` 修改。`--container` 使用本地 pgvector 容器名，`--model-cache` 可指定与政策共用的 BGE 缓存。样本政策开发库只含三条政策，运行案例索引需要连接已有正式案例的本地 MySQL。
 
 导入后，启动后端时设置 `OPC_COMPANION_CASE_RAG_ENABLED=true`。可在助手中试问「哪个案例用机械臂做咖啡，一个员工负责补货巡检？」首页精选卡片通过公开案例接口读取标题和摘要，可以独立浏览。
+
+## 高校与平台向量索引
+
+使用相同的本地 MySQL 凭据、pgvector 容器和 BGE 缓存执行：
+
+```powershell
+.venv/Scripts/python.exe scripts/build_directory_vector_index.py --mysql C:/path/to/mysql.exe --mysql-user your-local-user --container opc-pgvector-dev
+```
+
+脚本从 `university_opc_records` 读取已核验并带公开来源的高校条目，从 `platform_sites` 读取已发布的目录条目，重建 `directory_search.resource_passage`。现有记录的核验状态会保留；未核验的平台资料在助手中标为「平台目录线索（待核验）」。检索时从 MySQL 重新计算有效内容版本，修改或停止公开后重新导入即可同步。覆盖和样例结果见 `outputs/directory-vector-index/index.json`。
+
+启动后端时设置 `OPC_COMPANION_DIRECTORY_RAG_ENABLED=true`。可以试问「宁波哪所高校有港航 AI 微专业，还提供 OPC 创业实践课程？」或「广州海珠区有能提供孵化、算力套餐和融资的 OPC 平台吗？」。

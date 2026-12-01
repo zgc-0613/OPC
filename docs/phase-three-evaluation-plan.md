@@ -13,7 +13,7 @@
 2. MySQL 集成：eligible scope、聚合、下钻、版本和并发审核。
 3. API contract：参数上限、响应/错误、ETag、disabled user、owner boundary。
 4. Vue component：loading/empty/partial/error、Tooltip、表格替代、响应式控制和 reduced-motion。
-5. Agent deterministic：tool selection、allowlist、structuredResult、citation legality、snapshot rehydration。
+5. Agent 确定性验证：工具选择、白名单、`structuredResult`、引用合法性和从快照恢复。
 6. 真实模型评测：固定审核题集，记录 provider/model/promptVersion/evidenceVersion、适用时的 dataVersion 和 Token/延迟。
 
 ## 2. 首批真实评测集
@@ -137,7 +137,7 @@
 
 实现前门禁以 [phase-three-api-contract.md](phase-three-api-contract.md) 为唯一提取源：Schema 必须唯一、Draft 2020-12 meta-validation 通过、六个正向夹具 Schema/完整服务语义/evidenceVersion 重算均通过，原 19 个和新增 20 个命名负向变体因预期原因失败；本轮事务 8 项、policy 链 10 项、唯一性 9 项定点断言全部通过。显式选择 400/零副作用与运行期 evidence_insufficient 边界唯一，报告三接口 CAS 不回退，且跨文档不得残留旧证据字段。规格门禁通过只允许进入实现，不代表上述 Phase A 运行时代码已经完成。
 
-### Phase B partial production release
+### 阶段 B 的部分生产发布
 
 - 所有上线 Green/Yellow 指标有黄金 SQL、下钻一致性、API 和组件状态测试。
 - Red 收入/技术/case trend 不出业务图，质量状态正确。
@@ -150,7 +150,7 @@
 - 图表到 session/message/run/citation/report 的链路可审计、可恢复、可导出。
 - 性能、Token、用户反馈和管理端质量观察均有真实指标，不记录隐藏推理或敏感正文。
 
-### Phase Three product complete
+### 第三阶段产品完成
 
 - 行业正式聚合与下钻通过。
 - technology taxonomy 已上线并达到字典最小样本，至少一个技术分布或采用可视化通过黄金测试。

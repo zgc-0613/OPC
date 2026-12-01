@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$outputDir = Join-Path $PSScriptRoot '..\outputs\policy-full-texts-20260826'
+$outputDir = Join-Path $PSScriptRoot '..\outputs\archive\policy-corpus\V1-20260826\texts'
 $items = @(
     @{ Id = 26; Url = 'https://gxt.jiangxi.gov.cn/jxsgyhxxht/dsgx/content/content_2036257682931310592.html' },
     @{ Id = 77; Url = 'https://gxj.sz.gov.cn/gkmlpt/content/12/12602/mpost_12602272.html#3115' },

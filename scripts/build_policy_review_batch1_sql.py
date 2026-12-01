@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-md = (root / 'outputs/policy-review-20260827/batch-01-id-4-13.md').read_text(encoding='utf-8')
+md = (root / 'outputs/archive/policy-review/V1-20260827/batch-01-id-4-13.md').read_text(encoding='utf-8')
 summaries = {}
 for match in re.finditer(r'###\s+(?:\d+\.)?\s*ID\s+(\d+).*?(?=\n###\s|\n##\s|\Z)', md, re.S):
     body = match.group(0)
@@ -37,5 +37,5 @@ for rid in range(4, 14):
         sets.append("title = CASE WHEN title LIKE '%征求意见稿%' THEN title ELSE CONCAT(title, '（征求意见稿）') END")
     lines.append(f"UPDATE policies SET {', '.join(sets)}, updated_at = CURRENT_TIMESTAMP WHERE id = {rid};")
 lines += ['COMMIT;', '']
-(root / 'outputs/policy-review-20260827/batch-01-deploy.sql').write_text('\n'.join(lines), encoding='utf-8')
+(root / 'outputs/archive/policy-review/V1-20260827/batch-01-deploy.sql').write_text('\n'.join(lines), encoding='utf-8')
 print(f'generated={len(summaries)}')

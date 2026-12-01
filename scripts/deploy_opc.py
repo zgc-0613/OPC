@@ -18,6 +18,10 @@ from pathlib import Path
 import bcrypt
 import paramiko
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from scripts.deployment_hardening import (
     CandidateReleaseGate,
     candidate_probe_failure_message,
@@ -44,7 +48,6 @@ HOST = "39.105.25.189"
 PORT = 22
 USER = "root"
 EXPECTED_FINGERPRINT = "119ae50f7f0bdb545996a90b49521db3e1404aeae327c13d64c7e67af8195672"
-ROOT = Path(__file__).resolve().parent
 FRONTEND = ROOT / "opc-frontend" / "dist"
 BACKEND = ROOT / "opc-backend" / "target" / "opc-backend-0.0.1-SNAPSHOT.jar"
 MIGRATION = ROOT / "deploy" / "sql" / "20260719_admin_registration.sql"

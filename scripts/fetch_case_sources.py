@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import requests
 
 urls = [
@@ -14,5 +15,7 @@ for url in urls:
         out.append({'url': url, 'status': response.status_code, 'final': response.url, 'bytes': len(response.content), 'text': response.text})
     except Exception as exc:
         out.append({'url': url, 'error': f'{type(exc).__name__}: {exc}'})
-open('outputs/case4-pages.json', 'w', encoding='utf-8').write(json.dumps(out, ensure_ascii=False, indent=2))
+output = Path('outputs/archive/case-source/V1-20260824/case4-pages.json')
+output.parent.mkdir(parents=True, exist_ok=True)
+output.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding='utf-8')
 print(json.dumps([{k: item.get(k) for k in ('url', 'status', 'final', 'bytes', 'error')} for item in out], ensure_ascii=False))

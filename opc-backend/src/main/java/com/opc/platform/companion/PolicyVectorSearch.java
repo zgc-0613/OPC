@@ -4,17 +4,22 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.Resource;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Collection;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,22 +50,44 @@ public class PolicyVectorSearch {
             ORDER BY distance, passage_id
             LIMIT 30
             """;
+    private static final String DIRECTORY_SEARCH = """
+            SELECT kind, title, content, source_url, verification_status
+            FROM (
+                SELECT DISTINCT ON (resource_key) resource_key, kind, title, content, source_url,
+                       verification_status, embedding <=> CAST(? AS vector) AS distance
+                FROM directory_search.resource_passage
+                WHERE evidence_stamp = ANY (?)
+                ORDER BY resource_key, distance, passage_id
+            ) AS closest
+            WHERE distance <= ?
+            ORDER BY distance, resource_key
+            LIMIT ?
+            """;
 
     private final String jdbcUrl;
     private final Properties connectionProperties = new Properties();
     private final RestClient embeddingClient;
     private final ObjectMapper objectMapper;
+    private final JdbcTemplate businessDatabase;
+    private final String directoryEvidenceQuery;
 
     @Value("${OPC_COMPANION_CASE_RAG_ENABLED:false}")
     private boolean caseSearchEnabled;
 
-    public PolicyVectorSearch(ObjectMapper objectMapper,
+    @Value("${OPC_COMPANION_DIRECTORY_RAG_ENABLED:false}")
+    private boolean directorySearchEnabled;
+
+    public PolicyVectorSearch(ObjectMapper objectMapper, JdbcTemplate businessDatabase,
+                              @Value("classpath:db/directory_vector_sources.sql") Resource directorySources,
                               @Value("${opc.companion.policy-rag.jdbc-url:}") String jdbcUrl,
                               @Value("${opc.companion.policy-rag.username:}") String username,
                               @Value("${opc.companion.policy-rag.password:}") String password,
-                              @Value("${opc.companion.policy-rag.embedding-url:http://127.0.0.1:55433}") String embeddingUrl) {
+                              @Value("${opc.companion.policy-rag.embedding-url:http://127.0.0.1:55433}") String embeddingUrl) throws IOException {
         this.jdbcUrl = jdbcUrl;
         this.objectMapper = objectMapper;
+        this.businessDatabase = businessDatabase;
+        this.directoryEvidenceQuery = "SELECT evidence_stamp FROM ("
+                + directorySources.getContentAsString(StandardCharsets.UTF_8) + ") AS sources WHERE kind IN (?, ?)";
         connectionProperties.setProperty("user", username);
         connectionProperties.setProperty("password", password);
         connectionProperties.setProperty("connectTimeout", "2");
@@ -89,6 +116,45 @@ public class PolicyVectorSearch {
 
     public boolean isCaseSearchEnabled() {
         return caseSearchEnabled && !jdbcUrl.isBlank();
+    }
+
+    public List<CompanionReference> searchDirectories(String question, boolean university, boolean platform) {
+        if (!directorySearchEnabled || jdbcUrl.isBlank() || (!university && !platform)
+                || question == null || question.isBlank()) {
+            return List.of();
+        }
+        try {
+            List<String> stamps = businessDatabase.queryForList(directoryEvidenceQuery, String.class,
+                    university ? "university" : "", platform ? "platform" : "");
+            if (stamps.isEmpty()) {
+                return List.of();
+            }
+            String vector = embedQuestion(question);
+            List<CompanionReference> hits = new ArrayList<>();
+            try (var connection = DriverManager.getConnection(jdbcUrl, connectionProperties)) {
+                connection.setReadOnly(true);
+                try (var statement = connection.prepareStatement(DIRECTORY_SEARCH)) {
+                    statement.setQueryTimeout(2);
+                    statement.setString(1, vector);
+                    statement.setArray(2, connection.createArrayOf("text", stamps.toArray(String[]::new)));
+                    statement.setDouble(3, MAX_COSINE_DISTANCE);
+                    statement.setInt(4, RESULT_LIMIT);
+                    try (var rows = statement.executeQuery()) {
+                        while (rows.next()) {
+                            String kind = rows.getString("kind");
+                            String material = "university".equals(kind) ? "university_verified"
+                                    : CompanionReference.platformMaterial(rows.getString("verification_status"));
+                            hits.add(new CompanionReference(kind, rows.getString("title"), rows.getString("source_url"),
+                                    rows.getString("content"), material, null));
+                        }
+                    }
+                }
+            }
+            return List.copyOf(hits);
+        } catch (RestClientException | DataAccessException | SQLException | IOException | IllegalArgumentException exception) {
+            LOG.warn("Directory vector search unavailable, using site search ({})", exception.getClass().getSimpleName());
+            return List.of();
+        }
     }
 
     public List<CaseHit> searchCases(String question, Collection<String> evidenceStamps) {

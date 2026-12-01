@@ -1,11 +1,9 @@
-# Capture Failed
+# 页面采集未完成
 
-Capture failed: net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5173/
+访问 `http://127.0.0.1:5173/` 时收到 `net::ERR_CONNECTION_REFUSED`。
 
-URL: http://127.0.0.1:5173/
+## 排查方式
 
-## What to try
-
-- Re-run with a longer timeout: `--timeout 60000`
-- The site may block headless browsers (anti-bot protection)
-- Try capturing a different page on the same domain
+- 确认本地网站已启动，或调整采集地址。
+- 页面可访问后，可用 `--timeout 60000` 延长采集等待时间。
+- 若网站限制无头浏览器，可以尝试采集同域名的其他页面。

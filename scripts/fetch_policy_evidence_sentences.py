@@ -7,9 +7,9 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-snapshot = ROOT / 'outputs/policies-production-20260826.json'
+snapshot = ROOT / 'outputs/archive/policy-evidence/V1-20260826/policies-production-20260826.json'
 records = json.loads(snapshot.read_text(encoding='utf-8'))
-url_snapshot = ROOT / 'outputs/policy-original-urls-production-20260826.json'
+url_snapshot = ROOT / 'outputs/archive/policy-evidence/V1-20260826/policy-original-urls-production-20260826.json'
 if url_snapshot.exists():
     urls_by_id = {r['id']: r for r in json.loads(url_snapshot.read_text(encoding='utf-8'))}
     for record in records:
@@ -62,6 +62,6 @@ def fetch(row):
 
 with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
     evidence = list(pool.map(fetch, records))
-out = ROOT / 'outputs/policy-source-evidence-sentences-20260826.json'
+out = ROOT / 'outputs/archive/policy-evidence/V1-20260826/policy-source-evidence-sentences-20260826.json'
 out.write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding='utf-8')
 print(json.dumps({'records': len(evidence), 'http200': sum(x['http_status'] == 200 for x in evidence), 'with_sentences': sum(bool(x['sentences']) for x in evidence)}, ensure_ascii=False))

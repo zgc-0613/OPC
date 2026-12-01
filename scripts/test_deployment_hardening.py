@@ -38,7 +38,7 @@ from scripts.deployment_hardening import (
 APPLICATION_CONFIG = ROOT / "opc-backend" / "src" / "main" / "resources" / "application.yaml"
 NGINX_CONFIG = ROOT / "deploy" / "nginx" / "opc.conf"
 SYSTEMD_UNIT = ROOT / "deploy" / "systemd" / "opc-backend.service"
-DEPLOY_SCRIPT = ROOT / ".codex_deploy_opc.py"
+DEPLOY_SCRIPT = ROOT / "scripts" / "deploy_opc.py"
 
 
 class DeploymentHardeningTest(unittest.TestCase):

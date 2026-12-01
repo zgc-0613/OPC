@@ -1,6 +1,6 @@
 ---
 name: SoloFirm Prisma Light
-description: A cinematic evidence index with an ink-and-paper product interface.
+description: 采用墨色与纸面界面的可追溯资料索引。
 colors:
   paper-canvas: "#F2F3EF"
   paper-surface: "#FBFBF8"
@@ -73,116 +73,53 @@ components:
     padding: "24px"
 ---
 
-# Design System: SoloFirm Prisma Light
+# SoloFirm Prisma Light 设计规范
 
-## Overview
+## 整体风格
 
-**Creative North Star: "The Cinematic Paper Index"**
+首页采用内嵌式视频首屏。视频在圆角框内连续播放，外框背景使用本地优化后的视频第 5.5 秒静帧。下方的介绍、功能、数据分析、联系方式与页脚使用浅色纸面，便于连续阅读和查阅资料。
 
-The public home opens with Prisma's inset cinematic Hero: the supplied video keeps playing inside the rounded frame, while a processed still from 5.5 seconds extends atmosphere into the narrow outer Hero background. Every section below returns to a quiet paper surface so research content remains readable and work-focused.
+Prisma 采用轻微纹理、克制的错峰动效、桌面四列布局和胶囊形控件。首页、目录、列表、详情、来源页和登录页共用设计变量。交互以黑、白、灰为主，绿色用于表示状态。
 
-The interface combines Prisma's composition, grain, staggered reveals, four-column feature rhythm, and pill controls with a restrained light product system. All public routes use the same token layer. No route may fall back to the old blue gradients, glows, shadows, or mismatched component styles.
+## 色彩
 
-**Key Characteristics:**
-- Playing inset Hero video with a locally optimized outer-frame still.
-- Pure light paper surfaces below the Hero, with low-contrast grain only where Prisma requires texture.
-- Bookman Old Style for English display, Songti for reading, and Kaiti/Xiaowei for expressive Chinese headings.
-- Grayscale buttons, ink typography, quiet green checks and state feedback.
-- One Prisma component vocabulary across home, directories, lists, details, sources, and login.
+| 设计变量 | 用途 |
+| --- | --- |
+| `ink` | 正文、当前导航项、主要按钮、图表线条和选中页码 |
+| `paper-surface` | 主要内容区、次要按钮、输入框、数据行和表格主体 |
+| `state-green` | 成功提示、对勾、聚焦反馈和图表中有明确含义的选中状态 |
+| `paper-canvas` | 公共页面底色与两侧留白 |
+| `paper-card` | 功能卡片、数据分析卡片、摘要块与未选中导航项的悬停状态 |
+| `ink-muted` | 说明、元数据和辅助标签 |
+| `hero-cream` | 视频首屏上的文字和控件 |
 
-## Colors
+操作按钮使用黑、白、灰。页面下半部分统一保留浅色纸面。
 
-The system uses pale neutral paper layers and ink-dark text. Green is semantic, not decorative.
+## 字体与层级
 
-### Primary
-- **Ink:** Primary text, active navigation, primary buttons, chart lines, and selected pagination.
+英文展示字使用 Bookman Old Style，依次回退到 URW Bookman 和 Georgia。中文展示标题使用 ZCOOL XiaoWei 或楷体，正文使用 Noto Serif SC 或系统宋体。展示字保留清晰的衬线和笔画反差。正文以阅读和浏览数据为主，公共页面使用衬线体系，Almarai 等圆润几何字体不在本套设计范围内。
 
-### Secondary
-- **Paper Surface:** Main content surface, secondary buttons, inputs, inner data rows, and table bodies.
+| 层级 | 规格与用途 |
+| --- | --- |
+| 首屏品牌字 | 字重 500，字号按断点设定，行高 0.85，仅用于 SoloFirm 字标 |
+| 栏目标题 | 字重 400，2–4rem，行高 0.95，用于介绍和区块标题 |
+| 页面与卡片标题 | 字重 700，1.25–2rem，行高 1.1 |
+| 正文 | 字重 400，1rem，行高 1.5，说明文字和记录通常控制在 65–75 字符 |
+| 标签 | 字重 700，0.75rem，行高 1.2，用于元数据、筛选器、导航和状态 |
 
-### Tertiary
-- **State Green:** Checks, focus feedback, success messages, and selected chart signals only.
+## 层次与组件
 
-### Neutral
-- **Paper Canvas:** Public route background and page gutters.
-- **Paper Card:** Feature cards, analytics cards, summary blocks, and inactive navigation hover.
-- **Muted Ink:** Descriptions, metadata, and secondary labels.
-- **Hero Cream:** Text and controls placed directly over the cinematic Hero.
+页面通过纸面层次、1px 边框、留白和媒体覆盖层建立层级。组件悬停时只调整位置或色调。公共界面避免常驻阴影、文字阴影、渐变文字、发光和玻璃效果。
 
-**The Grayscale Command Rule.** Commands are black, white, or gray. Green never fills a button.
+- **按钮**。主要按钮使用墨色背景、纸色文字和全圆角。次要按钮使用纸色背景、墨色文字、灰边与全圆角。第三级按钮为透明底和墨色文字。悬停微调色调或间距，焦点使用清晰描边，禁用态仍需可读。
+- **标签和卡片**。标签使用纸色背景、墨色文字和灰边，并清晰显示状态。功能卡片和分析卡片使用 8px 圆角、`paper-card`、灰边和统一内边距。数据分析桌面四列、平板两列、手机一列。内部数据行使用 `paper-surface`。
+- **输入框**。使用浅纸色背景、墨色文字、可辨识的灰边、6px 圆角和墨色焦点环。占位文字要清晰。
+- **导航**。首屏保留悬挂式深色胶囊导航与五个公共入口。工作页沿用侧栏与移动端抽屉，当前项使用墨色态，其他项采用纸面色。
+- **首页视频**。首屏视频自动播放、循环、静音，并以行内方式展示。第 5.5 秒静帧仅用于首屏外框。`SoloFirm*` 使用单一奶油色，避免渐变、文字阴影、滤镜和衬底。
+- **公共数据组件**。筛选、自定义下拉、标签、分页、表格、列表、徽标、空态、错误、详情元数据和登录控件共用设计变量与状态表现。
 
-**The White Below Rule.** About, features, analytics, contact, and footer remain on light paper. Hero imagery never leaks into lower sections.
+## 变更检查
 
-## Typography
-
-**English Display Font:** Bookman Old Style (with URW Bookman and Georgia fallbacks)
-
-**Chinese Display Font:** ZCOOL XiaoWei or Kaiti
-
-**Chinese Body Font:** Noto Serif SC or system Songti
-
-**Character:** Display type has sharp serif authority and clear stroke contrast. Product copy stays calm and readable. Rounded geometric type is prohibited.
-
-### Hierarchy
-- **Hero Display** (500, fixed breakpoint scale, 0.85): SoloFirm wordmark only.
-- **Editorial Headline** (400, 2rem to 4rem, 0.95): About and section statements.
-- **Product Title** (700, 1.25rem to 2rem, 1.1): Routes and card headings.
-- **Body** (400, 1rem, 1.5): Descriptions and records, normally limited to 65 to 75 characters.
-- **Label** (700, 0.75rem, 1.2): Metadata, filters, navigation, and state text.
-
-**The No Rounded Type Rule.** Almarai and other rounded geometric display faces are forbidden in the public redesign.
-
-## Elevation
-
-The public system is flat. Paper layers, one-pixel borders, spacing, and media overlays create depth. Persistent drop shadows, text shadows, gradient text, glow, and glass effects are prohibited.
-
-**The Flat Archive Rule.** A resting component has no shadow. Hover uses a small transform or tonal shift, never a glow.
-
-## Components
-
-### Buttons
-- **Primary:** Ink background, paper text, full pill, no gradient, no shadow.
-- **Secondary:** Paper background, ink text, gray border, full pill.
-- **Tertiary:** Transparent background, ink text, no colored fill.
-- **States:** Hover adjusts tone or gap; focus uses a clear ink outline; disabled preserves readable labels at lower opacity.
-
-### Chips
-- Paper background, ink text, gray border, explicit text state. Capability pills must never fade below readable contrast.
-
-### Cards / Containers
-- Feature and analytics cards share an 8px corner, paper-card background, gray border, no shadow, and consistent padding.
-- Analytics use four columns on desktop, two on tablet, and one on mobile. Internal rows use paper-surface rather than dark nested panels.
-
-### Inputs / Fields
-- Pale paper fill, ink text, visible gray border, 6px corners, and an ink focus ring. Placeholder text remains clearly readable.
-
-### Navigation
-- Hero uses Prisma's hanging dark pill with five public destinations.
-- Working routes keep the existing sidebar and mobile drawer behavior, restyled with ink active state and paper inactive states.
-
-### SoloFirm Hero
-- The supplied Hero video remains autoplaying, looped, muted, and inline.
-- A local 5.5-second still is used only on the outer Hero background.
-- `SoloFirm*` is a single cream color with no gradient, text shadow, filter, or background plate.
-
-### Public Data Components
-- Buttons, filters, custom selects, chips, pagination, tables, list rows, badges, empty states, errors, detail metadata, and login controls all use the same Prisma token and state vocabulary.
-- Every pre-existing workflow, route, field, source link, export, analytics block, and contact action remains present.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** preserve every existing SoloFirm function, route, filter, control, API call, source link, content block, authentication action, and SVG brand mark.
-- **Do** keep Hero video playback and the lower feature-card video unchanged.
-- **Do** use the local Hero still only on the outer Hero background.
-- **Do** maintain readable ink contrast on every light card and control.
-- **Do** use black, white, and gray for all command buttons.
-- **Do** verify public routes at desktop, tablet, and mobile widths.
-
-### Don't:
-- **Don't** remove a feature because it does not fit the new composition.
-- **Don't** use blue or multicolor button fills, gradient text, glow, text shadows, or legacy dashboard surfaces.
-- **Don't** allow one route or micro-component to retain the old visual system.
-- **Don't** use green as a decorative button fill.
-- **Don't** put the Hero image behind About, features, analytics, contact, or footer.
-- **Don't** hide content through low-opacity reveal states or insufficient text contrast.
+- 保留现有功能、路由、筛选、控件、API 调用、来源、导出、分析区块、联系入口、认证操作和 SVG 品牌标记。
+- 保留首屏视频和下方功能卡片的视频播放方式。纸面区维持统一的视觉语言与文字对比度。
+- 检查桌面、平板和手机宽度。动效期间也应保持内容可读、操作可达。

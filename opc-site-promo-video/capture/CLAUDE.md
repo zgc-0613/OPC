@@ -1,24 +1,21 @@
-# SoloFirm | OPC Platform
+# SoloFirm OPC 网站采集说明
 
-Source: https://findopc.online/
+来源为 https://findopc.online/。制作视频时使用 `website-to-video` 技能。
 
-To create a video from this capture, use the `website-to-video` skill.
+## 采集内容
 
-## What's in This Capture
+| 文件 | 用途 |
+| --- | --- |
+| `screenshots/contact-sheet.jpg` | 滚动截图总览，先查看此处以快速理解整页。 |
+| `screenshots/scroll-*.png` | 单张视口截图，供查看细节。 |
+| `extracted/tokens.json` | 设计变量，含 20 种颜色、2 种字体、9 个标题和 2 个操作入口。 |
+| `extracted/design-styles.json` | 从页面 DOM 提取的排版、按钮和卡片样式、间距、圆角与阴影。设计规范以此为素材。 |
+| `extracted/asset-descriptions.md` | 下载素材的简要描述，供挑选素材。打开单张图片核对安全区域。 |
+| `extracted/visible-text.txt` | DOM 顺序中的页面文字，包含 `[h1]`、`[a]` 等标签，可作为内容参考。 |
+| `assets/contact-sheet.jpg` | 下载图片的带标签总览。 |
+| `assets/svgs/contact-sheet.jpg` | SVG 缩略图总览。 |
+| `assets/` | 下载的图片、SVG 和字体。 |
 
-| File | Contents |
-|------|----------|
-| `screenshots/contact-sheet.jpg` | **View this first.** All scroll screenshots in labeled grid — see the entire page at a glance |
-| `screenshots/scroll-*.png` | Individual viewport screenshots if you need detail on a specific section. |
-| `extracted/tokens.json` | Design tokens: 20 colors, 2 fonts, 9 headings, 2 CTAs |
-| `extracted/design-styles.json` | Computed styles from live DOM: typography hierarchy, button/card/nav styles, spacing scale, border-radius, box shadows. Primary data source for DESIGN.md. |
-| `extracted/asset-descriptions.md` | One-line description of every downloaded asset. Read this for asset selection — only open individual files for safe-zone checking. |
-| `extracted/visible-text.txt` | Page text in DOM order, prefixed with HTML tag (`[h1]`, `[p]`, `[a]`). Use as context — rephrase freely. |
-| `assets/contact-sheet.jpg` | All downloaded images in one labeled grid. |
-| `assets/svgs/contact-sheet.jpg` | SVGs rendered as thumbnails in labeled grid |
-| `assets/` | Individual downloaded images, SVGs, and font files. |
+## 品牌速查
 
-## Brand Summary
-
-- **Colors**: #474B45 (neutral), #FFFFFF (bg-light), #111827 (accent), #315CDB (accent), #F8FAFC (bg-light), #F7F7F4 (bg-light), #64748B (neutral), #334155 (neutral), #F7F8FA (bg-light), #EFF6FF (bg-light)
-- **Fonts**: SF Pro Display (400,700,750,760,800,850,900), SF Mono (700,800,850,900)
+中性色为 #474B45，浅色背景为 #FFFFFF、#F8FAFC 和 #F7F7F4。强调和文字颜色包括 #111827、#315CDB、#64748B、#334155 与 #EFF6FF。字体为 SF Pro Display（400、700、750、800、850、900）和 SF Mono（700、800、850、900）。

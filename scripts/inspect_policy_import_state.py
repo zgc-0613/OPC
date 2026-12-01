@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def load_deploy_module():
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
-    spec = importlib.util.spec_from_file_location("opc_deploy", ROOT / ".codex_deploy_opc.py")
+    spec = importlib.util.spec_from_file_location("opc_deploy", ROOT / "scripts" / "deploy_opc.py")
     if spec is None or spec.loader is None:
         raise RuntimeError("Cannot load deployment helper")
     module = importlib.util.module_from_spec(spec)

@@ -38,7 +38,7 @@ python scripts/import_case_excel.py --write-sql
 生成文件：
 
 ```text
-outputs/import_cases_case_excel_20260708.sql
+outputs/archive/case-import/V1-20260708/import_cases_case_excel_20260708.sql
 ```
 
 这个 SQL 文件会写入：
@@ -56,7 +56,7 @@ python scripts/import_case_excel.py --write-check-sql
 生成文件：
 
 ```text
-outputs/check_case_import_case_excel_20260708.sql
+outputs/archive/case-import/V1-20260708/check_case_import_case_excel_20260708.sql
 ```
 
 导入后执行它，可以检查 Excel 中的案例是否全部进入数据库。
@@ -66,7 +66,7 @@ outputs/check_case_import_case_excel_20260708.sql
 在 Windows PowerShell 中执行：
 
 ```powershell
-& 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' -uroot -p123456 --default-character-set=utf8mb4 opc_platform --execute="source E:/MyCode/codex/OPC/outputs/import_cases_case_excel_20260708.sql"
+& 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' -uroot -p123456 --default-character-set=utf8mb4 opc_platform --execute="source E:/MyCode/codex/OPC/outputs/archive/case-import/V1-20260708/import_cases_case_excel_20260708.sql"
 ```
 
 注意：
@@ -80,7 +80,7 @@ outputs/check_case_import_case_excel_20260708.sql
 执行：
 
 ```powershell
-& 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' -uroot -p123456 --default-character-set=utf8mb4 opc_platform --table --execute="source E:/MyCode/codex/OPC/outputs/check_case_import_case_excel_20260708.sql"
+& 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' -uroot -p123456 --default-character-set=utf8mb4 opc_platform --table --execute="source E:/MyCode/codex/OPC/outputs/archive/case-import/V1-20260708/check_case_import_case_excel_20260708.sql"
 ```
 
 本批次核对结果：

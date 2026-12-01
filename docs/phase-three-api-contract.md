@@ -1018,8 +1018,8 @@ CAS 幂等规则唯一如下：资源已经处于目标状态且请求携带**�
 
 后端实现与验收责任见 [phase-three-backend-handoff.md](phase-three-backend-handoff.md)，契约测试见 [phase-three-evaluation-plan.md](phase-three-evaluation-plan.md)。
 
-## Source verification content boundary (2026-08-09)
+## 来源核验的响应边界（2026-08-09）
 
-For `taskResult.type=source_verification`, a server-derived `verdict=insufficient` is authoritative even when the provider action is `final`. The response must use the fixed insufficient-evidence answer, return empty factual collections and citations, set `evidenceCoverage.status=insufficient` with zero fact counts and a null ratio, and return `publisherAssessment.status=unknown`. Unresolved claims may be represented only as source-free methodology invalidity reasons. Legacy provider directAnswer, claims, citations, coverage and publisherAssessment are not trusted. The same sanitized shape is persisted and used for Markdown rendering.
+当 `taskResult.type=source_verification` 时，由服务端计算的 `verdict=insufficient` 优先于模型服务的 `final`。响应使用固定的证据不足文案，事实集合和引用置空，`evidenceCoverage.status=insufficient`，事实计数为零、比例为 `null`，并返回 `publisherAssessment.status=unknown`。未解决的主张仅作为无来源的方法有效性问题记录。旧模型输出中的 `directAnswer`、`claims`、`citations`、`coverage`、`publisherAssessment` 不作为权威结果。持久化与 Markdown 渲染共用同一套脱敏结构。
 
-The contract was exercised in the guarded candidate and production source-verification probes after release `/opt/opc/releases/20260809-150138`; both used the current-run authorized evidence chain and reported zero unknown citations. No API shape or database migration was changed by this closure.
+发布 `/opt/opc/releases/20260809-150138` 后，受保护的候选环境与生产环境来源核验探测都覆盖了这项约定。两次均使用当前运行获准的证据链，未知引用为零。该次修正沿用原有 API 结构和数据库迁移。

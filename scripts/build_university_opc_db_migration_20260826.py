@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "opc-frontend/public/university-opc-data.json"
-OUT = ROOT / "outputs/university-opc-20260826"
+OUT = ROOT / "outputs/archive/university-opc/V2-20260826"
 
 
 def q(value):

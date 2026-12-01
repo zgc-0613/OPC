@@ -1,72 +1,74 @@
-# SoloFirm AI Readiness
+# SoloFirm AI 实现与验收记录
 
-## MySQL 8.4 Testcontainers resource closure (2026-08-09)
+以下为历史开发与验收记录。版本号、测试结果和线上状态对应各条记录当时的环境。
 
-The Phase One integration fixture now has explicit test-run ownership. A validated UUID v4 from `opc.phase-one.mysql.run-id` is applied as `com.opc.phase-one.run-id`; the container is started early for Spring's dynamic JDBC properties and stopped idempotently in `@AfterAll`. The runner queries only that exact label and `mysql:8.4`, so preexisting Testcontainers sessions remain outside its cleanup scope.
+## MySQL 8.4 集成测试资源清理（2026-08-09）
 
-The reusable runner is `python scripts/run_phase_one_mysql_test.py`. It requires a fresh `80/80` Surefire report with zero failures/errors and zero containers for the current UUID before returning success. A real single test and the full `80/80` suite passed; full run `06b0c950-985b-4b53-85e4-61d2fa21b297` completed in `903.203s` (`885.353s` Surefire), with container readiness `36.812s`, Spring readiness `44.812s`, current-run count `0` and no change to the six preexisting container records. This is a local test-infrastructure correction and was not deployed.
+第一阶段的集成测试用 `opc.phase-one.mysql.run-id` 中经过校验的 UUID v4 标记本次运行，将其写入容器标签 `com.opc.phase-one.run-id`。容器在 Spring 读取动态 JDBC 配置前启动，由 `@AfterAll` 幂等关闭。运行器只查询标签完全匹配且镜像为 `mysql:8.4` 的容器。此前已存在的 Testcontainers 会话不在清理范围内。
 
-## Source-verification test-closure stability (2026-08-09)
+运行入口为 `python scripts/run_phase_one_mysql_test.py`。成功条件是获得新生成的 `80/80` Surefire 报告，失败与错误均为零，且本次 UUID 的容器已全部清理。单项真实测试和完整套件都通过。完整运行 `06b0c950-985b-4b53-85e4-61d2fa21b297` 总耗时 `903.203s`，Surefire 耗时 `885.353s`，容器就绪耗时 `36.812s`，Spring 就绪耗时 `44.812s`。本次运行残留容器 `0` 个，既有的六个容器记录保持原样。该次修正针对本地测试基础设施。
 
-The server-owned insufficient path now has an orchestration-level regression in addition to assembler and UI coverage. A provider `final` result containing only unresolved verification claims cannot settle as `completed`: the final message, Markdown, structured result, citation list and history all use the assembled `evidence_insufficient` result. Legacy factual fields remain suppressed and publisher assessment remains unknown.
+## 来源核验证据不足时的回归验证（2026-08-09）
 
-The real MySQL 8.4 integration suite is intentionally DDL-heavy: 80 isolated test methods rebuild the base schema and rerun bounded idempotent migrations. Two cached-image runs passed `80/80` in `808.2s` and `766.953s`; container/Spring startup was under 37 seconds, while test execution consumed the remaining time. The former 120-second stop was an external command budget, not an Agent runtime or Docker startup failure. Run it with `python scripts/run_phase_one_mysql_test.py`; it uses a 1,200-second bound, fresh-report validation, redacted JVM diagnostics and exact-container failure cleanup.
+在结果组装器与界面覆盖之外，增加了编排层回归。模型返回的 `final` 如果只包含尚未核实的主张，服务端使用 `evidence_insufficient`。最终消息、Markdown、结构化结果、引文和历史采用同一结果。旧事实字段不展示，发布机构状态为未知。
 
-The runtime correction and test runner were released through the guarded production flow. Current release: `/opt/opc/releases/20260809-193452`; previous release: `/opt/opc/releases/20260809-150138`; backup: `/opt/opc/backups/20260809-193452`; rollback JAR: `/opt/opc-backend.rollback.20260809-193452`. This remains a Phase Three user-facing v1 / partial release; data-governance and manual browser acceptance boundaries are unchanged.
+MySQL 8.4 集成套件含 80 个隔离测试，每项重建基础表结构并执行限定的幂等迁移。两次复用镜像的运行均通过 `80/80`，耗时 `808.2s` 和 `766.953s`。容器与 Spring 启动不足 37 秒，其余时间用于测试。先前的 120 秒停止源于外层命令预算。`python scripts/run_phase_one_mysql_test.py` 使用 1,200 秒上限，验证报告由本次运行生成，并在日志脱敏后按精确容器身份执行失败清理。
 
-## Source verification closure (2026-08-09)
+运行时与测试运行器修正通过受保护的生产流程发布。当时版本为 `/opt/opc/releases/20260809-193452`，上一版本为 `/opt/opc/releases/20260809-150138`，备份为 `/opt/opc/backups/20260809-193452`，回滚 JAR 为 `/opt/opc-backend.rollback.20260809-193452`。这是第三阶段对用户开放的首版部分发布，数据治理与人工浏览器验收仍属独立工作。
 
-The source-verification result is now derived from the authorized evidence bundle rather than the model's verdict field. The server returns `insufficient` for no-claim or unresolved-only evidence, `supports` for supports-only evidence, `partially_supports` when support is mixed with unresolved claims, `does_not_support` only for authorized contradicts-only claims, and `conflicting` when supports and contradicts apply to the same claim. `evidenceCoverage.status`, `taskResult.evidenceStatus`, and `taskResult.verdict` use the same matrix.
+## 来源核验判定规则（2026-08-09）
 
-Publisher verification is also server-owned. `publisherAssessment` contains only stable fact items generated from publisher metadata already present on authorized evidence. Missing publisher metadata remains `unknown`; no inference is made from titles, URLs, user text, or model output. Existing citation allowlists, evidence revisions, availability and authorization checks remain unchanged.
+来源核验判定基于获准的证据。无主张证据或仅有未解决主张时返回 `insufficient`。证据仅支持时返回 `supports`，同时存在支持和未解决主张时返回 `partially_supports`，仅有获准的反驳证据时返回 `does_not_support`，同一主张既被支持又被反驳时返回 `conflicting`。`evidenceCoverage.status`、`taskResult.evidenceStatus`、`taskResult.verdict` 共用这套判断。
 
-Closure evidence: four new boundary assertions were RED before implementation; GREEN assembler tests passed `21/21`, `AgentOrchestratorTest` `44/44`, focused Agent/assembler/report tests `80/80`, frontend Vitest `172/172`, all eight frontend contract scripts, Vite build, Spring `545` (0 failures/errors, 1 opt-in provider skip), independent MySQL 8.4 `80/80`, JAR packaging, Python migration `17/17`, deployment hardening `103/103`, syntax and repository gates all passed. Independent post-deploy preflight confirms release `/opt/opc/releases/20260809-133127`, previous release `/opt/opc/releases/20260809-024820`, backup `/opt/opc/backups/20260809-133127`, database dump `/opt/opc/backups/20260809-133127/opc_platform.sql.gz`, rollback `/opt/opc-backend.rollback.20260809-133127`, and eligible evidence counts of 121 verified sources, 51 policies and 105 cases.
+发布机构核验由服务端处理。`publisherAssessment` 只使用获准证据中的发布机构元数据。缺少元数据时保持 `unknown`。标题、链接、用户文字和模型输出均不用于推断机构身份。引文白名单、证据修订、可用性和授权检查继续适用。
 
-The guarded production probe exercised the source-verification workflow but did not independently synthesize all verdict branches or both publisher states. Those branches are covered by deterministic local tests. The release workflow rejected one transient Provider connection failure and one bounded case-comparison timeout before the final all-green switch; both failures kept production unchanged and cleaned every candidate resource. This is a Phase Three user-facing v1 / partial release; technology/revenue data-readiness and browser-based responsive/accessibility review remain explicit boundaries.
+四项边界断言先失败、修正后通过。结果组装测试通过 `21/21`，`AgentOrchestratorTest` 通过 `44/44`，助手、组装和报告专项 `80/80`，前端 Vitest `172/172`，8 项前端契约脚本、Vite 构建、Spring `545`（0 失败和错误，1 项需开启的模型测试跳过）、独立 MySQL 8.4 `80/80`、JAR 打包、Python 迁移 `17/17`、部署保护 `103/103`、语法与仓库检查均通过。独立部署后检查确认版本 `/opt/opc/releases/20260809-133127`、上一版本 `/opt/opc/releases/20260809-024820`、备份 `/opt/opc/backups/20260809-133127`、数据库备份 `/opt/opc/backups/20260809-133127/opc_platform.sql.gz`、回滚产物 `/opt/opc-backend.rollback.20260809-133127`。符合条件的已核验来源 121 条、政策 51 条、案例 105 条。
 
-## Final closure correction (2026-08-08 22:59 CST)
+生产探测覆盖了来源核验全流程。全部判定分支和发布机构状态由确定性的本地测试覆盖。正式切换前，发布流程曾因一次临时模型连接失败和一次受控的案例比较超时中止，两次均清理全部候选资源。本轮记录属于第三阶段对用户开放的首版部分发布。技术与营收数据准备度，以及浏览器响应式和无障碍检查，仍按各自的验收要求推进。
 
-The current worktree was validated and deployed through the guarded candidate workflow. Frontend Vitest passed `171/171` across 28 files, all eight repository frontend scripts passed, Vite transformed 1,822 modules, MySQL 8.4 Testcontainers passed `80/80`, the full Spring suite passed `532` tests with zero failures/errors and one explicit opt-in provider smoke skip, the executable JAR was packaged, migration checks passed `17/17`, deployment hardening passed `103/103`, Python syntax and repository gates passed.
+## 终结关闭纠正 (2026-08-08 22:59 CST)
 
-Production is now `/opt/opc/releases/20260808-225959`; the previous release is `/opt/opc/releases/20260808-162621`, the database backup is `/opt/opc/backups/20260808-225959/opc_platform.sql.gz`, and the backend rollback artifact is `/opt/opc-backend.rollback.20260808-225959`. Candidate policy, case-comparison and source-verification probes completed with authorized citations, bounded tool sequences, settled actual usage and no unknown citations. Post-switch report/export, owner isolation, preference consent/delete, feedback CAS, Analytics snapshot ownership, admin quality authorization and public/health/anonymous-auth probes passed.
+通过保护的候选环境工作流程验证和部署了当前的工作树。 前端维特斯通过了 `171/171` 在 28文件中，所有八个存储器前端脚本都通过了，Vite转换了 1,822模块，MySQL 8.4Testcontainers通过了 `80/80`,完整的春季套件通过了 `532` 测试，零 failures/errors 和一个明确的选择提供商跳烟，执行式 JAR 被包装，迁移检查通过 `17/17`,部署保护通过 `103/103`,Python语法和存储器门通过。
 
-This is a **Phase Three user-facing v1 / partial release**. Technology and revenue remain honestly unavailable until verified, normalized data reaches the documented threshold. No new migration was added in this round; the existing additive Phase Three migrations were rechecked and applied by the guarded deployment. Browser responsive, keyboard and assistive-technology review remains manual acceptance work.
+现在生产 `/opt/opc/releases/20260808-225959`上一版本是 `/opt/opc/releases/20260808-162621`据了解，`/opt/opc/backups/20260808-225959/opc_platform.sql.gz`后端的反转器件是 `/opt/opc-backend.rollback.20260808-225959`. 申请人政策，案例比较和源证实调查完成了授权引用，有限工具序列，确定的实际使用以及没有未知的引用。 后切换 report/export,所有者隔离，偏好 consent/delete,反   CAS,分析快照所有权，管理员质量授权和public/health/anonymous-auth探测通过.
 
-## Phase Three User-Facing v1 Release Evidence (2026-08-08)
+这是一个**第三阶段面向用户的v1 /部分发布**.技术和收入仍然是诚实不可用到验证，正常化数据达到文档门  .本轮没有添加新的迁移。现有的附加第三阶段迁移被检查并通过监控部署应用.浏览器响应性，键盘和辅助技术审查仍保持手动接受工作。
 
-The release gate is now supported by current command evidence: frontend Vitest `157/157`, all eight repository frontend contract scripts, MySQL 8.4 Testcontainers `80/80`, Spring Boot `509` with `0` failures and `0` errors (`1` explicitly opt-in real-provider smoke skip), executable JAR packaging, migration Python tests `17/17`, deployment hardening `103/103`, Python syntax compilation, and `git diff --check`.
+## 第三阶段用户面对v1释放证据 (2026-08-08)
 
-## 2026-08-11 Release Gate Status
+现在发布门由当前命令证据支持:前端Vitest `157/157`,所有八个存储器前端合同脚本MySQL 8.4Testcontainers `80/80`,春季启动 `509`与`0`故障和`0`错误 (`1`明确选择实供应商烟雾跳转),可执行的 JAR包装，迁移Python测试 `17/17`,部署保护 `103/103`,Python语法编译，以及 `git diff --check`.
 
-The release gate is green after the Assistant workspace and unpin corrections. Current evidence is frontend Vitest `32` files / `210` tests, all eight frontend scripts, Vite `1836` modules, Spring `549` with `0` failures/errors and `1` opt-in skip, MySQL 8.4 Testcontainers `81/81` with no owned-container leak, executable JAR packaging, Python `133` with seven opt-in skips, migration checks `17/17`, deployment hardening `103/103`, syntax, diff, high-confidence credential, artifact and ignore checks.
+## 2026-08-11 释放门状态
 
-The production Agent terminal gate is intentionally narrow for this UI-focused delivery: it executes one real `source_verification` path and validates only current-Run source evidence. The three candidate scenarios still cover policy, case comparison and source verification. The successful production probe used three rounds, three tools, one source citation and `17,935` tokens, below the configured `28,000` ceiling.
+助理工作区后，释放门是绿色的，并打开编号纠正。 目前的证据是前端Vitest `32`文件/`210`测试，所有八个前端脚本，Vite `1836`模块，春季 `549`与 `0` failures/errors和 `1`选择跳转，MySQL 8.4Testcontainers `81/81`没有拥有集装箱泄漏，可执行的 JAR包装，Python `133`有七次选择跳转，迁移检查 `17/17`,部署保护 `103/103`,语法，diff,高信心凭证，文物和忽略检查。
 
-Release `/opt/opc/releases/20260811-003256` is live. Backup `/opt/opc/backups/20260811-003256`, database dump `/opt/opc/backups/20260811-003256/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260811-003256`, and previous `/opt/opc/releases/20260810-183007` are retained. Independent postflight confirmed public, Assistant, administrator, health and static Assistant asset HTTP 200 responses, active services and a loopback-only backend listener.
+生产代理终端门是故意狭窄的，以实现这个 UI-重点化的交付:它执行一个真正的 `source_verification`路径，并仅验证了当前运行源证据.三个候选场景仍然涵盖政策，案例比较和来源验证.成功的生产探测器使用了三轮，三个工具，一个源引用和`17,935`Token,在配置的 `28,000`上限以下。
 
-The guarded deploy completed successfully. It ran isolated policy, case-comparison, and source-verification candidate probes before any production switch, then executed additive Phase Three migration precheck/migration/postcheck groups, created a timestamped backup, atomically switched production to `/opt/opc/releases/20260808-162621`, and retained the prior target `/opt/opc/releases/20260807-173031` plus `/opt/opc-backend.rollback.20260808-162621`. The database backup is `/opt/opc/backups/20260808-162621/opc_platform.sql.gz`.
+发布 `/opt/opc/releases/20260811-003256`是现场的.备份 `/opt/opc/backups/20260811-003256`,数据库倾倒 `/opt/opc/backups/20260811-003256/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260811-003256`,和之前的 `/opt/opc/releases/20260810-183007`保留.独立后飞行确认公众，助理，管理员，健康和静态助理资产 HTTP 200响应，活跃服务和一个仅循环回归后端听者。
 
-Post-switch probes covered an authorized-citation research run, reports and export, cross-user ownership isolation, preferences, feedback CAS, Analytics snapshot ownership, and administrator quality authorization. No secret, raw prompt, raw provider body, or probe-user content is recorded here. The release is Phase Three user-facing v1 / partial release, not Phase Three product complete: formal technology and revenue statistics still lack the required real-data readiness, and manual browser/responsive/accessibility review remains required.
+防守部署成功完成.在任何生产交换之前，它运行了孤立的政策，案例比较和源验证候选探测器，然后执行添加第三阶段迁移 precheck/migration/postcheck组,创建了一个时刻印记备用份，原子切换到 `/opt/opc/releases/20260808-162621`,并保留了以前的目标 `/opt/opc/releases/20260807-173031` 加上 `/opt/opc-backend.rollback.20260808-162621`.数据库备份是 `/opt/opc/backups/20260808-162621/opc_platform.sql.gz`.
 
-## Local Reliability Correction (2026-08-06)
+开关后的探讨包括授权引用研究运行，报告和出口，跨用户所有权隔离，偏好，反   CAS,分析快照所有权以及管理员质量授权。 没有任何秘密，原始提示，原始供应器或探测器用户内容记录在这里。 发布的第三阶段是面向用户的v1 /部分版本,而不是第三阶段产品完整:正式技术和收入统计仍然缺乏所需的实际数据准备性，需要手册 browser/responsive/accessibility审查.
 
-The Assistant client now distinguishes a terminal server Run from successful session-detail synchronization. When polling receives a terminal status but the subsequent owned session read has a transient network failure, it preserves the server-returned status, reports that result synchronization is incomplete, and offers a bounded manual synchronization action. It does not manufacture `failed`, continue infinite polling, expose safe retry before the terminal details arrive, or allow a new message to be sent into a session whose final message has not yet synchronized. The action only re-reads the existing Run/session and is guarded against stale session and unmount responses.
+## 地方可靠性纠正 (2026-08-06)
 
-Local evidence for this correction: frontend Vitest `148/148`; focused Agent tests `50/50`; all `*Agent*Test` `163` run with `0` failures/errors and one expected opt-in real-provider skip; Vite build, Spring Boot JAR package, Python migration `17/17`, Python deployment-hardening `94/94`, and syntax checks passed. MySQL 8.4 Testcontainers was invoked but is not accepted as passed: Docker Desktop Linux Engine was stopped, so `PhaseOneMySqlIntegrationTest` failed during container startup before any business assertion. The test remains enabled. No deployment, production probe, or real DeepSeek request occurred.
+助理客户端现在可以区分一个终端服务器运行与成功的会议细节同步。 当投票收到终端状态，但随后的所有会议读取时出现过渡网络故障，它保留了服务器返回的状态，报告结果同步是不完整的，并提供有限的手动同步操作。 它不会制造`failed`,继续无限的民意调查，在终端详细信息到达之前暴露安全重试，或者允许新消息被发送到一个最后的消息尚未同步的会议中。 操作只会重新阅读现有的 Run/session,并防止过时的会议和拆卸响应。
 
-## Purpose
+针对此纠正的本地证据:前端Vitest `148/148`;专注代理测试 `50/50`;所有`*Agent*Test` `163`运行`0` failures/errors和一个预期的选择-in实供应商跳转; Vite构建，春季启动 JAR包，Python迁移 `17/17`,Python部署保护 `94/94`,语法检查通过。 MySQL 8.4 Testcontainers被调用，但没有接受通过:Docker Desktop Linux Engine被停止，所以 `PhaseOneMySqlIntegrationTest` 在任何商业声明之前，在集装箱启动时失败。 测试仍然启用。 没有部署，生产探测器或实际的 DeepSeek请求发生。
 
-This file records the stable prerequisites for an AI assistant without choosing a model provider or committing to a multi-agent UI. It is the handoff point for the revised product proposal.
+## 用途
 
-## Data boundary completed
+没有选择模型提供商或承诺多代理UI,该文件记录了人工智能助理的稳定先决条件。
 
-- Anonymous case, policy, and source APIs read `published` content only.
-- Public case and policy detail APIs treat non-published records as not found.
-- Administrator list and detail APIs retain access to draft, reviewed, pending, and published records.
-- Public dashboard totals, covered regions, and recent updates use the same published-only rule.
-- The frontend administrator pages use `/api/admin/**` reads instead of reusing public APIs.
+## 完成数据界限
 
-Current administrator read endpoints:
+- 匿名案例，政策和来源APIs只阅读`published`内容。
+- 公共案件和政策细节 APIs 将未公布的记录视为没有找到。
+- 管理员列表和详细信息 APIs保留访问草案，审查，正在进行的记录和发布的记录。
+- 公开仪表板总数，覆盖区域和最近的更新使用相同的仅发布规则。
+- 前端管理员页面使用`/api/admin/**`阅读，而不是重复使用公共 APIs.
+
+目前管理员读取终接口:
 
 ```text
 GET /api/admin/cases
@@ -76,29 +78,29 @@ GET /api/admin/policies/{id}
 GET /api/admin/sources
 ```
 
-## Existing data that can support an MVP
+## 现有数据可以支持 MVP
 
-Cases already contain a title, region, category, actor, summary, business model, AI tools, outcome, tags, source, original URL, status, and reviewer. Policies and sources already provide traceable records that can be loaded with a case analysis request.
+案例已经包含标题，区域，类别，演员，总结，商业模式，人工智能工具，结果，标签，来源，原始 URL,状态和审查者.政策和来源已提供可追踪的记录，可以加载案例分析请求。
 
-This is enough for a first evidence-aware case analysis prototype, provided the selected cases are manually checked before being included in the evaluation set.
+这对于第一次有证据的案例分析原型来说足够，前提是在被列入评估集之前选定的案件手动检查。
 
-## Data gaps before analytics claims
+## 分析索赔前的数据缺口
 
-The current case schema does not contain normalized fields for:
+目前案例方案不包含为:
 
-- industry taxonomy;
-- technology taxonomy;
-- revenue amount, currency, period, and metric type;
-- verification state separate from publication state;
-- multiple evidence records and claim-level citations;
-- source snapshots and content hashes;
-- data quality coverage and missing-value reasons.
+- 产业类别。
+- 技术类别。
+- 收入额，货币，期期和指标类型。
+- 验证状态与发布状态分开。
+- 证据记录和索赔级别引用。
+- 源快照和内容哈希。
+- 数据质量覆盖和缺少价值原因。
 
-Industry, technology, and revenue dashboards must not infer these values from free text and present them as verified facts. AI may propose candidate values, but an administrator must approve them before they enter published analytics.
+工业，技术和收入仪表板不能从自由文本中推断这些值并将它们作为验证的事实呈现出来.人工智能可能提出候选价值，但管理员必须在进入发布分析之前批准它们。
 
-## Provider-neutral backend boundary
+## 提供商中立后端界限
 
-The backend should expose one internal provider interface instead of allowing controllers to call Coze or another model directly.
+后端应暴露一个内部供应商界面，而不是允许控制者直接调用Coze或其他模型。
 
 ```text
 AI controller
@@ -110,251 +112,251 @@ AI controller
 -> analysis record
 ```
 
-The provider adapter must own authentication, timeout handling, retries, response parsing, and provider-specific request formats. Provider secrets remain in server environment variables and must never be returned to the Vue application.
+提供商适配器必须拥有身份验证，截止时间处理，重试，响应解析和供应商特定请求格式。
 
-## Minimum analysis record
+## 最低分析记录
 
-Every persisted AI run should retain:
+每次持续的AI运行都应该保留:
 
-- user ID;
-- task type;
-- target case or policy ID;
-- model provider and model identifier;
-- prompt version;
-- input data version or content hash;
-- referenced source IDs;
-- structured result;
-- success or failure state;
-- token or cost metadata when available;
-- created time and latency.
+- 用户身份证。
+- 任务类型。
+- 目标案例或政策识别。
+- 提供商和标志者。
+- 快速版本。
+- 输入数据版本或内容哈希。
+- 参考来源 IDs;
+- 结构化结果。
+- 成功或失败状态。
+- 当有时，Token或成本元数据。
+- 创造了时间和延迟。
 
-## Decisions required from the revised proposal
+## 修订的提案所要求的决定
 
-1. What is the single primary task for the first release?
-2. Which model provider is used for the prototype and what is the monthly budget?
-3. Are user prompts and generated results stored, and for how long?
-4. What exact result schema and citation rules define a valid case analysis?
-5. Which manually verified cases form the initial evaluation set?
-6. Which normalized fields and coverage threshold allow a chart to be displayed?
-7. What per-user quota and abuse limits apply?
+1. 首先发布的唯一主要任务是什么?
+2. 哪个模型供应商用于原型，月费是多少?
+3. 用户提示和生成结果存储，并且持续多久?
+4. 具体的结果方案和引用规则是什么?
+5. 哪些手动验证的案例构成初始评估集?
+6. 什么规范化领域和覆盖率门  允许显示图表?
+7. 适用于每位用户的配额和滥用限制?
 
-No AI route, provider dependency, prompt, crawler, or analytics schema should be finalized until these decisions are recorded.
+在这些决定被记录之前，不应该完成任何人工智能路线，供应商依赖性，提示，爬虫或分析方案。
 
-## Implemented Phase-One Boundary (2026-07-24)
+## 实施第一阶段边界 (2026-07-24)
 
-The first evidence-aware case-analysis slice is implemented and deployed:
+实施和部署了第一批有证据的案例分析部分:
 
-- provider-neutral runtime `AiClient` with an OpenAI-compatible adapter;
-- AES-GCM encrypted provider configuration and administrator audit trail;
-- authenticated capabilities and case-analysis APIs;
-- published and explicitly verified case/policy/source evidence only;
-- persisted usage, latency, request ID, status, error type, prompt version, and evidence hash;
-- daily token quota and one concurrent analysis per user;
-- strict JSON parsing and backend-validated citations;
-- administrator evidence eligibility controls and model settings UI;
-- a standalone protected analysis page with no homepage entry.
+- 提供商中性运行时间 `AiClient`,配备OpenAI兼容的适应器。
+- AES-GCM加密供应商配置和管理员审计轨迹。
+- 证实能力和案例分析 APIs;
+- 仅公布并明确验证的 case/policy/source证据;
+- 持续使用，延迟，请求 ID,状态，错误类型，提示版本和证据哈希。
+- 每日Token配额和每位用户一次同步分析。
+- 严格的JSON分析和后端验证引用。
+- 管理者证明资格控制和模型设置UI;
+- 独立的保护分析页面，没有首页输入。
 
-Production remains intentionally disabled until the official API Base URL, exact DeepSeek V4 Flash Model ID, and a real API Key are configured. Crawling, general chat, normalized revenue analytics, and automated publication remain outside this phase.
+产品将被故意禁用，直到官方的API基 URL,准确的DeepSeekV4闪电模型 ID和真正的API密钥配置.爬行，通用聊天，正常化收入分析和自动出版仍然在此阶段之外。
 
-## Implemented Phase-Two Runtime Boundary (2026-07-25)
+## 实施了二期运行时间限制 (2026-07-25)
 
-The local Phase-Two implementation adds an audited, bounded multi-round research runtime without replacing the existing provider or evidence governance:
+局部第二阶段实施增加了经审计的，有限的多轮研究运行时间，而不取代现有提供商或证据治理:
 
-- owned research sessions and ordered visible messages;
-- asynchronous `202 Accepted` submission with polling, refresh recovery, cancellation, and safe retry;
-- a finite run lifecycle with at most four model rounds, six tool calls, 8,000 aggregate tokens, a 12-message history window, and a 120-second default timeout;
-- a provider-neutral native-tool contract plus a controlled JSON-plan compatibility mode, which remains the default until the configured production model's native tool support is verified;
-- four read-only tools: `search_cases`, `search_policies`, `get_source`, and `compare_cases`;
-- published-and-verified evidence filtering, current-run ID allowlists, deterministic evidence replay, legal citation validation, and stale-evidence conflicts;
-- per-user and per-session active-run guards, per-user idempotency keys, shared daily-token quota reservation, aggregate multi-round settlement, and late-result rejection;
-- administrator-safe runtime audit views that omit full private questions, secrets, raw provider responses, and hidden reasoning.
+- 拥有研究会议和订购可见信息。
+- 随着投票，更新恢复，取消和安全重新试验的异步提交 `202 Accepted`;
+- 运行生命周期有明确上限：最多四轮模型调用、六次工具调用、8,000 Token 总量、12 条消息历史，默认超时为 120 秒。
+- 提供商中立的原产工具合同加上控制 JSON计划兼容模式，直到配置生产模型对原产工具支持进行验证之前，该模式仍然是默认的。
+- 四种只读工具 : `search_cases`, `search_policies`, `get_source`,和 `compare_cases`;
+- 已公布和验证的证据过  ,目前运行的身份识别许可单，确定性证据重播，法定引用验证以及陈旧证据冲突。
+- 每用户和每次会议的活跃运行保卫，每个用户免权密钥，共享日期Token配额预留，总结多轮结算以及后期结果拒绝。
+- 管理员安全的运行时间审计视图，遗漏了完全私人问题，秘密，原始供应商回复和隐藏的推理。
 
-User content is persisted to provide conversation continuity. User messages are limited to 2,000 characters, assistant messages to 12,000 characters, and only the configured bounded history is returned to the model. Active, archived, and trash scopes are explicit. Trash defaults to a 30-day `purge_after`; restore clears the deadline, while manual or scheduled purge irreversibly scrubs readable profiles, titles, messages, citations, tool arguments/results, evidence snapshots, and run results. Minimal non-content run/token metadata remains for security and accounting audit. The product therefore says “永久删除对话内容” rather than claiming all audit rows are removed.
+为延续对话，系统保存用户内容。用户消息上限为 2,000 字符，助手消息为 12,000 字符，传给模型的历史仅限配置范围。会话区分进行中、已归档和回收站。回收站默认在 30 天后达到 `purge_after`，恢复时清除期限。手动或定时清除会永久移除可读资料、标题、消息、引用、工具参数与结果、证据快照和运行结果。安全与计费用的最小运行和 Token 元数据继续保存。用户界面使用「永久删除对话内容」描述该操作。
 
-The stabilization pass makes the database run the durable queue source, adds renewable leases and bounded recovery, records each provider round for idempotent actual/estimated usage settlement, locks session mutations in a consistent order, and persists verified clarification context. Agent rollout is explicit, audited, and default-off; provider enablement alone cannot enable it. Tool metadata is closed and shared across native calls, JSON plans, schemas, runtime validation, audit, and tests.
+稳定通行使数据库运行持久的队列源，添加可再生租  和限度恢复，记录每个提供商轮 idempotent actual/estimated使用结算,锁定会议突变在一致顺序，并保持验证澄清背景。 代理部署是明确的，经过审计和违约的。仅供应商启用才能实现。 工具的元数据被关闭并共享在本地调用，JSON计划，方案，运行时间验证，审计和测试中。
 
-The Assistant workspace pass adds scoped server history/search, stable cursor and message pagination, automatic/manual titles, terminal-run restoration, daily usage projection, explicit lifecycle APIs, and a bounded purge scheduler. The Vue client now keeps only selection/sidebar/drafts locally, renders sanitized Markdown, preserves old-message scroll position, and recovers temporary polling failures without inventing a failed server state. Final verification counts are recorded in `docs/assistant-research-workspace.md`; the 20-fixture deterministic Agent evaluation remains a runtime-contract check rather than a DeepSeek quality score.
+助理工作区通过添加了范围服务器 history/search,稳定的缓冲器和消息页面化，automatic/manual标题,终端运行恢复，日常使用投影，明确生命周期 APIs,以及有限的清除计划器。 现在Vue客户端只在本地保存selection/sidebar/drafts,将清除的Markdown进行转换，保留旧消息滚动位置，并恢复暂时投票失败而不发明故障服务器状态。 最终验证数量记录在 `docs/assistant-research-workspace.md`;20-fixture确定性代理评估仍然是运行时间合同检查，而不是DeepSeek质量分数。
 
-Phase Two and the Assistant workspace are deployed in release `20260725-215634`. Migration postchecks, both domains, health, authorization boundaries, Assistant lifecycle checks, and temporary-data cleanup passed. The real `deepseek-v4-flash` probe completed with 3 model rounds, 2 completed tool calls, 1 legal citation, 0 unknown citations, and 6,897 total tokens; the Agent runtime is therefore deployed and evidence-capable rather than only locally implemented.
+两期和助理工作区在发布中部署 `20260725-215634`. 迁移后检查，两个域名，健康，授权限制，助理生命周期检查，实际的`deepseek-v4-flash`探测完成了 3模型轮，2完成工具调用，1有效引用，0未知引用和 6,897总Token;因此助手运行时部署并能够证明而不是仅在本地实施。
 
-The Assistant stabilization pass is deployed in release `20260726-015858`. It adds atomic first submission, request-bound idempotency, signed snapshot history cursors, active/latest run separation, retry restoration, canonical industry confirmation, unified quota semantics, purge write revocation, recoverable migrations, responsive workspace ownership and the accessible unified industry combobox. Local gates passed with 299 Spring tests, 58 MySQL 8.4 integration tests, 57 Vitest tests and 63 default Python tests plus the explicit MySQL migration run. Production migration/postcheck, both domains, authorization, atomic replay, more-than-50-record pagination, purge and cleanup gates passed; the real `deepseek-v4-flash` probe completed with 2 model rounds, 1 completed tool call, 1 legal citation, 0 unknown citations and 4,421 total tokens.
+助理稳定通行证在释放中部署 `20260726-015858`. 它添加了原子首次提交，请求绑定的自由权，签署的快照历史缓冲器，active/latest运行分离,重复试验，正规产业确认，统一配额语义学，清除写作撤销，可恢复迁移，响应式工作区所有权和可访问的统一工业  框。 地方门通过了299春季测试，58 MySQL 8.4整合测试，57快速测试和 63默认Python测试以及明确的 MySQL迁移运行。 产品 migration/postcheck,两个域名，授权，原子重播，超过50-record页面化，清除和清洁门通过。真正的 `deepseek-v4-flash`探测器完成了 2模型轮子，1完成工具调用，1有效引用，0未知的引用和 4,421总Token.
 
-The acceptance-closure release `20260726-080227` adds exact partial probe-account cleanup, per-user history metadata revisions with controlled `HISTORY_CURSOR_STALE` refresh, explicit tablet field grouping, and latch-controlled MySQL proof that a late tool/provider callback cannot repopulate purged content. The additive revision migration and postcheck passed in production. Local gates passed with 306 Spring tests including 62 MySQL 8.4 integration tests, 60 Vitest tests, 73 default Python cases and the explicit 7-case MySQL migration run. The real `deepseek-v4-flash` probe completed with finish reason `stop`, 3 model rounds, 2 completed tools, 1 legal citation, 0 unknown citations, 7,016 total tokens and 9,943 ms latency; an independent preflight confirmed the release, hashes, service ownership, single backend process and restored temporary-administrator count.
+接受关闭版本 `20260726-080227`增加了精确的部分探测器帐户清理，每个用户历史元数据版本，控制`HISTORY_CURSOR_STALE`更新，明确的平板电脑领域组合和锁定控制MySQL证明晚期 tool/provider回调不能重新填补清除内容. 添加剂修改迁移和后检通过生产。 地方门通过了306春季测试，包括 62 MySQL 8.4整合测试，60快速测试，73默认的Python案例和明确的 7-case MySQL迁移运行。 实际的`deepseek-v4-flash`探测完成了最终原因 `stop`, 3模型轮子，2完整工具，1有效引用，0未知引用，7,016总Token和 9,943 ms延迟。一个独立的部署前检查证实发布，哈希，服务所有权，单个后端进程和恢复临时管理员数量。
 
-The readiness-and-settlement closure release `20260726-092000` removes unrelated readiness requests during profile editing, clarifies the first-question workflow, retains the Composer inside the dedicated viewport shell, and completes tablet touch and industry keyboard behavior. Runtime changes preserve actual Provider usage after cancellation, block purge until settlement, increment automatic-title history revision once, and serialize concurrent starts before child-row creation. No new database field or migration was needed in this pass. Local gates passed with 307 Spring tests including 63 MySQL 8.4 tests, 65 Vitest tests, all 8 frontend scripts and 74 explicit Python tests. Production migration/postcheck, both domains, authorization, readiness/start/message/history and cleanup probes passed. The real `deepseek-v4-flash` probe completed with finish reason `stop`, 3 rounds, 2 completed tools, 1 legal citation, 0 unknown citations, 6,956 total tokens and 8,593 ms latency; independent preflight confirmed matching hashes, loopback-only backend ownership and one backend process.
+准备和解决关闭版本 `20260726-092000`在配置文件编辑过程中删除了无关的准备请求，澄清了第一个问题工作流程，保留了构曲器在专门的视窗外  内，并完成了平板触摸和行业键盘行为。 运行时间的变化保留了取消后实际提供商使用，直到结算之前阻止清除，一次增加自动标题历史记录修改，并在儿童排列创建前串联同时启动。 没有需要新的数据库字段或迁移。 地方门通过了307春季测试，包括63 MySQL 8.4测试，65快速测试，所有8前端脚本和74明确的Python测试。 产品 migration/postcheck,两个域名，授权，readiness/start/message/history和清洁探测通过. 实际的`deepseek-v4-flash`探测完成了最终原因 `stop`,3轮子，2完成工具，1有效引用，0未知引用，6,956总Token和 8,593 ms延迟。独立飞行前确认匹配哈希，仅循环后端所有权和一个后端过程。
 
-The locally verified research-quality closure publishes `agent-research-v2`, which validates one closed plan, executes several bounded evidence searches without a model round per search, restricts dependent tools to current-run authorized IDs, and validates a versioned structured result before rendering compatible Markdown. A separate ten-scenario quality evaluation covers policy lookup, Wuhan cases, case comparison, technology assessment, source verification, insufficient and cross-region evidence, follow-up, budget and stage differences.
+局部验证的研究质量关闭发布`agent-research-v2`,该版本验证了一个封闭计划，执行几个无需每次搜索模型轮的有限证据搜索，限制依赖工具在当前运行授权 IDs,并验证一个版本结构化结果之前使兼容的Markdown. 单独的十个场景质量评估包括政策调查，武汉案件，案例比较，技术评估，来源验证，不足和跨地区证据，后续行动，预算和阶段差异。
 
-The new user evidence surface is `GET /api/ai/research/runs/{runId}/evidence`. It reauthorizes Run ownership and current published/verified domain state, caps and deduplicates items, exposes only bounded user DTO fields and safe HTTP(S)/internal links, and marks changed evidence unavailable without returning stored tool JSON or content snapshots. The Assistant renders this as an independent grouped research-material area rather than burying it in the technical process drawer.
+新的用户证据表面是`GET /api/ai/research/runs/{runId}/evidence`.它重新授权运行所有权和当前 published/verified域状态,盖顶并复制项目，只暴露有限的用户 DTO字段和安全 HTTP(S) /internal链接,并且标记了没有返回存储工具 JSON或内容快照的情况下所改变的证据.助理将此作为一个独立的集成研究材料区域而不是把它埋在技术过程抽  中。
 
-Provider Call and Run usage transitions now share an independent row-locked transaction and are replay-safe across cancellation, failure, late usage and concurrent estimate replacement. Compatibility session history uses one active-run projection rather than per-session reads. Agent planning/synthesis requests use bounded 1600/3200 output allowances under the configured aggregate Run limit; other AI capabilities keep the administrator's shared setting. Final synthesis receives the exact owned source allowlist; unknown numeric IDs are excluded from all persisted/user-visible source fields, unsupported facts become inference, and completion still requires a legal citation. Exact-tag Hubei case search has a controlled canonical-name and registered-alias fallback for legacy cases lacking the direct industry relation. Local acceptance passed with Spring `322` (`321` passed and `1` opt-in Provider smoke skipped), MySQL 8.4 `67/67`, Vitest `73/73`, all 8 frontend scripts, Python default `77` plus explicit MySQL `7/7`, production frontend/JAR builds and repository gates. Release `/opt/opc/releases/20260726-162930` is live; the real `deepseek-v4-flash` probe completed with 3 rounds, 2 tools, 5 case items, 2 policy items, 4 legal citations, 0 unknown citations, 11,039 total tokens and 46,160 ms latency. Independent preflight confirmed matching hashes, active services, one loopback-owned backend process and restored temporary-account counts.
+模型服务调用和运行使用转换现在共享独立的排列锁定交易，并且在取消，故障，迟到使用和同时估计替代过程中都安全。 兼容性会话历史使用一个活跃运行投影而不是每次会议阅读。 代理 planning/synthesis请求在配置的总运行限制下使用有限的1600/3200输出权限;其他AI功能保持管理者的共享设置。 最后的合成收到了确切的所有权源许可。未知数值 IDs被排除在所有 persisted/user-visible来源领域之外,不支持的事实成为推断，完成仍然需要有效引用。 实标湖北案例搜索对未有直接行业关系的旧案件进行了控制式法典名称和注册姓名反弹。 通过本地接受，春天 `322` (`321`通过和 `1`选择提供者烟跳过), MySQL 8.4 `67/67`,Vitest `73/73`,所有 8前端脚本，Python默认 `77`加上明确的 MySQL `7/7`,生产 frontend/JAR构建和仓库门. 发布`/opt/opc/releases/20260726-162930`现场。真正的 `deepseek-v4-flash`探测完成了3轮子，2工具，5案例项目，2政策项，4有效引用，0未知的引用，11,039总Token和 46,160 ms延迟。 独立的飞行前确认了匹配哈希，活跃服务，一个循环后端进程和恢复临时账户数量。
 
-The Phase 27 predeploy closure establishes `AgentResearchContract` as the single Java source for v2 prompt version, planning/synthesis budgets, field and aggregate limits, output sections and controlled diagnostics. Provider-facing schemas, prompt boundary text and Java validators now share those values, while fifteen sanitized replay fixtures preserve real incompatibility shapes without preserving model output or production content. Evidence coverage is re-derived from current-run authorized tool evidence, and cross-region IDs must be resolved from the database directory before the run can authorize them.
+第 27 阶段的发布前修正将 `AgentResearchContract` 确立为 v2 提示词版本、规划与汇总预算、字段和总量上限、输出章节及受控诊断码的唯一 Java 定义。模型侧 Schema、提示词边界和 Java 校验器共享这套定义。15 个脱敏回放样例保留兼容性问题的触发结构，原始模型输出与生产内容均不写入样例。服务端依据本次运行已授权的工具证据重新计算覆盖范围。跨地区 ID 必须先从数据库目录解析，之后才可在本次运行授权。
 
-Deployment now creates an isolated migrated database candidate and transient loopback runtime before changing `/opt/opc/current`. The candidate first tests the configured production Provider, then completes an Agent v2 start/poll/evidence/settlement probe and validates Provider calls, model rounds, tools, legal citations, Token totals, latency, finish reason, settlement and case/policy/source coverage. A failed candidate cannot switch or restart the live release. Local verification passed with Spring `341` (`340` passed and `1` opt-in Provider smoke skipped), MySQL 8.4 `68/68`, Vitest `77/77`, all 8 frontend scripts, Python deployment/migration `83/83`, explicit Python MySQL `7/7` and both production builds.
+部署现在在改变 `/opt/opc/current`之前创建一个孤立的迁移数据库候选环境和过渡循环回运行时间。 申请人首先测试配置的生产提供商，然后完成代理v2 start/poll/evidence/settlement调查并验证提供商调用,模型轮回，工具，有效引用，Token总数，延迟，终结原因，和解和 case/policy/source覆盖. 失败的候选环境不能切换或重新启动现场发射。 通过本地验证，Spring `341` (`340`通过和`1`选择提供者冒烟测试跳过), MySQL 8.4 `68/68`, Vitest `77/77`,所有 8前端脚本，Python deployment/migration `83/83`,明确的 Python MySQL `7/7` 和两种生产构建。
 
-Release `/opt/opc/releases/20260726-213258` is live after the mandatory isolated candidate completed on `deepseek-v4-flash`: 2 model/Provider rounds, 3 completed tools, 4 legal citations, zero unknown citations, 5 case, 2 policy and 4 unique-source evidence items, server-derived `sufficient` coverage, `settled_actual` usage, zero remaining reservation and `release_switched=false` before rollout. The postdeploy Agent probe also completed with 2 rounds, 2 tools, 4 legal citations and 9,965 total Tokens. Independent preflight confirmed matching remote hashes, three active services, valid nginx, one loopback-owned backend process and the new current release.
+发布 `/opt/opc/releases/20260726-213258` 在强制隔离候选环境完成后，`deepseek-v4-flash`: 2 model/Provider 子弹，3 已完成工具，4 法律上提名，没有未知的提名 5 案件，2 政策和政策以及 4 基于服务器的唯一来源证据 `sufficient` 覆盖范围，`settled_actual` 使用，零剩余预留和 `release_switched=false` 在推出前。 部署后的代理调查还完成了2轮子，2工具，4有效引用和 9,965总Token. 独立的飞行前确认了相匹配的远程哈希，三个活跃服务，有效的 nginx,一个循环背后端进程和新的当前版本。
 
-Phase 28 adds a true bounded continuation protocol: initial planning can request only independent case/policy searches, and a later model round receives the compact same-Run authorized results before it can request `compare_cases` or `get_source`. User-selected industry and server-derived region scopes are immutable within an established research session; explicit changes require a new research before any message persistence or Token reservation. Full tool audit JSON is bounded at 128 KiB UTF-8, while the model receives a deterministic 12 KiB `_authorized` projection whose retained IDs alone define authorization. Evidence responses now expose compatible available/total/unavailable counts, and `/assistant` is a lazy top-level protected workspace rather than a public-layout child. No database migration is added. Final local gates passed with Spring `357` (`356` passed, one opt-in smoke skipped), MySQL `70/70`, Vitest `83/83`, eight frontend scripts, Python `77/77 + 14/14 + 7/7` and both builds. Three isolated candidates made zero production changes: two policy responses exposed and closed `INVALID_DEPENDENCIES` and `UNCITED_FACT`; the final attempt passed policy but returned `evidence_insufficient` for case comparison and never reached source verification. Phase 28 was not deployed and the second-stage completion claim remains blocked.
+阶段 28增加了一个真正的有限延续协议:初始规划只能要求独立的搜索 case/policy,后来的模型轮接收了紧  的同运行授权结果之前它可以请求 `compare_cases`或 `get_source`. 用户选择的行业和服务器衍生区域范围在已建立的研究会议内是不可变化的。明确的变化需要在任何留言持久性或托币预订之前进行新的研究。 完整工具审计 JSON 是限于128 KiB UTF-8,而模型则收到一个确定性12 KiB `_authorized`的投影，其保留IDs 仅定义授权。 证据的响应现在暴露了兼容available/total/unavailable数量, `/assistant`是一个  惰的顶级保护工作区而不是一个公共布局儿童。 没有添加数据库迁移。 最后的本地验证通过了春天 `357` (`356`通过，一个选择冒烟测试跳过), MySQL `70/70`,Vitest `83/83`,八个前端脚本，Python `77/77 + 14/14 + 7/7`和两个构建。 三个孤立的候选环境做了零生产变化:两个政策反应暴露并关闭 `INVALID_DEPENDENCIES` 和 `UNCITED_FACT`;最后一次尝试通过了政策，但返回`evidence_insufficient`进行例比较，从未达到来源验证。 阶段 28 没有部署，第二阶段完成要求仍然被封锁。
 
-The 2026-07-27 closure pass adds bounded recovery for invalid initial/continuation planning, removes continuation once server-derived evidence is terminal, supplies synthesis with current-run source allowlists, and raises the measured runtime defaults to five rounds, 28,000 aggregate Tokens and 3,200 planning output Tokens. The forward `20260727_agent_multiround_budget` migration changes settings data only and preserves higher administrator values. Local gates passed with focused orchestration/contract `53/53`, Spring `368` (`367` passed and one opt-in smoke skipped), MySQL `70/70`, Vitest `85/85`, eight frontend scripts, Python discovery `101` with seven explicit-MySQL skips, static migration `14/14`, Vite/JAR builds and repository checks. Real candidates have not yet produced one all-green three-scenario run, and the latest candidate stopped at `PROVIDER_CONNECTION_FAILED`; no production backup, migration, restart or switch occurred. Production remains `20260726-213258`, so Phase Two remains open.
+2026-07-27 的修正为无效初始规划和继续规划增加有限次数的恢复。服务端确定证据已到终态时禁用继续规划，汇总仅使用本次运行的来源白名单。按实测将默认值调为 5 轮、总量 28,000 Token、规划输出 3,200 Token。前向迁移 `20260727_agent_multiround_budget` 仅改设置数据，管理员设置的更高值予以保留。本地验证通过编排／契约 `53/53`、Spring `368`（`367` 通过，1 项需手动开启的冒烟测试跳过）、MySQL `70/70`、Vitest `85/85`、8 项前端脚本、Python `101`（7 项需手动启用的 MySQL 测试跳过）、静态迁移 `14/14`、Vite／JAR 构建及仓库检查。当时真实候选环境尚未实现三场景同一批次全过，最近一次候选停在 `PROVIDER_CONNECTION_FAILED`。当时没有生产备份、迁移、重启或切换，生产仍为 `20260726-213258`，第二阶段保持开放。
 
-The final 2026-07-27 closure fixes the remaining model-orchestration ownership defect exposed by candidate `/opt/opc/releases/20260727-070820`. A validated optional `requestedIntent` plus conservative current-message signals now resolve a server-owned operation set. Model intent may supplement that set but cannot remove required policy search, case search, case comparison or source verification. The same operation set drives terminal eligibility, controlled correction and the persisted `resolvedIntent`; region, industry, evidence authorization, citation and quota boundaries remain unchanged.
+总结 2026-07-27的最终关闭纠正了候选环境 `/opt/opc/releases/20260727-070820`所暴露的剩余模型管弦乐队所有权缺陷。 验证的可选 `requestedIntent`加上保守的电流消息信号现在解决了服务器所有操作集。 模型意图可以补充该集，但不能取消所需的政策搜索，案例搜索，案例比较或源验证。 操作组驱动终端资格，控制的纠正和持续 `resolvedIntent`地区，行业，证据授权，引用和配额限制保持不变。
 
-The forward `20260727_agent_multiround_budget` migration now also adds `ai_analysis_runs.requested_intent VARCHAR(40) NOT NULL DEFAULT 'auto'`; it is not data-only. Old clients remain compatible because omission resolves to `auto`. Local verification passed Spring `373`, MySQL 8.4 `71/71`, Vitest `87/87`, Assistant `36/36`, all eight frontend scripts, Python default `106`, explicit MySQL `7/7`, deployment hardening `85/85`, both builds and repository gates. Real Provider compatibility and production status are unchanged until the single allowed deploy workflow completes all three isolated scenarios and postdeploy checks; Phase Two remains open meanwhile.
+现在，前进 `20260727_agent_multiround_budget`迁移也增加`ai_analysis_runs.requested_intent VARCHAR(40) NOT NULL DEFAULT 'auto'`;它不仅是数据。 旧客户仍然兼容，因为遗漏已解决 `auto`. 通过本地验证，Spring `373`, MySQL 8.4 `71/71`, Vitest `87/87`,助理 `36/36`,所有八个前端脚本，Python默认 `106`,明确 MySQL `7/7`,部署保护 `85/85`,构建和仓库门。 实际提供商兼容性和生产状态保持不变，直到单个允许部署工作流程完成三个孤立的场景和部署后检查。此期间第二阶段仍然开放。
 
-The single permitted deploy was executed after a successful remote preflight. The isolated case-comparison scenario completed the real dynamic chain with six legal citations, and source verification completed `search_policies -> get_source` with two legal citations. Policy was correctly prevented from completing without its required chain and returned `REQUIRED_TOOL_CHAIN_UNSATISFIED`; therefore `release_switched=false` and no production backup, migration, restart or release switch occurred. A post-candidate red-to-green deployment fix now captures actual tool sequence before a failed Run's terminal gate; Python discovery passes `107` tests and deployment hardening `86/86`, but this reporting fix was not redeployed in the same round. Production remains `20260726-213258`, and Phase Two remains open.
+唯一允许的部署是在成功远程部署前检查行后执行的。 单独的案例比较场景完成了实际动态链，有六个法定引用，来源验证完成 `search_policies -> get_source`,有两项有效引用。 政策正确地被阻止在没有所需链路的情况下完成，并返回`REQUIRED_TOOL_CHAIN_UNSATISFIED`;因此 `release_switched=false`没有发生生产备份，迁移，重新启动或释放开关。 后候选环境红绿部署修正现在捕获了未成功运行终端门之前的实际工具序列。Python发现通过`107`测试和部署保护 `86/86`,但该报告修正并没有在同一轮中重新部署。 生产仍在 `20260726-213258`,第二阶段仍然开放。
 
-The 2026-07-28 stabilization makes intent priority explicit: a validated non-`auto` request is authoritative, deterministic server operations are authoritative for `auto`, and model intent can supplement only when neither source provides an operation. This closes the policy-to-case priority inversion while keeping profile, Provider, authorization, citation and quota contracts unchanged. Full local verification passes Spring `380`, MySQL 8.4 `71/71`, Vitest `87/87`, all eight frontend scripts, Python default `109` plus explicit MySQL `7/7`, and both production builds.
+2026-07-28稳定使意图优先事项明确:一个验证的非`auto`请求是权威的，确定性服务器操作为 `auto`权威的，模型意图只能在没有任何来源提供运算时补充。 这将关闭政策情况优先转换，同时保持个人资料，供应商，授权，提名和配额合同的变化。 通过了 Spring `380`, MySQL 8.4 `71/71`, Vitest `87/87`,所有八个前端脚本，Python默认 `109` 加上明确的 MySQL `7/7`,以及两种生产构建。
 
-Four bounded candidate executions were used: one initial attempt, one transient same-build retry and two code-corrected retries. The final batch passed policy and source verification but again ended case comparison as controlled evidence insufficiency after `search_cases, search_policies`, without `compare_cases`. The repeated diagnostic triggered the required stop; `release_switched=false`, all candidate resources were removed, and production remains `/opt/opc/releases/20260726-213258`. The implementation is locally verified, but production deployment and Phase Two closure are not complete.
+经过四次限制的候选执行:一次初步尝试，一个暂时重复构建和两次代码修改。 最后批次通过了政策和来源验证，但在 `search_cases, search_policies`之后再次结束了例案比较，因为有控制的证据不足，而没有`compare_cases`. 复制诊断引发了所需的停止。`release_switched=false`已取消所有潜在资源，`/opt/opc/releases/20260726-213258`. 实施情况在本地进行了验证，但生产部署和第二阶段关闭尚未完成。
 
-## Phase Two Production Closure (2026-07-28)
+## 第二阶段生产关闭 (2026-07-28)
 
-The remaining zero-result branch is fixed and the runtime now owns completion of every required tool chain. A selected case search may be followed by exactly one cross-region expansion; two distinct authorized IDs trigger audited `compare_cases`. Required policy and source-verification tools receive reserved budget and execute through the same registry, request authorization, evidence hash and settlement path as model-planned tools.
+剩余的零结果分支已固定，运行时间现在拥有完成每一个所需的工具链.选定的案例搜索可能会被完全一项跨地区扩展所跟随。两个不同的授权 IDs触发器进行审计 `compare_cases`.要求的政策和源验证工具获得保留预算并通过相同的注册表执行，请求授权，证据哈希和结算路径作为模型计划工具。
 
-Tool audit diagnostics are safe and operationally useful: they retain request/dependency identity, scope, field-presence flags, limits, returned counts and distinct authorized counts without query/category text. Comparison dimensions use the shared supported enum and deterministic fallback, closing the real `INVALID_TOOL_ARGUMENTS` candidate shape.
+工具审计诊断安全和操作有用:它们保留request/dependency身份,范围，现场存在标志，限制，返回数量和没有 query/category文本的分别授权数量.比较尺寸使用共享支持的enum和确定性倒退,关闭真正的 `INVALID_TOOL_ARGUMENTS`候选形状。
 
-All local gates passed, the final candidate proved policy, dynamic comparison and dynamic source verification in one batch, and production switched once to `/opt/opc/releases/20260728-130142`. Production migration, health, authorization, history, evidence, citations, settlement and cleanup checks passed. `/opt/opc/current`, local/remote hashes, backup, database dump, rollback backend and previous release were independently verified. Agent Phase Two is complete; manual responsive visual review is the only remaining non-engineering check.
+所有地方门都通过了，最终候选环境在一批中证明了政策，动态比较和动态源验证，生产一次转向 `/opt/opc/releases/20260728-130142`. 通过了生产迁移，健康，授权，历史，证据，引用，和解和清理检查。 `/opt/opc/current`, local/remote哈希,备份，数据库倾倒，滚动后端以及上一版本都独立验证。 代理第二阶段已经完成。手动响应视觉检查是唯一剩下的非工程检查。
 
-## Phase Three Decision Workbench Readiness (2026-07-29)
+## 第三阶段决策工作台准备 (2026-07-29)
 
-The preparation audit is complete and is specified by seven linked documents: `docs/phase-three-readiness-audit.md`, `docs/analytics-metric-dictionary.md`, `docs/phase-three-product-spec.md`, `docs/phase-three-api-contract.md`, `docs/phase-three-backend-handoff.md`, `docs/phase-three-evaluation-plan.md`, and `docs/phase-three-roadmap.md`.
+准备审计已完成，并由七份相关文件确定: `docs/phase-three-readiness-audit.md`, `docs/analytics-metric-dictionary.md`, `docs/phase-three-product-spec.md`, `docs/phase-three-api-contract.md`, `docs/phase-three-backend-handoff.md`, `docs/phase-three-evaluation-plan.md`和 `docs/phase-three-roadmap.md`.
 
-Production was accessed through the existing protected read-only path. At `2026-07-29 01:08–01:10 CST`, 105 case rows, 57 policies and 121 sources satisfied the published/verified evidence chain. Policy publish dates and all eligible source chains are complete. Case business dates, explicit technology taxonomy and normalized revenue do not exist. The case dataset also has 42 exact duplicate candidates across 23 groups, so the unique business-case total remains unknown until canonical identity review.
+通过现有的受保护的仅阅读路径获取了生产。 在 `2026-07-29 01:08–01:10 CST`, 105案件列表中，57政策和121来源满足了published/verified证据链. 政策发布日期，所有符合条件的源链已完整。 没有具体的商业日期，明确的技术分类和正常收入。 案例数据集还包含 42 通过 23 据法规证实，在"新品身份审查"之前，
 
-AI readiness is asymmetric. The session/message/run/tool/citation/evidence/history foundation is ready; single-case analysis and comparison are partial extensions; technology assessment lacks a dedicated evidence/taxonomy contract; analytics APIs, dataVersion, snapshot rehydration, saved reports and report export are not implemented. Existing `/analysis` client-side aggregation is not an approved formal statistic.
+智能人工智能准备性是不对称的。 session/message/run/tool/citation/evidence/history基础已经做好了;单案例分析和比较是部分扩展。技术评估缺乏专门的 evidence/taxonomy合同;分析APIs,dataVersion,快照再水化，保存报告和报告出口都没有实施.现有的 `/analysis`客户端汇集不是批准的正式统计数据。
 
-Third-stage statistics keep the double published + verified rule, explicit missing values, business-time-only trends, canonical de-duplication, server-owned aggregation and server-rehydrated AI snapshots. Revenue charts are prohibited until normalized, reviewed comparable groups reach the metric-dictionary threshold. Pending tags and AI-inferred values never enter formal dashboards.
+第三阶段的统计数据保持了双重公布+验证规则，明确缺失值，仅供商业时间趋势，可нони化脱复，服务器所有集成和服务器重新  水的人工智能快照.直到正常化的，审查的相对类组达到测量字典门  之前，收入图被禁止使用。 悬而未决的标签和人工智能推出的值从来没有进入正式仪表板。
 
-Implementation is ordered as Phase Three A (case analysis and technology evaluation), B (analytics APIs and accessible dashboards), then C (analytics-to-Agent snapshots, reports, export, performance and final evaluation). This readiness round changed documentation only; it did not implement Phase Three features, migrate data, call the model for a bulk evaluation or deploy production.
+实施阶段是三级A (案例分析和技术评估),B (分析 APIs和可访问仪表板) 然后C (分析到代理快照，报告，出口，性能和最终评估).本次准备轮只改变了文档。它没有实现第三级特征，迁移数据，调用模型进行批量评估或部署生产。
 
-## Phase Three Contract Stabilization
+## 第三阶段合同稳定
 
-The Phase Three specifications now close the implementation gaps found during final document review. Analytics authentication is a deliberate two-layer contract: Spring Security permits `/api/analytics/**` through to MVC, then the existing platform UserAuthInterceptor returns 401 for anonymous/expired users, 403 for disabled users and normal responses for active users. Administrator tokens cannot impersonate platform users.
+分析验证是故意的两层合同:春季安全许可 `/api/analytics/**` 至 MVC现在的平台 UserAuthInterceptor 返回返回 401 用于 anonymous/expired 用户，403 管理员Token不能伪装平台用户。
 
-Phase A gains an optional, backward-compatible `phase3-task-v1` taskContext on the first `/sessions/start` request. It carries explicit case selection, approved comparison dimensions and technology-assessment constraints, agrees with requestedIntent, and is frozen for the session. Selected case IDs become usable only after the backend revalidates their complete evidence chains, projects taskSelectedEvidence and creates current-Run authorizedEvidence. The existing profile, Provider, tool and citation boundaries remain unchanged.
+阶段A获得可选，与后期兼容的 `phase3-task-v1` taskContext 首页 `/sessions/start` 请求。 报告中包含了明确的案例选择，批准的比较尺寸和技术评估限制，同意 requestedIntent,并被  结为会议。 选择的案例 IDs仅在后端重新验证了其完整的证据链，项目 taskSelectedEvidence并创建当前运行 authorizedEvidence. 目前存在的个人资料，提供商，工具和引用界限保持不变。
 
-Case geography now distinguishes primary/secondary operation regions, registration and legacy related region; policy geography means applicability. Technology endpoints have stable unavailable/409/empty behavior. Reports have active/trash/permanently_purged lifecycle, explicit restore/permanent deletion, independent behavior after session purge and Markdown/HTML/PDF exports. Revisioned user feedback and administrator-only aggregate quality APIs are fully specified without exposing conversation content or hidden reasoning.
+现实地质区分primary/secondary运营区域,注册和遗产相关地区。政策地理意味着可应用性。 技术终接口稳定 unavailable/409/empty 行为。 报告中active/trash/permanently_purged生命周期,明确的restore/permanent删除,在会议清理后独立行为和 Markdown/HTML/PDF出口. 修改的用户反  和仅为管理员提供总量质量 APIs是完全规定的，而不暴露对话内容或隐藏推理。
 
-Completeness uses separate component-macro caseScore and policyScore. Revenue uses `value_status=actual|estimated|unknown|withheld`, explicit interval bins, `spans_multiple_bins`, and Type 7 percentiles over actual point values only. Phase B may ship a partial Green/Yellow slice, but Phase Three cannot be declared product-complete until the technology and revenue data/visualization gates, analytics-to-Agent flow, reports, feedback, 40-question evaluation and performance gates all pass.
+完整性使用单独的组件宏 caseScore和 policyScore.收入使用`value_status=actual|estimated|unknown|withheld`,明确的间隔桶，`spans_multiple_bins`,以及类型 7百分比仅超过实际点值.B阶段可能会运送部分 Green/Yellow片段,但第三阶段不能被宣布为产品完成直到技术和收入 data/visualization门口,分析到代理流量，报告，反  , 40-question评估和性能门都通过。
 
-This stabilization is documentation-only. It does not implement Phase A/B/C, change Java or Vue, add migrations, change deployment scripts, access production, run the application test/build matrix or deploy.
+这种稳定性仅用于文档.它不实现Phase A/B/C,改变Java或Vue,添加迁移，更改部署脚本，访问生产，运行应用程序 test/build矩阵或部署.
 
-## Phase A Contract Final Closure (2026-07-29)
+## 阶段A合同最终关闭 (2026-07-29)
 
-Phase A now has one implementable request boundary. A normalized `phase3-task-v1` taskContext is atomically stored in nullable `ai_agent_sessions.task_context_version/task_context_json/task_context_hash`, never in profile or mutable clarification context. Start and owned session detail return it; history returns only task type/summary; Run detail returns task type/hash through the session authority. The idempotency identity includes profile, content, requestedIntent and canonical taskContext. Permanent session purge removes the context, and logs exclude its bounded free-text fields.
+现在，A阶段有一个可实现的请求界限。 一个正常化 `phase3-task-v1` taskContext 在零性 `ai_agent_sessions.task_context_version/task_context_json/task_context_hash` 中被原子存储，从来没有在配置文件或可变的澄清环境中。 启动和所有的会话详细返回它。历史只返回任务 type/summary;通过会话权威运行详细返回任务 type/hash. 无权身份包括个人资料，内容requestedIntent和法典taskContext. 永久的会话清除删除了文本，日志排除其边界自由文字字段。
 
-Source verification has two modes. A selected positive sourceId is reloaded and checked for published + verified eligibility, provenance, HTTP(S) URL and current revision before Run authorization. Without sourceId, non-empty content is only a claim to investigate through controlled search/get_source; text IDs and URLs do not confer authorization and arbitrary URL fetching remains prohibited.
+源验证有两个模式.一个选定的正确的sourceId被重新加载并检查了发布+验证资格，来源，HTTP(S) URL和运行授权之前的当前修订.没有 sourceId,非空内容只是通过控制 search/get_source进行调查的索赔;文本 IDs 和 URLs 不赋予授权，任意 URL获取仍然是禁止的。
 
-`phase3-structured-result-v1` is frozen as a closed Draft 2020-12 discriminated schema for six tasks. ClaimItem.sourceIds is the sole conclusion-level evidence key; facts require a current-Run source. Every new Phase A result has a completion-time evidenceVersion derived from authorized IDs, evidence revisions/content hashes, eligibility and schema version. The existing enqueue-time `ai_analysis_runs.evidence_hash` is not that version. Ordinary Phase A returns dataVersion=null; Analytics dataVersion remains a Phase B/C snapshot concern.
+`phase3-structured-result-v1`被  结为一个闭式草案 2020-12 歧视方案六项任务。 ClaimItemsourceIds是唯一的结论级证据关键。事实需要一个流动运行来源。 每个新阶段A结果都有完成时间 evidenceVersion 从核定 IDs、证据 revisions/content 哈希，资格和方案版本。 现有排队时间 `ai_analysis_runs.evidence_hash` 不是这种版本。 常规阶段A返回 dataVersion=零。分析dataVersion仍然是一个阶段 B/C快照问题.
 
-Case geography uses one four-state interpretation: unready operation/registration is Red unavailable, explicit legacy geography is Yellow partial “相关地区分布”, ready-but-no-match is empty, and policy applicability remains formal without copying country policies to provinces. Green 0% region completeness is only a quality fact. Report trash expires into locked, idempotent automatic purge after 30 days. Feedback is eligible only for owned completed Runs, or evidence_insufficient Runs with a persisted user-visible Assistant result.
+案例地区按四种状态解释。运营地或注册地尚未准备时显示红色不可用，明确的历史地区信息以黄色呈现「相关地区分布」，数据就绪但无匹配时显示空态，政策按正式适用范围统计，全国政策不复制到各省。绿色的地区完整度 0% 只表示数据质量。报告进入回收站 30 天后由加锁的幂等任务自动清除。反馈只面向本人已完成的运行，或保存了可见助手结果的 `evidence_insufficient` 运行。
 
-This closure changes specifications only. It does not implement Phase A, modify application code or schemas, access production, run the application build/test matrix or deploy. Phase A development may start against the frozen contracts; delivery still requires the migrations, DTOs, validators, services, UI and tests listed in the roadmap.
+关闭仅改变规格.它不实施A阶段，修改应用程序代码或方案，访问生产，运行应用程序 build/test矩阵或部署.A阶段的开发可能会开始与  结合约。交付仍然需要在路线图中列出的迁移，DTOs,验证器，服务，UI和测试。
 
-## Phase A v1 Structured Result Implementation Gate (2026-07-29)
+## 阶段A v1结构化结果实施门 (2026-07-29)
 
-The final specification gate contracts `phase3-structured-result-v1` to the existing stable runtime rather than raising runtime limits. `directAnswer` is capped at 600 characters; all top-level and nested ClaimItems share one six-item budget; citations are capped at six; synthesis remains capped at 3,200 output Tokens; and the persisted compatible Assistant rendering remains capped at 12,000 characters. Every string and array in the closed Draft 2020-12 schema has an explicit bound. Larger results require a new schema version and a separate runtime, persistence and rendering review.
+最终规范让 `phase3-structured-result-v1` 沿用稳定运行时的上限。`directAnswer` 最长 600 字符，顶层和嵌套的 ClaimItem 共用 6 项预算，引文最多 6 条，汇总输出仍限 3,200 Token，持久化的兼容版助手渲染仍限 12,000 字符。封闭的 Draft 2020-12 Schema 给每个字符串和数组设置明确上限。扩大结果需新建 Schema 版本并复核运行时、持久化和渲染。
 
-Evidence selection now has two non-overlapping meanings. `taskSelectedEvidence` is the immutable projection of normalized `taskContext` (`caseIds` at most three, `sourceIds` at most one, and no user-selected policy IDs in v1). `authorizedEvidence` is generated only by the server from current-Run tool execution and eligibility checks. Its case, policy and source arrays are each capped at 120, with cases plus policies capped at 120, derived from the existing 12-tool-call ceiling and ten-result search ceiling. Claims, citations and task-specific case/policy references must be subsets of that authorization.
+证据选择现在有两个不重叠的含义。 `taskSelectedEvidence` 是正常化的不可变的投影 `taskContext` (`caseIds` 最多三个，`sourceIds` 最多一个，没有用户选择的政策 IDs 以 年 五1). `authorizedEvidence` 服务器仅通过当前运行工具执行和资格检查生成。 案例，政策和源数组均限于 120,案例加上政策则限于 120,这些都来自现有 12-tool-call的限额和十个结果搜索限值。 要求，引用和具体任务 case/policy 指引必须是该许可的子集。
 
-Case comparison requires one to three unique, allowlisted and explicitly submitted dimensions; other task types submit none. Report trash, restore and permanent-delete mutations all use a positive integer `expectedRevision` in a JSON body, return 400 for an invalid value, return 409 `REPORT_REVISION_CONFLICT` for a stale value, and do not treat an old-revision replay as success.
+案例比较需要一个到三个唯一，允许和明确提交的维度。其他任务类型没有提交.报告垃圾，恢复和永久删除突变都使用正整数 `expectedRevision` a 中 JSON 物体，返回 400 对于无效值，返回 409 `REPORT_REVISION_CONFLICT` 对于旧版本的重播来说，不要把它视为成功。
 
-The Phase 36 completion claim is superseded: its six examples did not contain a self-contained Run evidence environment and therefore did not prove case-to-source links or independently recomputable evidenceVersion values. The Phase A v1 specification is not considered frozen again until the explicit-selection and runEvidenceFixture gate in the current documentation round passes. Phase A remains unimplemented and undeployed.
+阶段 36 完成的要求被取代:其六个例子没有自主运行证据环境，因此不证明是案例到来源链接或独立可重新计算 evidenceVersion A阶段 v 值1 规格在明确选择之前，不会被认为再次  结。runEvidenceFixture 现在的文件中，A阶段尚未实施和未部署。
 
-## Phase A v1 Explicit Evidence Closure (2026-07-29)
+## 阶段 A v1明确证据关闭 (2026-07-29)
 
-Phase A now has one explicit-selection boundary. A selected case or source is validated before any research persistence or Token reservation. An ineligible case returns HTTP 400 `PHASE3_CASE_NOT_ELIGIBLE`; an ineligible selected source returns HTTP 400 `PHASE3_SOURCE_NOT_ELIGIBLE`. Neither path creates a session, user message, Run, taskSelectedEvidence or authorizedEvidence. `evidence_insufficient` is reserved for a request that was valid and atomically accepted but later lacks enough controlled evidence, loses evidence eligibility/revision during execution or can support only part of the requested conclusion.
+现在，A阶段有一个明确的选择界限。 在任何研究持续或托肯预留之前，选定的案例或来源会得到验证。 没有资格的案例返回HTTP 400 `PHASE3_CASE_NOT_ELIGIBLE`;不合格的选择来源返回 HTTP 400 `PHASE3_SOURCE_NOT_ELIGIBLE`. 任何途径都不会创建一个会议，用户消息，运行，taskSelectedEvidence或 authorizedEvidence. `evidence_insufficient` 是保留给有效和原子接受的请求，但后来缺乏足够的控制证据，在执行过程中丢失了证据 eligibility/revision 或只能支持所要求结论的一部分。
 
-Each of the six contract examples now carries a test-only `phase3-run-evidence-fixture-v1` beside taskContext and structuredResult. The fixture records bounded case, policy and source revisions/content hashes/eligibility plus explicit case-source and policy-source links. It is not a production DTO, API field or persisted user result. The examples prove selected-to-authorized set equality, source-chain provenance, citation metadata equality and authorization-subset rules.
+现在，每一个六个合同例子都只具有试验 `phase3-run-evidence-fixture-v1` 旁边 taskContext 和 structuredResult固定记录局限案例，政策和来源 revisions/content hashes/eligibility 另外，它不是一个生产的产品。 DTO, API 例子证明选定到授权的集合等式，源链来源，引用元数据等式和授权子集规则。
 
-`evidenceVersion` is independently reproducible from fixed-order canonical evidence input: schemaVersion, authorized cases, policies, sources, caseSourceLinks and policySourceLinks. Entity inputs contain only ID, non-negative evidenceRevision, `sha256:` contentHash and closed eligibility; arrays and links are stably sorted. Implementations hash compact UTF-8 JSON with fixed object-field order, no BOM, indentation, trailing whitespace or final newline, using SHA-256. Empty evidence has a real non-zero digest rather than a placeholder.
+`evidenceVersion`可以独立从固定序列的正规证据输入中复制: schemaVersion,授权案件，政策，来源，caseSourceLinks和 policySourceLinks. 实体输入只包含ID,非负值 evidenceRevision, `sha256:` contentHash和闭式资格。阵列和链接是稳定排序的。 实现哈希紧   UTF-8 JSON,固定对象场顺序，无 BOM,内进，后落白空或最终新线，使用 SHA-256. 没有证据，而不是一个定位符。
 
-The replacement document gate passed Draft 2020-12 meta-validation, structuredResult Schema `6/6`, complete service semantics `6/6`, independent evidenceVersion recomputation `6/6`, positive contract assertions `28/28`, original negatives `19/19` and new reason-specific negatives `20/20`. The two previously reproduced P1s are closed, so Phase A v1 specifications are formally frozen with no remaining P0/P1. This is specification readiness only: Phase A runtime code, migrations, UI, application tests and deployment have not started.
+替代文件门通过了 2020-12的草稿，structuredResult方案`6/6`,完整服务语义学 `6/6`,独立的 evidenceVersion重新计算 `6/6`,积极合同声明 `28/28`,原始负面 `19/19`和新的特定原因负面 `20/20`. 之前复制的两个P1s已关闭，因此A级V1规格正式  结，没有剩余的 P0/P1. 只有规范准备:A阶段运行时间代码，迁移，UI,应用测试和部署尚未启动。
 
-## Phase A v1 Final Targeted Contract Patch (2026-07-29)
+## 阶段A v1 最终目标合同补丁 (2026-07-29)
 
-The start boundary now resolves a locked `userId + idempotencyKey` record inside the database transaction before authoritative evidence qualification. An exact successful replay returns its original `202` receipt without revalidation or new side effects; an identity mismatch returns `409 PHASE3_IDEMPOTENCY_CONFLICT`; only a miss locks and revalidates selected evidence and required relations before atomically creating the session, first user message, Run, taskContext/evidence projections, Token reservation and success receipt. Revocation before the evidence lock causes a fully rolled-back `400`; revocation while start holds the lock waits and is handled by execution-time revalidation after a legal commit.
+开始界限现在在权威证据资格之前解决了数据库交易内部锁定的 `userId + idempotencyKey`记录。 一个精确的成功重播将其原始 `202`收件返回，没有更新或新的副作用。一个身份不匹配的归还`409 PHASE3_IDEMPOTENCY_CONFLICT`;只有错误锁定和重新验证选定的证据和需要关系之前原子创建会议，第一次用户消息，运行，taskContext/evidence预测,令牌保留和成功收件。 证据锁之前的撤销导致完全回滚 `400`;启动期间的撤销保留了锁期，并通过执行时间延续法律承诺后处理。
 
-The contract-test `policy_lookup` example now provides a non-empty `policy 2001 -> source 9004 -> fact -> citation` provenance chain with independently reproducible evidenceVersion `sha256:8491a7a0ad58ec5c91ef9a7d90553817d7d0049ae40f3f0e99a91f96bd4317aa`. Fixture entity IDs are unique within each entity type and link pairs are unique within each link type; duplicates fail before sorting and hashing, while legal many-to-many relationships remain supported.
+合同测试例 `policy_lookup`现在提供了一个不空的 `policy 2001 -> source 9004 -> fact -> citation`来源链，可独立复制evidenceVersion `sha256:8491a7a0ad58ec5c91ef9a7d90553817d7d0049ae40f3f0e99a91f96bd4317aa`.固定实体 IDs在每个实体类型中是独特的，链接对在每个链接类型内都是独特的。在分类和哈希之前重复失败，而法律多到许多关系仍然支持。
 
-The final targeted gate passed Draft 2020-12 meta-validation, structuredResult Schema `6/6`, complete fixture semantics `6/6`, evidenceVersion recomputation `6/6`, transaction/idempotency `8/8`, policy-source `10/10`, uniqueness `9/9`, original negatives `19/19`, existing reason-specific negatives `20/20` and new targeted negatives `9/9`. Phase A v1 is formally frozen with no remaining P0/P1.
+终极目标门通过了草案 2020-12 元校验，structuredResult 沙眼 `6/6`,完整的固定语义 `6/6`, evidenceVersion 数号 `6/6`, transaction/idempotency `8/8`、政策来源 `10/10`、 独特性 `9/9`,原负数 `19/19`现有特定原因的负面 `20/20` 针对新型负面 `9/9`A阶段五1 已正式  结，没有剩余物 P0/P1.
 
-This patch changes specifications only. It does not claim that Phase A runtime code, database changes, UI or deployment have been implemented.
+这项补丁仅改变规格.它不声称已实现了A阶段运行时间代码，数据库变化，UI或部署。
 
-## Phase Three Local Implementation Snapshot (2026-08-01)
+## 第三阶段地方实施快照 (2026-08-01)
 
-Phase Three has now moved beyond the specification-only state in the local repository. The current worktree includes executable taskContext persistence, selected-evidence qualification, structured-result rendering, branch-material reuse, explicit preferences, report lifecycle, run feedback, administrator quality aggregation, Analytics snapshots, the protected `/analytics` route, and Analytics-to-Assistant handoff that remains user-send gated.
+现在第三阶段已经超越了本地仓库中的仅规范状态.目前的工作树包括可执行的 taskContext持久性，选定的证据资格化，结构化的结果  染，分支材料重复使用，明确的偏好，报告生命周期，运行反  ,管理员质量整合，分析快照，受保护的 `/analytics`路线和仍然被用户发送关闭的分析到助理交付。
 
-The current readiness boundary is still narrower than “Phase Three product complete”. The implemented Analytics slice is overview plus `industry.case_count`; technology remains unavailable by design, revenue normalization is still absent, and `industry.case_count` remains a `Yellow` metric because canonical business-case de-duplication is not yet available and low-sample buckets cannot be promoted to strong chart conclusions.
+目前的准备度边界仍然比"第三阶段产品完成"更窄。 实现的分析片面是概述加上 `industry.case_count`;技术仍然无法设计，收入正常化仍缺席，并且`industry.case_count`仍然是一个 `Yellow`指标，因为可规商案例脱复数还没有提供，而低样本桶不能推进到强大的图表结论。
 
-Local verification is complete for the present worktree: Spring Boot `444` tests with `0` failures/`0` errors and `1` skipped opt-in real DeepSeek smoke, MySQL 8.4 `76/76`, frontend Vitest `119/119`, all existing frontend npm scripts, the Vite production build, and Spring Boot executable JAR packaging. This section does not claim Python deployment/migration verification, remote preflight, rollout, rollback, or production probes, because those command results were not captured in this round.
+现在的工作树:春节启动 `444` 测试用 `0` 失败/失败`0` 和差错 `1` 没有选择参加，DeepSeek 烟雾，MySQL 8.4 `76/76`中，前端的 Vest `119/119`现在，我们已经使用了Vite的版本，所有现有前端npm脚本，JAR 包装。 本节不要求Python deployment/migration验证,远程部署前检查行，推出，反弹或生产探测器，因为这些命令结果没有在此轮中捕获。
 
-Therefore the engineering readiness state is: local implementation ready for deployment preparation, but not yet production-ready by evidence standard. The last production baseline remains the deployed Phase Two runtime until a credentialed Phase Three deployment, migration, and postdeploy probe round is actually executed and recorded.
+因此，工程准备状态是:本地实施为部署准备而准备，但尚未根据证据标准生产准备.最后的生产基线仍然是部署第二阶段运行时间，直到实际执行和记录一个认可第三阶段部署，迁移和部署后探测轮程。
 
-## Source Verification Insufficient-State Closure (2026-08-09)
+## 源验证不够状态关闭 (2026-08-09)
 
-The runtime now treats a server-derived `source_verification` verdict of `insufficient` as an authoritative content boundary, regardless of provider action. When verification claims are absent or unresolved-only, the persisted and rendered result contains no factual answer, key findings, recommendations, risks, assumptions, uncertainties, next questions or citations. Only source-free methodology invalidity reasons may explain unresolved claims. Evidence coverage is internally consistent (`insufficient`, zero fact counts, null ratio) and publisher assessment remains unknown.
+运行时间现在处理服务器衍生 `source_verification` 判决结果 `insufficient` 作为一个权威的内容界限，无论提供商采取什么行动。 如果验证要求是没有存在的或仅未得到解决的，则持续和呈现出的结果不包含任何事实答案，关键发现，建议，风险，假设，不确定性，下一个问题或引用。 只有无源方法的不合格理由才能解释未解决的索赔。 证据覆盖内部一致 (`insufficient`,零事实数量，零比率) ,出版商评估仍然未知。
 
-This is implemented without a schema or migration change. Focused and full local verification passed, including MySQL 8.4 Testcontainers `80/80`; production readiness still requires the guarded deployment and postflight evidence described by the deployment runbook.
+通过了集中和完整的本地验证，包括MySQL 8.4Testcontainers `80/80`;生产准备仍然需要部署运行簿所描述的保卫部署和航班后证据。
 
-## Source Verification Production Release (2026-08-09)
+## 源验证生产发布 (2026-08-09)
 
-The guarded candidate and production probes passed after the insufficient-state closure. Release `/opt/opc/releases/20260809-150138` is current, with backup `/opt/opc/backups/20260809-150138`, database dump `/opt/opc/backups/20260809-150138/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260809-150138`, and previous release `/opt/opc/releases/20260809-133127`. No database migration was added in this round.
+已关闭后，受保护的候选环境和生产探测器通过了不够状态.发布`/opt/opc/releases/20260809-150138`是当前的，备份 `/opt/opc/backups/20260809-150138`,数据库倾倒 `/opt/opc/backups/20260809-150138/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260809-150138`,以及之前的版本 `/opt/opc/releases/20260809-133127`.本轮没有添加过数据库迁移。
 
-Independent postflight confirmed public and admin routes, Assistant, health, anonymous `code=401` envelopes, local/deployed frontend hash parity, and zero candidate resources. The deployed source-verification probe completed with authorized evidence and zero unknown citations. Manual browser inspection remains user-owned; this round did not use Playwright.
+独立后飞行证实了公共和管理者路线，助理，健康，匿名 `code=401`封信，local/deployed前端哈希平衡,零候选资源.部署的源验证探测器完成了授权证据和零未知的引用.手动浏览器检查仍然是用户所有。本轮没有使用Playwright.
 
-## Assistant Research Workspace Phase Four (2026-08-10)
+## 助理研究工作场所第四阶段 (2026-08-10)
 
-The Assistant user surface is now a research workbench rather than a persistent status dashboard. It preserves the existing runtime readiness boundary while moving low-frequency profile, citation, process, report, model, and Token detail behind one on-demand Inspector. History, draft isolation, first-send creation, current-Run authorization, controlled terminal states, and all API response shapes remain unchanged.
+助理用户表面现在是一个研究工作台而不是一个持久状态仪表板.它保留了现有的运行时间准备界限，同时在一次按需检查器后移动低频率配置文件，引用，过程，报告，模型和Token细节.历史，草案隔离，首发创建，当前运行授权，控制终端状态以及所有 API响应形状都保持不变。
 
-The visual delivery passed Spring `547` (0 failures/errors, 1 opt-in skip), isolated MySQL 8.4 `80/80` with no owned-container leak, explicit migration tests `7/7`, Vitest `191/191`, eight frontend contracts, both production artifacts, Python `133/133` with seven opt-in skips, and repository gates. One formal deployment switched `/opt/opc/current` to `/opt/opc/releases/20260810-112153`; backup `/opt/opc/backups/20260810-112153`, rollback `/opt/opc-backend.rollback.20260810-112153`, previous `/opt/opc/releases/20260809-193452`. Public/admin/Assistant/health/static/auth postflight and candidate cleanup passed. This does not claim that manual visual acceptance was automated; Playwright remains intentionally unused.
+视觉交付通过了春天 `547` (0 failures/errors, 1选择跳转),孤立的 MySQL 8.4 `80/80`没有所有集装箱泄漏，明确迁移测试 `7/7`,Vitest `191/191`,八个前端合同，两个生产文物，Python `133/133`有七个选择跳转和仓库门。 一次正式部署转换`/opt/opc/current`为 `/opt/opc/releases/20260810-112153`;备份 `/opt/opc/backups/20260810-112153`,反弹 `/opt/opc-backend.rollback.20260810-112153`,前期 `/opt/opc/releases/20260809-193452`. Public/admin/Assistant/health/static/auth 飞行后的清理和候选环境清除通过。 这并不表明手动视觉接受是自动化的。剧作家仍然故意未使用。
 
-## Assistant Motion Refinement (2026-08-10, Local Only)
+## 助理运动精炼 (2026-08-10,仅本地)
 
-The Assistant retains its deployed Phase Four runtime/data boundary while gaining a restrained motion pass across menus, off-canvas history/Inspector surfaces, sidebar folding, close actions, toasts, run-stage replacement, and existing buttons. The refinement is CSS/Vue interaction behavior only; it changes no provider, tool, API contract, research result, authorization, citation, report, draft, or quota behavior.
+助理保留了部署的第四阶段 runtime/data 边界，在获得限制运动时通过菜单，外面 history/Inspector 接下来，我们将会使用一个新的方法: CSS/Vue 只有互动行为。它不会改变提供商，工具，API 合同，研究结果，授权，引用，报告，草案或配额行为。
 
-The visual review corrected the sidebar fold's retained edge so the left 64px command rail stays visible all the way through the transition. The initial pointer refinement used existing 120-240ms tokens; the later desktop history/mobile drawer continuity transition uses the requested 500ms. Keyboard open/close behavior stays immediate; fine-pointer hover is gated; and reduced motion disables spatial transitions. Focus management and existing a11y semantics remain intact.
+视觉审查纠正了侧边  的保留边缘，因此左 64px命令轨道在整个过渡过程中仍然可见。 首先使用现有 120-240msToken进行指针精炼。后来的桌面上 history/mobile抽  连续性转换使用所要求的 500ms. 键盘 open/close的行为保持立即;细针悬浮是关闭的。运动减少使空间转移无能。 专注管理和现有的11y语义仍然完整。
 
-Focused history/workspace Vitest passed `15/15`; the completed motion suite passed `109/109`, complete frontend Vitest passed `198/198`, all eight frontend scripts and Vite production build passed. No deployment was attempted for this local refinement: production continues to serve `/opt/opc/releases/20260810-112153` with its existing backup and rollback artifacts.
+专注的history/workspace维特斯通过 `15/15`;完成的运动套件通过 `109/109`,完整的前端维特斯通过 `198/198`,所有八个前端脚本和Vite生产构建都通过.没有尝试部署此局部精炼:生产继续使用 `/opt/opc/releases/20260810-112153`与现有的备份和滚动文物。
 
-## Assistant Motion Refinement Production Release (2026-08-10)
+## 助理运动精炼生产发布 (2026-08-10)
 
-After explicit authorization, one guarded deployment passed the isolated candidate/Agent gate, additive/resumable migration checks, timestamped backup, atomic current-link switch, and cleanup. Production now serves `/opt/opc/releases/20260810-130518`; backup `/opt/opc/backups/20260810-130518`, database dump `/opt/opc/backups/20260810-130518/opc_platform.sql.gz`, rollback `/opt/opc-backend.rollback.20260810-130518`, and previous `/opt/opc/releases/20260810-112153` are retained.
+经过明确授权，一个受保护的部署通过了隔离的 candidate/Agent门, additive/resumable迁移检查,时间印记备用份，原子电流链接开关和清理.现在生产服务于 `/opt/opc/releases/20260810-130518`;备份 `/opt/opc/backups/20260810-130518` ,数据库倾倒 `/opt/opc/backups/20260810-130518/opc_platform.sql.gz`,滚动 `/opt/opc-backend.rollback.20260810-130518`,以前的 `/opt/opc/releases/20260810-112153`保留。
 
-Independent postflight confirmed HTTP 200 responses for the public, Assistant, admin, health, and deployed static asset endpoints. The remote current link, three active services, loopback-only 8082 listener, `opc` backend user, and zero candidate unit/environment/database residues were verified. Manual responsive visual acceptance remains the only user-owned acceptance activity; Playwright was not used.
+独立后飞行证实了 HTTP 200对公众，助理，管理员，健康和部署的静态资产终点的响应.远程当前链接，三个活跃服务，仅循环回归 8082听器，`opc`后端用户和零候选环境unit/environment/database残留物被验证.手动响应视觉接受仍然是唯一用户拥有的接受活动;Playwright没有使用。
 
-## Assistant 500ms Motion Continuity Release (2026-08-10)
+## 助理 500ms 运动连续性释放 (2026-08-10)
 
-The workbench runtime/data boundary remains unchanged. The only additional frontend behavior is a staged 500ms pointer transition for the desktop history rail and mobile history drawer: the layout state switches once, then the cover and research desk coordinate with `transform` and `opacity`. This removes layout-thrashing from the reading column while retaining the established 64px collapsed command rail.
+工作桌面 runtime/data 的边界保持不变.唯一的额外前端行为是机电台历史轨道和移动历史抽  的阶段性 500ms指针过渡:布局状态一次切换，然后盖面和研究桌子与`transform` 和 `opacity`协调.这在保留已建立的 64px崩  命令轨道时将布局冲击从阅读列中删除。
 
-The fold path marks extended history content `inert` and `aria-hidden` until it settles, and pointer selection of a mobile history item now follows the same exit transition as the drawer controls. Keyboard invocation remains immediate, reduced motion disables spatial movement, and no Provider/tool/API/research/citation/report/draft/quota contract changes exist.
+折叠路径标记了延长的历史内容 `inert`和 `aria-hidden`,直到它定位，移动历史项的指针选择现在跟随抽  控制相同的出口过渡.键盘调用仍然是立即的，减少运动禁令空间运动，没有Provider/tool/API/research/citation/report/draft/quota合同变化存在.
 
-Targeted history/workspace Vitest passed `20/20`; full frontend Vitest passed `32/32` files and `203/203` tests; the eight package scripts, Vite (`1836` modules), Spring Boot `547` tests (`0` failures, `0` errors, `1` skip) and package, MySQL 8.4 Testcontainers, Python (`126` passed, `7` skipped), syntax, diff, credential, artifact, and ignore gates passed before the one guarded rollout. Production now serves `/opt/opc/releases/20260810-155624`; backup `/opt/opc/backups/20260810-155624`, database dump `/opt/opc/backups/20260810-155624/opc_platform.sql.gz`, rollback `/opt/opc-backend.rollback.20260810-155624`, and previous `/opt/opc/releases/20260810-130518` remain available. Postflight confirmed public/admin/Assistant/health/static HTTP 200, active services, loopback-only 8082, and zero candidate residues.
+目标 history/workspace Vitest通过`20/20`;全端前端 Vitest通过`32/32`文件和`203/203`测试。八个包脚本，Vite (`1836`模块),Spring Boot `547`测试 (`0`失败，`0`错误，`1`跳过) 和包，MySQL 8.4 Testcontainers,Python (`126`通过，`7`跳过),语法，diff,凭证，文物，忽略在一个守护的推出之前通过的门。 现在的生产服务`/opt/opc/releases/20260810-155624`;备份 `/opt/opc/backups/20260810-155624`,数据库倾倒 `/opt/opc/backups/20260810-155624/opc_platform.sql.gz`,回放 `/opt/opc-backend.rollback.20260810-155624`,和之前的 `/opt/opc/releases/20260810-130518`仍然可用。 飞行后确认public/admin/Assistant/health/static HTTP 200,活跃服务，仅循环回归 8082,零候选残留。
 
-## Assistant Inspector And Motion Finish (2026-08-10)
+## 助理检查员和运动完成 (2026-08-10)
 
-The inline authorized-evidence source hash is now a controlled route into the current Run's real citation Inspector. It intercepts only evidence authorized for that Run; ordinary external links retain normal navigation. The report Inspector's top spacing matches the shared surface, and the desktop rail's 500ms transition uses only a pseudo-element boundary while its static border is transparent, preventing double-border tearing. The implementation was developed through public-behavior RED/GREEN coverage and does not alter Provider, tool, API, research, citation authorization, report data, draft, quota, SQL, or JAR behavior.
+现在，在线授权证据来源的哈希是控制路径进入当前运行的真实引用检查员。 它只拦截了该运行授权的证据。普通外部链接保持正常导航。 报告检查器的顶部距离与共享表面相匹配，桌面轨道的 500ms过渡使用只有伪元素边界，而其静态边界是透明的，防止双边界撕裂。 实施通过公共行为 RED/GREEN覆盖开发,并不会改变提供商，工具，API,研究，引用授权，报告数据，草案，配额，SQL或JAR的行为。
 
-Frontend Vitest passed `32` files / `206` tests, seven npm package scripts, and Vite (`1836` modules). Spring passed `547` tests with `0` failures/errors and `1` skipped, including MySQL 8.4 Testcontainers `80/80`; JAR packaging, Python `133` with `7` skips, explicit MySQL `7/7`, syntax, diff, secret, artifact, and `.codegraph/` checks passed. One frontend-only atomic release switched production to `/opt/opc/releases/20260810-183007` with frontend hash `4ba885...c54b`; `/opt/opc/releases/20260810-155624` remains the atomic rollback release. No migration or new database backup was required. Public, `/assistant`, administrator login/settings, `/api/health`, and new JavaScript/CSS assets returned HTTP 200; services are active, Nginx is valid, and 8082 remains loopback-only.
+前端维特斯通过`32`文件/`206`测试，七个npm包脚本和Vite (`1836`模块。 春季通过了 `547`测试，包括`0` failures/errors和`1`跳过，包括MySQL 8.4Testcontainers `80/80`;JAR包装，Python `133`与`7`跳过，明确的 MySQL `7/7`,语法，分歧，秘密，文物以及`.codegraph/`检查。 一个仅在前端的原子释放将生产转换为 `/opt/opc/releases/20260810-183007`,以前端哈希 `4ba885...c54b`;`/opt/opc/releases/20260810-155624`仍然是原子滚动释放。 没有需要迁移或新的数据库备份。 公开，`/assistant`,管理员 login/settings, `/api/health`和新 JavaScript/CSS资产返回HTTP 200;服务是活跃的，Nginx有效的，并且8082仍然只有循环回归。
 
-## Assistant Sidebar Motion Handoff Release (2026-08-11)
+## 助理侧行动作转移发布 (2026-08-11)
 
-The current visual-only release does not change the AI runtime, Provider settings, prompt/tool protocol, authorized evidence handling, citations, reports, quotas, drafts, APIs, or database schema. It fixes a client-side desktop rail sequence shown in a 59fps user recording: a fluid-width command had remained visible while its parent rail narrowed, creating apparent stretch and a terminal snap.
+现在的仅视觉版本不会改变人工智能运行时间，提供商设置，prompt/tool 报告，报价，配额，草案 APIs它修复了在一个客户端侧的桌面轨道序列 59用户录音:一个流体宽度命令仍然可见，而其主轨线则缩小，从而产生明显的拉伸和终端截图。
 
-The pointer path now completes a 120ms handoff to a fixed 44px command before `history-collapsed` begins the 500ms rail transition. Expansion keeps the same compact command until 320ms, at which point the wide command, history content, and their semantic access return together through interruptible 160ms transitions. Keyboard and reduced-motion paths stay immediate; the existing 375px/768px drawers, 1024px desktop Inspector, focus management, and 44px touch targets remain covered.
+指示路径现在完成一个 120ms转移到一个固定的 44px命令之前，`history-collapsed`开始500ms轨道过渡。 扩展将保持相同的紧  命令直到 320ms,此时宽度命令，历史内容和它们的语义访问通过可打断的 160ms过渡重新结合在一起。 键盘和运动减少的路径保持立即。现有 375px/768px抽  , 1024px桌面检查器，焦点管理和 44px触摸目标仍然覆盖。
 
-The release gate passed frontend Vitest `32/218`, eight frontend scripts, Vite (`1836` modules), Spring `549` with `0` failures/errors and `1` explicit skip, MySQL 8.4 runner `81/81` with no current-run container, executable JAR packaging, Python `126` passed plus `7` opt-in skips and explicit migration `7/7`, syntax, diff, high-confidence credential, build-artifact, motion, and `.codegraph/` ignore checks. One frontend-only atomic release switched production to `/opt/opc/releases/20260811-032203`; frontend hash `cd42620b363ac4ec8e8e3d08e0be4522e6ac212caaecb11478a7670c9e1692a1`; retained rollback release `/opt/opc/releases/20260811-014621`. No migration, Provider probe, or database backup was required. Public, Assistant, administrator login/settings, health, and the deployed Assistant JavaScript asset returned HTTP 200; preflight still reports active services, valid Nginx, one loopback-only backend listener, and the `opc` service user.
+发布门通过前端Vitest `32/218`,八个前端脚本，Vite (`1836`模块),春季 `549`与 `0` failures/errors和 `1`明确跳转，MySQL 8.4跑步者 `81/81`没有当前运行容器，可执行的 JAR包装，Python `126`加上 `7`选择跳转和明确迁移 `7/7`,语法，diff,高信心凭证，构建-文物，运动，和 `.codegraph/`忽略检查。 一个仅在前端的原子版本将生产转换为 `/opt/opc/releases/20260811-032203`;前端哈希 `cd42620b363ac4ec8e8e3d08e0be4522e6ac212caaecb11478a7670c9e1692a1`;保留了反弹版本 `/opt/opc/releases/20260811-014621`. 没有需要迁移，提供商探测或数据库备份。 公众，助理，管理员 login/settings,健康和部署的助理 JavaScript资产返回HTTP 200;飞机前仍然报告活跃服务，有效的Nginx,一个仅循环后端听器以及`opc`服务用户。
 
-## Assistant Rail Rendering Closure (2026-08-11)
+## 助理铁路转运关闭 (2026-08-11)
 
-This follow-up changes no AI readiness boundary: it does not alter the Provider, prompts, tools, run state machine, evidence authorization, citations, reports, quotas, drafts, APIs, schema, or backend package. It replaces only the desktop history rail rendering choreography so the one real New Research command and the native grid rail stay in one continuous coordinate system.
+这种后续操作不会改变人工智能准备的界限:它不改变提供商，提示，工具，运行状态机，证据授权，引用，报告，配额，草案，APIs,方案或后端包。 它只取代了桌面历史轨道  染编程，因此一个真正的新研究命令和本地网路轨道保持在一个连续坐标系统中。
 
-Focused Assistant tests passed `106/106`, complete frontend Vitest passed `32/223`, and the production build plus existing Spring/MySQL/JAR/Python/repository release gates passed. One frontend-only atomic switch moved `/opt/opc/current` to `/opt/opc/releases/20260811-035739` (frontend hash `2fe7f6b790a2d42900496f7b86a1ce41a841ec7bf4880981ffea0d4d9467980b`); `/opt/opc/releases/20260811-032203` remains the rollback release. No migration, AI probe, or database backup was applicable. Public, Assistant, administration, health, and deployed static-asset postflight probes returned HTTP 200.
+专注助理测试通过 `106/106`完整前端Vitest通过 `32/223`产量建设和现有 Spring/MySQL/JAR/Python/repository 通过了释放门。 一个只前端的原子开关移动 `/opt/opc/current` 至 `/opt/opc/releases/20260811-035739` (前端散列) `2fe7f6b790a2d42900496f7b86a1ce41a841ec7bf4880981ffea0d4d9467980b`); `/opt/opc/releases/20260811-032203` 没有迁移，人工智能探测器或数据库备份可用.公众，助理，管理，健康和部署的静态资产后飞行探测器返回 HTTP 200.
 
-## Public Archive And University OPC UI Follow-up (2026-09-01)
+## 公开档案和大学 OPC UI 关注 (2026-09-01)
 
-This follow-up does not change AI readiness. It does not add a Provider, prompt, tool protocol, retrieval path, Agent state transition, evidence/citation rule, quota behavior, model configuration, or backend response shape. `UniversityOpcView` continues to render only the existing public preview API response and its real source URLs; pagination is a client-side visibility boundary over that already-authorized response.
+这种后续操作不会改变AI的准备性.它不添加提供商，提示器，工具协议，检索路径，代理状态过渡，evidence/citation规则,配额行为，模型配置或后端响应形状。 `UniversityOpcView`继续仅呈现有的公共预览 API响应及其实际来源 URLs;页面化是客户端对已授权的响应的可见度边界。
 
-The only AI-adjacent release consideration is regression protection. The final frontend, Python, repository, non-container Spring, and packaging gates pass, but the required MySQL 8.4/Testcontainers gate cannot start because the workstation has no Docker CLI/service or registered WSL distribution. Under the user's explicit instruction, the initial frontend-only atomic release completed to `/opt/opc/releases/20260901-235819`, the bilingual University navigation closure followed at `/opt/opc/releases/20260902-003155`, the mobile rail correction reached `/opt/opc/releases/20260902-081330`, and the shared navigation typography correction is current at `/opt/opc/releases/20260902-235323` with `/opt/opc/releases/20260902-081330` retained for rollback. No AI runtime, Provider, database, migration, or Assistant behavior changed. The unexecuted MySQL gate remains a documented residual risk, not a pass.
+只有AI相邻的释放考虑是回归保护。 最后的前端，Python,仓库，非容器春季和包装门通过，但所需的 MySQL 8.4/Testcontainers门无法启动,因为工作站没有Docker CLI/service或注册的 WSL分布。 根据用户的明确指示，最初只完成前端原子版本在 `/opt/opc/releases/20260901-235819`,双语大学导航关闭于 `/opt/opc/releases/20260902-003155`,移动轨道修正达到 `/opt/opc/releases/20260902-081330`,共享导航类型校正是目前在 `/opt/opc/releases/20260902-235323`和`/opt/opc/releases/20260902-081330`保留用于反弹。 没有人工智能运行时间，提供商，数据库，迁移或助理行为改变。 没有执行的 MySQL门仍然是一个记录的余额风险，而不是一个通行。

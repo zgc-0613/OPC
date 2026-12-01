@@ -14,7 +14,7 @@ from openpyxl import load_workbook
 
 DEFAULT_CASE_XLSX = Path(r"D:\qq文件\人工智能OPC案例汇总_0923新增.xlsx")
 DEFAULT_UNIVERSITY_XLSX = Path(r"D:\qq文件\高校OPC数据集_0923.xlsx")
-DEFAULT_OUT = Path("outputs/data-import-20260929")
+DEFAULT_OUT = Path("outputs/archive/combined-import/V2-20260929")
 BATCH = "data-import-20260929"
 CASE_REVIEWER = "excel-import-20260929"
 ACCESS_DATE = "2026-09-29"

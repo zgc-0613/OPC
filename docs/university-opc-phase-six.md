@@ -1,103 +1,103 @@
-# University OPC Public Archive Delivery
+# 高校 OPC 公共资料页交付
 
-Date: 2026-09-02  
-Scope: public-home high-density layout and the existing `06 高校 OPC` archive route  
-Status: frontend-only release deployed under explicit user authorization; Docker/Testcontainers prerequisite remains an unexecuted residual gate
+日期：2026-09-02
 
-## Scope And Boundary
+范围为公众站首页的高分辨率布局和现有 `06 高校 OPC` 资料页。当时仅发布前端。Docker／Testcontainers 集成验证仍待具备环境后执行。
 
-This is a public-frontend coherence pass. It keeps the existing Vue 3/Vite public archive, Spring Boot public API, MyBatis-Plus/MySQL data path, and Prisma Light visual language. It does not change Assistant behavior, add an AI Provider, mutate source data, create a new public API, change a migration, or alter authentication.
+## 范围和限制
 
-`UniversityOpcView` continues to fetch the existing `/api/public/university-opc` response. Its data remains explicitly labelled as a static preview for verification and is not written by this page. Source links remain the response's real `sourceUrl` values, opened as external links with `noopener noreferrer`.
+这是一个公共前端连贯性通行.它保留了现有的Vue 3/Vite公开档案,Spring Boot公开 API,MyBatis-Plus/MySQL数据路径和Prisma Light视觉语言。 它不会改变助理行为，添加AI提供商，突变源数据，创建新的公众 API,更改迁移或改变身份验证。
 
-## Problems Addressed
+`UniversityOpcView`继续获取现有的`/api/public/university-opc`响应.其数据仍然被明确标记为静态预览进行验证，并不是由本页面写的.源链接仍然是响应的实际`sourceUrl`值，以`noopener noreferrer`开放作为外部链接。
 
-- The public home was constrained by an archive-width shell on high-resolution displays. The contact/footer combination could use viewport-oriented padding inside a capped parent, producing an undersized reading column.
-- `06 高校 OPC` did not share the numbered public-navigation treatment used by `01` through `05`, despite already containing four real archive destinations.
-- The first grouped-navigation pass still left `06` with a one-row trigger, a different inactive gray pair, and Chinese-only expanded rows. At a mobile breakpoint after a desktop collapse, the group could also remain visually collapsed because its desktop hide rule won the cascade.
-- The university page rendered the complete filtered result set. Users could not choose a readable page size or move through a bounded result page.
-- Dense, small fixed typography made the university content feel underscaled on 1440px-and-larger displays while long content still needed to remain safe on smaller screens.
+## 解决问题
 
-## Information Architecture
+- 公共住宅被高分辨率显示器上限制了档案宽度。 contact/footer组合可以使用面向视角的填充,在封闭的母体内产生一个小读数列。
+- `06 高校 OPC`没有分享在`01`到 `05`期间使用的数字化公共导航处理，尽管已经包含了四个真正的档案目的地。
+- 首个集团导航通行仍然离开 `06` 一排触发器，不同的不活跃的灰色对和仅限于中国扩展的队列.在桌面崩  后的移动断点上，该组也可以保持视觉崩  ,因为其桌面隐藏规则赢得了  台。
+- 校园页面显示了完整的过  结果集.用户无法选择可读的页面大小或通过一个有限的结果页面移动。
+- 密集的，小的固定类型使得大学内容在 1440px和更大的显示屏上感到强调，而长内容仍然需要在较小的屏幕上保持安全。
 
-The public archive keeps its original route ownership. `06 高校 OPC` is a navigation group, not a new dashboard:
+## 信息架构
 
-| Area | Retained behavior | Delivery behavior |
+公共档案保留了其原始路线所有权。 `06 高校 OPC`是一个导航组，而不是一个新的仪表板:
+
+| 区域 | 保持行为 | 交货行为 |
 | --- | --- | --- |
-| Public navigation | Existing routes and active state | `06` adopts the same numbered, two-line archive visual structure and opens a compact submenu |
-| University categories | `communities`, `support`, `activities`, `cases` query destinations | The group exposes these same four RouterLink targets with Chinese titles and English subtitles, and keeps the current category marked active |
-| Data workspace | Existing filters, static-preview notice, source anchors | Rows are paged locally after the real API response is filtered |
-| Source access | Existing real response URL | A source remains a normal external anchor; no click interception or generated citation is added |
+| 公共航行 | 现有航线和活动状态 | `06`采用相同的编号，两行档案视觉结构并打开一个紧  的子菜单 |
+| 大学类别 | 查询目的地 `communities`, `support`, `activities`, `cases` | 该集团将这些相同的四个目标 RouterLink 暴露在中国标题和英语字幕下，并保持当前类别已标记为活跃 |
+| 数据工作区 | 现有过  器，静态预览通知，源  | 实际的 API响应过  后，行被本地页面化 |
+| 源访问 | 现有实际反应 URL | 源仍然是正常的外部  ;没有点击截获或生成引用添加 |
 
-## Pagination Behavior
+## 页面阅读行为
 
-The page offers `10`, `20`, and `50` rows per page. Only the selected page is rendered. Previous/next controls are disabled at the appropriate bounds, a bounded page-number window is exposed, and the current page carries `aria-current="page"`.
+页面每页提供`10`, `20`和 `50`行.只有选择的页面才会呈现出来.在适当的边界中禁用Previous/next控制,一个有限的页面号码窗口被曝光，当前页面包含`aria-current="page"`.
 
-Changing the active category, province, evidence grade, keyword, or page size returns the user to page one. If a filtered result has no rows, the existing empty state remains and no pagination controls are presented. This preserves the existing filter semantics and avoids presenting a partial page as a complete search result.
+改变主动类别，省级，证据等级，关键字或页面大小将用户返回第一个页面.如果过  结果没有行列，现有空状态仍然存在，并没有表达页面控制.这可以保护现有的过  语义，避免作为完整的搜索结果呈现部分页面。
 
-## Layout And Responsive Rules
+## 布局和应对规则
 
-At `1440px` and above, the public archive can use a wider measured content rail, the University OPC reading area can grow to a bounded desktop width, and headings/body type gain physical scale without changing their Chinese font or Bookman numeric treatment. At `2000px` and above, the archive and University measures gain a second bounded increment rather than filling the monitor edge-to-edge.
+在 `1440px`及以上，公共档案可以使用更广泛的测量内容轨道，大学 OPC阅读区域可扩大到有限的桌面宽度，并且 headings/body类型在不改变其中国字体或书曼数值处理的情况下获得物理规模.在 `2000px`和以上，档案和大学措施获得第二次限制增长而不是填充显示器边缘至边缘。
 
-At intermediate desktop widths, the university page remains inside a safe 1240px-oriented content measure. Existing narrow-screen breakpoints preserve a two-column stat/category grid before the filter controls and footer collapse to one column. Long URL, mixed-language, and record content use bounded wrapping so the page does not create horizontal viewport overflow.
+在中间桌面宽度，大学页面仍然存在于一个安全柜中 1240px现有窄屏断点保留两个列 stat/category 过  器控制和脚下倒塌到一个列。 URL页面不会产生水平视频端过度。
 
-The home footer uses stable `minmax(0, ...)` grid tracks on desktop and one column on narrow viewports. The University trigger and expanded rows use the same 68px two-line rhythm as the ordinary desktop archive links. At `<=900px`, they use the drawer's 58px touch-safe rhythm and explicitly restore title, Chevron, and submenu content even if the shell was collapsed at a wider viewport. The document does not claim manual visual acceptance at 375px, 768px, 1024px, or high-density desktop; those remain required before final acceptance.
+家庭脚本使用桌面上稳定的 `minmax(0, ...)`网格轨道和狭窄的视角端上的一列。 校关和扩展行使用相同的 68px 像普通的桌面档案链接一样。 截止时 `<=900px`他们用抽  的 58px 直接恢复标题，Chevron和子菜单内容，即使在更宽的视角上被  缩。 该文件不要求在 375px, 768px, 1024px 或高密度桌面上手动视觉接受。这些仍然需要在最终接受之前。
 
-## Menu, Motion, And Accessibility
+## 菜单，运动和可访问性
 
-The submenu uses the existing Vue `Transition` surface with a short opacity/transform entrance and exit. Pointer interaction can close it through the trigger, an outside pointer, or a submenu choice; Escape closes it from the trigger or document handler. Reduced-motion preferences disable the spatial transition.
+亚菜单使用现有的Vue `Transition`表面，具有短的 opacity/transform入口和出口.指针交互可以通过触发器关闭它,外部指针或子菜单选择。逃跑将其从触发器或文档处理器关闭.减少运动偏好禁用空间过渡。
 
-The controls remain semantic: navigation uses `nav`, the disclosure uses a `button` with `aria-expanded` and `aria-controls`, pagination uses a labelled `nav`, page-size selection has a label, disabled bounds remain visible, and source URLs stay keyboard-accessible anchors. The desktop hover treatment is restricted to fine hover pointers.
+控制仍然有意义:导航使用 `nav`,披露使用 `button` 与 `aria-expanded` 和 `aria-controls`,使用一个标签 `nav`页面大小选择有标签，残疾的边界仍然可见，URLs 机桌  接处理仅限于微型  接指针。
 
-## Component And API Compatibility
+## 组件和API兼容性
 
-| File | Responsibility in this pass |
+| 文件 | 在此许可证的责任 |
 | --- | --- |
-| `opc-frontend/src/layouts/MainLayout.vue` | Keeps the existing public shell and implements the `06 高校 OPC` grouped navigation, four real bilingual submenu labels, and close behavior |
-| `opc-frontend/src/views/UniversityOpcView.vue` | Paginates already-fetched preview records and exposes accessible pagination controls |
-| `opc-frontend/src/styles/prisma.css` | Adds high-density public/university proportions, the numbered submenu treatment, responsive constraints, and reduced-motion rules |
-| `opc-frontend/src/styles/global.css` | Corrects home contact/footer width and padding geometry |
-| `opc-frontend/src/layouts/__tests__/MainLayout.spec.js` | Covers bilingual submenu content, archive typography/state CSS contracts, mobile collapsed-to-drawer recovery, visible shell, and keyboard submenu close behavior |
-| `opc-frontend/src/views/__tests__/UniversityOpcView.spec.js` | Covers page-size limits, page movement, filter reset, real source URLs, and high-density CSS contract |
-| `opc-frontend/src/views/__tests__/HomeViewResponsive.spec.js` | Covers fluid home shell, stable footer tracks, and wrapping contact-link contract |
+| `opc-frontend/src/layouts/MainLayout.vue` | 保持现有的公共  ,并实现`06 高校 OPC`集团导航，四个真正的双语子菜单标签和密切行为 |
+| `opc-frontend/src/views/UniversityOpcView.vue` | 页面化已获取的预览记录，并揭示可访问页面化控制 |
+| `opc-frontend/src/styles/prisma.css` | 增加高密度 public/university比例,编号子菜单处理，响应限制和运动减少规则 |
+| `opc-frontend/src/styles/global.css` | 修改contact/footer的家宽和填充几何 |
+| `opc-frontend/src/layouts/__tests__/MainLayout.spec.js` | 涵盖双语子菜单内容，档案合约 typography/state CSS,移动崩  到抽  恢复，可见的 Shell 和键盘子菜单接近行为 |
+| `opc-frontend/src/views/__tests__/UniversityOpcView.spec.js` | 包含页面尺寸限制，页面移动，过  器重置，真源 URLs和密度高的合同 CSS |
+| `opc-frontend/src/views/__tests__/HomeViewResponsive.spec.js` | 覆盖液体家庭  ,稳定的脚跟轨道和包装接触链合同 |
 
-No backend controller, DTO, service, mapper, database table, migration, deployment API, or Assistant component is part of this change. Existing public API consumers remain compatible because the API response shape is untouched.
+没有后端控制器，DTO,服务，地图表，数据库表，迁移，部署 API或助理组件是这一变化的一部分.现有的公共 API消费者仍然兼容，因为API响应形状未被触及。
 
-## Verification Record
+## 验证记录
 
-Completed local evidence is:
+填写的本地证据是:
 
-- Focused University/navigation Vitest: `4/4` passing after the mobile rail correction.
-- Complete frontend Vitest: `37` files / `244` tests passing.
-- All eight existing frontend contract-script commands: passing.
-- Vite production build: passing.
-- Python discovery: `133` passing, `7` designed MySQL opt-in skips; Python syntax, `git diff --check`, high-confidence credential scan, build-artifact tracking, and `.codegraph/`/local-secret ignore checks: passing.
-- Spring Boot JAR packaging: passing. The full suite reached `470` passing tests and `1` explicit skip before the Docker-backed class failed to initialize.
+- 焦点 University/navigation 快速测试: `4/4` 在移动轨道纠正后通过。
+- 完整前端Vitest: `37`文件 / `244`测试通过。
+- 现在所有的八个前端合同脚本命令都通过了。
+- 快速生产:通过。
+- Python发现: `133`通过，`7`设计MySQL选择跳转。Python语法，`git diff --check`高可靠度的凭证扫描，构建-文物跟踪，和`.codegraph/`/local-secret忽略检查:通过。
+- 春季启动 JAR包装:通过.完整套件在Docker支持的类未能初始化之前达到`470`通过测试和`1`明确跳转。
 
-The required full Spring Boot invocation has `1` error only because `PhaseOneMySqlIntegrationTest` cannot initialize Testcontainers. `python scripts/run_phase_one_mysql_test.py --label university-opc-release` and the opt-in MySQL migration suite stop before executing because `docker.exe` is unavailable. Direct checks found no Docker CLI, Docker service, Docker Desktop installation, or registered WSL distribution. This is an external workstation prerequisite, not an application assertion or an API/data failure.
+需要的 Spring Boot 的全部调用 `1` 仅因为 `PhaseOneMySqlIntegrationTest` 无法初始化Testcontainers 。 `python scripts/run_phase_one_mysql_test.py --label university-opc-release` 选择加入 MySQL 迁移套件在执行之前停止，因为 `docker.exe` 直接检查发现没有Docker CLI机器服务，机器桌面安装或注册 WSL 对于应用程序的要求，这是一个外部工作站的先决条件。 API/data 失败。
 
-## Release Plan And Manual Review
+## 发布计划和手册审查
 
-Because the change is public frontend only, deployment uses the repository's existing frontend atomic workflow and must not create repeated candidate releases, run a migration, send a real Provider workload, or disclose credentials. The original pagination release completed on 2026-09-01. After the reported `06` visual mismatch was corrected, the initial bilingual-navigation follow-up completed on 2026-09-02; a later mobile-rail correction is recorded below:
+由于变化仅是公共前端，因此部署使用仓库现有的前端原子工作流程，不得创建重复候选版本，运行迁移，发送真正的提供商工作负载或披露凭证。 页面化版本于 2026-09-01完成。 在报告的 `06`视觉不匹配后，初始双语导航跟踪完成于 2026-09-02;下面记录了后来移动轨道纠正:
 
-- Initial bilingual-navigation production release: `/opt/opc/releases/20260902-003155`
-- Initial retained atomic rollback release: `/opt/opc/releases/20260901-235819`
-- Initial frontend index SHA-256: `2c2c68af3ba5a93b5bda7a60090a4c6cbc4d8a93f262b8a43adff5f819141b91`
-- No migration, candidate loop, Provider request, database backup, backend restart, or external data write occurred.
-- Postflight HTTP `200`: public home, `/assistant`, administrator login, `/api/health`, and the deployed main JavaScript asset. That asset contains all four bilingual University submenu strings. Nginx and the loopback-only `opc-backend.service` remained active.
+- 双语导航生产的初步发布: `/opt/opc/releases/20260902-003155`
+- 首次保留的原子弹回放: `/opt/opc/releases/20260901-235819`
+- 首发前端指数 SHA-256: `2c2c68af3ba5a93b5bda7a60090a4c6cbc4d8a93f262b8a43adff5f819141b91`
+- 没有迁移，候选循环，提供商请求，数据库备份，后端重启或外部数据写。
+- 部署后检查 HTTP `200`:公寓，`/assistant`,管理员登录，`/api/health`,以及部署的主要JavaScript资产.该资产包含四个双语大学子菜单字符串.Nginx和仅循环回归的`opc-backend.service`仍然活跃。
 
-### Mobile Rail Follow-up (2026-09-02)
+### 移动铁路跟踪 (2026-09-02)
 
-The 375px drawer reproduction exposed an intrinsic-width collapse in the bilingual 06 submenu. The submenu now uses the full drawer rail after its 34px archive indent, removes the inherited pseudo-number column, and keeps Chinese/English labels on readable lines with ellipsis fallback. This follow-up was released once to `/opt/opc/releases/20260902-081330`; `/opt/opc/releases/20260902-003155` is the atomic rollback release and the deployed frontend index hash is `6235336ba392fee6dfc5f575f855835b69e535a11f75a43bdd20605c4e0deae8`. No backend, migration, AI Provider, or database state changed.
+由于375px抽  复制，双语 06子菜单的内在宽度崩  . 现在，子菜单使用了34px档案印段后的全抽  轨道，删除遗传伪数字列，并将 Chinese/English标签放在可读的线上. 这次后续发布一次到 `/opt/opc/releases/20260902-081330`; `/opt/opc/releases/20260902-003155`是原子滚动释放，部署的前端索引哈希为 `6235336ba392fee6dfc5f575f855835b69e535a11f75a43bdd20605c4e0deae8`. 没有后端，迁移，人工智能提供商或数据库状态发生变化。
 
-The MySQL 8.4/Testcontainers gate remains unexecuted because the workstation has no usable Docker runtime. After Docker Desktop or an equivalent compatible Docker runtime is available, rerun the existing MySQL runner to close that residual test gap; do not treat its absence as a passed test or trigger another deployment merely to close it.
+由于工作站没有可用的Docker运行时间，MySQL 8.4/Testcontainers门仍然未执行.Docker桌面或相应的兼容Docker运行时间后,重新启动现有的MySQL运行器以关闭剩余测试差距。不要把其缺失视为通过的测试，或者仅仅是为了关闭它而触发另一个部署。
 
-### Shared Navigation Typography Follow-up (2026-09-02)
+### 共同导航类型图表跟踪 (2026-09-02)
 
-The reported `06` font mismatch came from a separate line-height declaration rather than a different downloaded font: numbered titles inherited `1.5`, while the University title forced `1.2`. Numbered archive titles and the University trigger now share one explicit `Noto Serif SC` / Songti family, `14px` size, `760` weight, and `1.5` line height. Their subtitles share the same family, `11px` size, `1.2` line height, and Prisma quiet color. No route, menu behavior, API response, or data changed.
+报告的 `06`字体不匹配来自单独的线高度声明，而不是不同的下载字体:编号的标题继承了 `1.5`,而大学标题强制`1.2`. 编号的档案标题和大学触发器现在共享一个明确的 `Noto Serif SC` / Songti家族，`14px`大小，`760`重量，和 `1.5`线高度。 他们的字幕是相同的，`11px`大小，`1.2`线高，和Prisma安静颜色。 没有路线，菜单行为，API响应或数据改变。
 
-The Red/Green typography contract test failed before the shared rule and passed afterward. Focused `MainLayout` tests passed `5/5`, complete Vitest passed `37` files / `245` tests, Vite production build passed, and `git diff --check` passed. One frontend-only atomic deployment switched production to `/opt/opc/releases/20260902-235323`; `/opt/opc/releases/20260902-081330` is the rollback target and the frontend index SHA-256 is `67c6154a427e8cb9a9566793f04dd136710f9b09e96db04de1243e88270221df`. Public home, `/university-opc`, `/assistant`, administrator login, `/api/health`, and the new CSS asset returned HTTP `200`.
+在共享规则之前，Red/Green 类型学合同测试失败了，之后通过。 重点突出 `MainLayout` 通过测试 `5/5`,完整Vesta通过 `37` 文件 / `245` 测试，Vite生产结构通过。`git diff --check` 通过。 仅一个前端核部署将生产转换为 `/opt/opc/releases/20260902-235323`; `/opt/opc/releases/20260902-081330`是反弹目标，而前端指数 SHA-256是 `67c6154a427e8cb9a9566793f04dd136710f9b09e96db04de1243e88270221df`. 公共住宅，`/university-opc`, `/assistant`,管理员登录，`/api/health`,以及新的 CSS资产返回HTTP `200`.
 
-The current production release is `/opt/opc/releases/20260902-235323`; its atomic rollback target is `/opt/opc/releases/20260902-081330` and its frontend index SHA-256 is `67c6154a427e8cb9a9566793f04dd136710f9b09e96db04de1243e88270221df`.
+目前的生产版本是 `/opt/opc/releases/20260902-235323`核反弹目标是 `/opt/opc/releases/20260902-081330` 及其前端指数 SHA-256 是 `67c6154a427e8cb9a9566793f04dd136710f9b09e96db04de1243e88270221df`.
 
-Manual acceptance still needs the public home and `/university-opc` checked at 375px, 768px, 1024px, 1440px, and a high-density desktop viewport. Check the menu disclosure/close paths, long source/title wrapping, the three page sizes, selected page focus/current-page state, filter reset, footer wrapping, and ordinary external source-link navigation.
+需要公众家和 `/university-opc` 检查时 375px, 768px, 1024px, 1440px查看菜单，请参阅 disclosure/close 长 source/title 包装，三个页面大小，选定的页面 focus/current-page 状态，过  器重置，脚本包装和普通的外部源链接导航。

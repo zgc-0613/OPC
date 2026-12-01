@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'outputs/policy-live-link-screening-20260829'
+OUT = ROOT / 'outputs/archive/policy-review/V3-20260829'
 TEXT_OUT = OUT / 'texts'
 OUT.mkdir(parents=True, exist_ok=True)
 TEXT_OUT.mkdir(parents=True, exist_ok=True)
@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
 
 
 def load_deploy():
-    spec = importlib.util.spec_from_file_location('opc_deploy', ROOT / '.codex_deploy_opc.py')
+    spec = importlib.util.spec_from_file_location('opc_deploy', ROOT / 'scripts' / 'deploy_opc.py')
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)

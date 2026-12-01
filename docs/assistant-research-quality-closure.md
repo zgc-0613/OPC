@@ -1,133 +1,133 @@
-# Assistant Research Quality And Evidence Workspace Closure
+# 研究助手质量验收记录
 
-Date: 2026-07-26  
-Scope: research orchestration, verified evidence presentation, retrieval quality, low-height usability, settlement atomicity and deployment recovery.
+日期：2026-07-26
+范围:研究调整，验证证据的呈现，检索质量，低高度可用性，定居点原子性和部署恢复。
 
-## Root causes and fixes
+## 根本原因和解决方案
 
-The remaining Composer clipping came from mixed sizing ownership below an otherwise bounded route. `MainLayout`, the Assistant content shell and workspace now pass a real `100vh`/`100dvh` height through `height: 100%` and `min-height: 0`; `research-desk` is a vertical flex container. Header, research profile and Composer use non-shrinking rows, and only the conversation owns remaining-space vertical scrolling.
+剩下的 Composer剪辑来自以其他方式限制的路线下面混合尺寸所有权。 `MainLayout`,助理内容  和工作区现在通过 `100vh`/`100dvh` 的真实高度到 `height: 100%` 和 `min-height: 0`; `research-desk` 是一个垂直柔软容器.标题，研究配置文件和 Composer 使用非缩小行列，只有对话拥有剩余空间垂直滚动。
 
-Assistant commands lacked a consistent visible hierarchy. Secondary commands now use paper backgrounds and neutral 1 px borders; cancel/stop uses a restrained deep-red border; all relevant commands define hover, focus-visible, active and disabled states. Coarse-pointer controls are at least 44 px without globally enlarging desktop UI.
+助手命令缺乏一致的可见层次结构.二级命令现在使用纸质背景和中性 1 px边界。cancel/stop使用一个被限制的深红色边界;所有相关命令定义浮动，焦点可见，活跃和禁用状态.粗  指针控制至少是44 px没有全球扩大桌面UI.
 
-The runtime exposed tool counts and citations but no user-oriented research-material contract. The new evidence service reauthorizes the Run owner, reads only completed tool audits, reloads current case/policy/source rows, enforces published plus verified status, deduplicates and caps each type at 12, bounds all text, and accepts only safe HTTP(S) origins. Changed evidence becomes an unavailable marker instead of returning stale content.
+运行时间暴露的工具数量和引用，但没有用户导向的研究材料合同.新证据服务重新授权了运行所有者，只阅读完成的工具审计，重载当前 case/policy/source 行，执行发布加上验证状态，将每个类型进行排版和盖顶到 12,限制了所有的文本，并接受只有安全的 HTTP(S) 原始.改变的证据成为不可用标记而不是返回陈旧内容。
 
-The earlier orchestration could be protocol-correct while spending a model completion on each tool choice and producing shallow answers. `agent-research-v2` uses one closed plan, deterministic bounded tool execution and one structured synthesis. Planning consumes venture type, region, canonical industry, stage, budget, goal, resources and recent allowed context. Dependent source/comparison tools can use only IDs authorized earlier in the same Run.
+早期的编排可以是正确的协议，同时在每个工具选择上花费模型完成并产生浅答案。 `agent-research-v2`使用一个闭式计划，确定性有限的工具执行和一个结构化的合成.规划消耗了风险类型，地区，可行业，舞台，预算，目标，资源和最近允许的环境.依赖的source/comparison工具只能使用IDs授权于同一运行中之前.
 
-Hubei case retrieval previously filtered only the selected province row. It now includes descendant regions such as Wuhan. Policy lookup orders descendants, selected region and ancestors/national context. Exact industry-tag matches no longer depend on a duplicate title/body keyword. Coverage is now `sufficient`, `partial` or `insufficient`; partial verified material still produces a bounded answer.
+湖北案例检索之前仅过  选定的省级行.现在包括武汉等后裔地区.政策搜索命令后代，选择的区域和ancestors/national文本.确切的产业标签匹配不再取决于重复 title/body关键字.覆盖范围现在是`sufficient`,`partial`或`insufficient`;部分验证材料仍然产生有限答案。
 
-Provider Call settlement and Run usage could partially commit in separate transaction paths. `AgentProviderSettlementService` uses an independent transaction and a locked Call row to update both records atomically, replace estimates with actual usage once, and roll back on any Run reconciliation failure. Cancellation continues to suppress answer delivery while retaining only the state required for usage settlement.
+模型服务调用和运行使用可能部分在单独的交易路径中进行承诺。 `AgentProviderSettlementService` 使用独立的交易和锁定的调用列，以原子更新两个记录，一次取代实际使用的估计，并推翻任何 Run和解失败.取消继续抑制响应交付，同时保留仅需要用于使用调整状态。
 
-Deployment recovery could replace the first failure with a later reconnect, shutdown, rollback or cleanup exception. Every recovery stage now adds a fixed secret-free note to the original exception and rethrows that primary failure.
+部署恢复可以用后来的重新连接，关闭，倒车或清理例外取代第一个故障。 每个恢复阶段都会将固定无秘密的注释添加到原始异常中，并将该主要失败丢弃。
 
-The first production attempt exposed a real V2 response-budget defect: planning and synthesis both received the combined plan/tool/final schema and complete tool catalog, and the final schema permitted overly large section arrays. The probe ended with `TRUNCATED_RESPONSE`; the deployment gate rolled production back to `20260726-092000`. JSON-plan mode now uses a plan-only first-round schema and a final-only second-round schema, replaces the tool-planning system message before synthesis, and enforces compact per-field and cross-section totals. Agent requests now declare 1600 for planning and 3200 for synthesis under the configured aggregate Run limit. Other AI capabilities still use the administrator's shared output setting.
+第一次生产尝试暴露了真正的V2响应预算缺陷:规划和合成都获得了合并 plan/tool/final方案和完整工具目录,最终方案允许过于大的部分阵列。 探测器在 `TRUNCATED_RESPONSE`结束。部署门将生产恢复到 `20260726-092000`. JSON-计划模式现在使用了仅计划的第一轮方案和最后的第二轮方案，在合成之前取代了工具规划系统信息，并执行每场和横断总数。 代理要求现在在配置的总运行限制下宣布 1600进行规划和 3200进行合成。 其他AI功能仍然使用管理员共享输出设置。
 
-The third candidate completed within budget but the gate rejected it as `UNCITED_FACT`. The external result Schema had allowed an empty `sourceIds` array for a factual statement while the authoritative server validator required at least one current-run source. Evidence statements now use a closed `oneOf`: `fact` requires a non-empty source list, while `inference` and `methodology` may omit it. The synthesis prompt states the same constraint, and the failed candidate again rolled back to `20260726-092000`.
+据报道，该项目已在预算范围内完成。 `UNCITED_FACT`. 外部结果方案允许一个空格的 `sourceIds`数组进行事实声明，而权威服务器验证器需要至少一个运行源。 目前证据声明使用关闭 `oneOf`:`fact`需要一个非空源列表，而`inference`和`methodology`可能会省略它。 综合提示表示相同的限制，失败候选环境再次回归 `20260726-092000`.
 
-The fourth candidate stopped during planning with `INVALID_OUTPUT_SECTIONS`, before any tool ran. Java had required the relevant-section hint to include specific final fields even though that list is not carried into synthesis and the final Schema already requires every output field. An initial exact-thirteen correction caused a fifth planning `TRUNCATED_RESPONSE` at the 1200-Token ceiling. The retained regression tests now express the real boundary: planning returns 2-13 known unique relevant sections; synthesis returns all thirteen fields, using empty arrays where inapplicable. No quality or citation rule was relaxed.
+第 4 次候选在规划阶段触发 `INVALID_OUTPUT_SECTIONS`，没有运行工具。Java 原先要求规划的相关章节提示包含指定的最终字段，但这份列表没有传给汇总，最终 Schema 已要求全部输出字段。尝试把规划改为正好 13 项后，第 5 次候选又在 1,200 Token 上限触发 `TRUNCATED_RESPONSE`。保留的回归测试明确了边界：规划输出 2–13 个已知且互不重复的相关章节，汇总输出全部 13 个字段，不适用时使用空数组。质量与引用规则继续适用。
 
-The sixth attempt stopped at the existing Provider connection test before any rollout. The seventh candidate reached synthesis after two completed tools but returned another `fact` with an empty source list. DeepSeek therefore cannot be treated as a perfect enforcer of the response Schema. The server now changes only this exact unsupported-fact shape to `inference` before validation and storage. Unknown, duplicate, non-positive or unowned source IDs still fail, recommendations still require sources, and every remaining fact is source-backed.
+第六次尝试在任何部署之前停止了现有提供商连接测试。 七位候选环境完成两种工具后达到了合成，但还回来了一个`fact`的源列表是空白的。 DeepSeek因此不能被视为对应方案的完善执行者。 服务器现在只会在验证和存储之前更改这个不支持的事实形状为 `inference`. 仍未能找到出自未知，复制，非正确或无所有来源 IDs的消息源，建议仍然需要来源，剩下的每一个事实都由来源支持。
 
-The eighth candidate again ended planning with `TRUNCATED_RESPONSE`. The published plan contract had permitted six research questions of 300 characters and six comparison dimensions of 80 characters, so a schema-valid response could exceed the bounded first-round output. Both Schema and Java now cap these at four 120-character questions and four 40-character dimensions. The tool request limit remains six; research capability is unchanged while plan prose is bounded.
+第 8 次候选在规划阶段触发 `TRUNCATED_RESPONSE`。原规划允许 6 个 300 字符的问题与 6 个 80 字符的比较维度，符合 Schema 的响应也可能超过首轮输出上限。Schema 和 Java 现均限制为 4 个 120 字符的问题和 4 个 40 字符的维度，工具请求上限仍为 6 个。
 
-The ninth candidate completed two tools and synthesis but failed `INVALID_STRUCTURED_RESULT`. Each evidence array had allowed four items and each supplemental array six, while Java capped the totals across four arrays at six. Schema and Java now share per-field maxima of `2/1/1/2` for both groups. Their maximum sums are exactly six, so a response accepted by the published Schema cannot cross the aggregate validator boundary.
+第九个候选环境完成了两个工具和合成，但失败`INVALID_STRUCTURED_RESULT`.每个证据阵列允许四项项目，每一个补充阵列为六个，而Java将四个阵列的总数限制在六.Schema 和 Java 现在分别共享两组的每场最大值 `2/1/1/2` .它们的最高额度是完全六个，因此已发表的Schem 接受的响应不能跨越整合验证器界限。
 
-The tenth attempt stopped at the Provider connection gate before rollout. The eleventh candidate completed two tools but confused another domain record ID with `sourceId`. The synthesis request now lists the exact current-run allowed source IDs. Server normalization removes every unowned integer from statements, recommendations and citations before persistence; a fact with no legal source becomes inference, a recommendation with no legal source is omitted, and completion still fails unless at least one legal citation remains. Invalid source shapes are not normalized and still fail.
+十次尝试在发射前停留于提供者连接门口。 第十一名候选环境完成了两个工具，但与 `sourceId`混  了另一个域名记录ID. 综合请求现在列出了目前使用的准确允许来源 IDs. 服务器正常化在持久之前从声明，建议和引用中删除了所有未属于整数。没有法律来源的事实变成推断，没有法律源的建议被遗漏，除非至少有一个合法引用仍然存在，否则完成仍失败。 无效的源形状没有正常化，仍然失败。
 
-The twelfth candidate was rejected during planning by the remaining generic `INVALID_AGENT_PLAN` diagnostic. It did not switch the live release. Planning validation now emits only fixed content-free branches for invalid JSON, repeated plans, unknown fields, invalid tool requests, invalid question or comparison arrays, invalid output sections and invalid dependency arrays. A public orchestration regression locks the branch behavior without reading, logging or persisting raw model content.
+其他通用诊断 `INVALID_AGENT_PLAN` 在规划过程中拒绝了第十二名候选环境。 没有改变现场发行。 现在的规划验证仅为不有效 JSON,重复计划，未知的字段，无效工具请求，无效问题或比较阵列，无效输出部分和无效依赖阵列发放固定内容免费分支。 公共调整回归将没有阅读，记录或持续原始模型内容锁定分支行为。
 
-Production inspection then isolated a legacy classification gap: all eight Hubei cases contain controlled AI, AI application or AIGC text evidence, but none has the canonical `1027` industry relation. Exact-tag lookup now retains the direct relation as the primary path and falls back only to the canonical tag name and registered aliases across bounded case fields. A real MySQL 8.4 test proves Wuhan/Hubei AI cases are recovered and unrelated records remain excluded.
+随后生产检查发现了遗留分类差距:所有八起湖北案件都包含受控的AI,AI应用或AIGC文本证据，但没有一个具有正规的 `1027`行业关系。 现在，精确标签搜索保留了直接关系作为主要的路径，只归根于标准标签名称和注册姓名。 一个真正的MySQL 8.4测试证明Wuhan/Hubei人工智能案例被恢复,而无关记录仍然排除在外。
 
-The first final candidate completed planning and two tools but the complete 16-field synthesis hit the remaining 2,000-token completion ceiling. The request-contract test reproduced the exact mismatch before the implementation changed. Only the compact synthesis allowance moved to 3,200; field caps, model rounds, tool count, total Run budget and all evidence validation remained unchanged. The rebuilt candidate finished with `stop`.
+第一个最后候选人完成了规划和两个工具，但完成 16-field 合成击中了剩下的 2,0-token 请求合同测试重复了执行改变前的准确不匹配情况。 3,200;外地上限、模拟回合、模拟回合、工具计数、工具计数、总运行预算和所有证据验证都保持不变。 `stop`.
 
-## Contracts
+## 合同
 
-`GET /api/ai/research/runs/{runId}/evidence` preserves existing endpoints and returns:
+`GET /api/ai/research/runs/{runId}/evidence`保留现有的终接口和回报:
 
-- Run ID and current Run status.
-- Deduplicated `case`, `policy` and `source` items with controlled IDs.
-- Bounded title, brief, region, geographic level, industry/type and match reason.
-- Current evidence status, publisher, source title, safe original URL and controlled detail URL.
-- An `available` flag and grouped counts.
+- 运行身份证和当前运行状态。
+- 减倍 `case`, `policy`和 `source`项目与控制的 IDs.
+- 限制标题，简单，地区，地理水平，industry/type 和相匹配的原因。
+- 目前证据状态，出版商，来源标题，安全原始 URL 和控制细节 URL.
+- A 级 `available` 旗  和集团数量。
 
-It never returns raw `resultSummaryJson`, tool parameters, tool result JSON, prompt text, model response, chain-of-thought, credentials or unowned evidence.
+它从来没有返回原始的 `resultSummaryJson`,工具参数，工具结果 JSON,提示文本，模型响应，思想链，凭证或未经拥有证据。
 
-The V2 plan schema contains `intent`, `researchQuestions`, `toolRequests`, `comparisonDimensions` and `outputSections`. Supported intents are policy lookup, case analysis, case comparison, technology assessment, source verification, mixed research and follow-up. The structured result contains direct answer, findings, case/policy insight, comparison, recommendations, risks, assumptions, uncertainties, next questions, citations, confidence and evidence coverage. Compatibility Markdown is rendered only after validation.
+第五条2 包含 `intent`, `researchQuestions`, `toolRequests`, `comparisonDimensions` 和 `outputSections`. 支持的目的是政策调查，案例分析，案例比较，技术评估，来源验证，混合研究和后续。 结构化结果包含直接答案，发现，case/policy的见解,比较，建议，风险，假设，不确定性，下一个问题，引用，信任和证据覆盖。 兼容性Markdown仅在验证后进行。
 
-## Database and compatibility
+## 数据库和兼容性
 
-Phase 26 adds no database field, index or migration. It reuses the existing Provider Call, Run, tool audit, evidence snapshot and structured result columns. The previous forward-only Assistant workspace stabilization and per-user history revision migrations remain idempotent and are still executed with precheck and postcheck during deployment.
+阶段 26不添加数据库字段，索引或迁移.它重复使用现有的模型服务调用，运行，工具审计，证据快照和结构化结果列.之前的仅向前助理工作区稳定和用户历史修改迁移仍然无效，并且在部署期间仍会进行预检查和后检查。
 
-Legacy `GET /sessions`, DELETE-as-archive, start/message, history and Run endpoints retain their shapes. Compatibility session listing now projects all active runs in one owner-scoped query instead of issuing one query per session.
+遗产 `GET /sessions`,DELETE-as-archive, start/message,历史和运行终点保留了它们的形状.兼容性会议列表现在将所有活跃运行的项目投影在一个拥有者范围查询中，而不是每次发布一次查询。
 
-## Verification
+## 验证
 
-- Spring Boot: `322` executed, `321` passed, `1` opt-in real Provider smoke skipped.
-- MySQL 8.4 Testcontainers: `67/67`, including settlement rollback, cancellation/purge, retrieval hierarchy, canonical industry alias fallback, ownership, evidence DTO and concurrent estimate replacement.
-- Frontend Vitest: `73/73` across 14 files.
-- Repository frontend scripts: `8/8`.
-- Python default deployment/migration suite: `77` executed, `70` passed and `7` explicit-MySQL cases skipped by default.
-- Explicit Python MySQL 8.4 migration suite: `7/7`.
-- Vite production build: passed, 1,804 modules; main JS `627.07 kB` with the known non-blocking warning.
-- Spring Boot executable JAR: passed.
-- Python syntax, `git diff --check`, `.codegraph/` and `.local-secrets/` ignore/untracked checks, build-artifact tracking, production dependency audit and scoped high-confidence secret scan: passed.
-- Real local Provider evaluation: not run; it remains opt-in and did not block deterministic verification. The mandatory deployment probe used the real Provider and is recorded below.
+- 春季启动: `322`执行，`321`通过，`1`选择真正的提供商冒烟测试跳过。
+- MySQL 8.4Testcontainers:`67/67`,包括结算回调，cancellation/purge,检索等级，正规行业  称倒退，所有权，证据 DTO和同时估计的替代。
+- 视端测试: `73/73` 在 14文件中。
+- 存储器前端脚本: `8/8`.
+- 字符串默认 deployment/migration套件:`77`执行，`70`通过和`7`明确-MySQL情况下默认跳过。
+- 显式的Python MySQL 8.4迁移套件: `7/7`.
+- 快速生产构建:通过1,804模块。主要JS `627.07 kB`具有已知非阻塞警告。
+- 弹  启动可执行 JAR:通过。
+- 通过了Python语法，`git diff --check`, `.codegraph/`和 `.local-secrets/` ignore/untracked检查,构建-文物跟踪，生产依赖审计以及高安全性范围的秘密扫描。
+- 实际本地提供商评估:没有运行。它仍然是选择的，并未阻止确定性验证.强制部署探测器使用了真正的提供商，下面记录。
 
-## Deployment status
+## 部署状态
 
-Release `/opt/opc/releases/20260726-162930` is live through `/opt/opc/current`. The timestamped backup is `/opt/opc/backups/20260726-162930`, the database dump is `/opt/opc/backups/20260726-162930/opc_platform.sql.gz`, the backend rollback artifact is `/opt/opc-backend.rollback.20260726-162930`, and the previous release `/opt/opc/releases/20260726-092000` remains available.
+发布 `/opt/opc/releases/20260726-162930` 生命通过 `/opt/opc/current`时间印记的备份是 `/opt/opc/backups/20260726-162930`数据库的垃圾 `/opt/opc/backups/20260726-162930/opc_platform.sql.gz`后端的反弹器件是 `/opt/opc-backend.rollback.20260726-162930`上一版本 `/opt/opc/releases/20260726-092000` 仍然可用。
 
-Remote frontend hash `43b5354cb0d7dbe09a3c0a1618d0a7af6a83b30455d04ba5d0a115958e05c517` and backend hash `3ed8b7346314cd75e23b14ad542fe77a65f2a2835c6d67aad2dc9d3865fe36ad` match the deployed artifacts. Independent preflight confirmed three active services, nginx configuration validity, one backend process owned by `opc`, and loopback-only port `8082`. Temporary administrator and probe-data counts returned to their pre-probe baseline.
+远程前端哈希 `43b5354cb0d7dbe09a3c0a1618d0a7af6a83b30455d04ba5d0a115958e05c517` 和后端哈希 `3ed8b7346314cd75e23b14ad542fe77a65f2a2835c6d67aad2dc9d3865fe36ad` 与部署的文物相匹配.独立部署前检查证实了三个活跃服务，nginx配置有效性，一个由 `opc`拥有的后端进程和仅循环回端端口 `8082`.临时管理员和探测器数据计数返回到他们的先探测器基线。
 
-The real Provider probe used `deepseek` / `deepseek-v4-flash` and `agent-research-v2`. It completed with finish reason `stop`, 3 model rounds, 3 Provider calls, 2 completed tools, 5 case evidence items, 2 policy evidence items, 4 legal citations, 0 unknown citations, 7,108 prompt tokens, 3,931 completion tokens, 11,039 total tokens and 46,160 ms latency. The compatibility advice probe also completed with `partial` evidence and 3,076 total tokens.
+实际的提供者探测器使用`deepseek` / `deepseek-v4-flash`和 `agent-research-v2`. 它以结尾原因 `stop`, 3模型轮  , 3模型服务调用，2完成工具，5案例证据条目，2政策证据条目，4有效引用，0未知引用，7,108提示令牌，3,931完成令牌，11,039总Token和 46,160 ms延迟。 根据 `partial`证据和3,076总Token,同样完成了兼容性咨询调查。
 
-## Manual acceptance
+## 手动接受
 
-Playwright was intentionally not used. The user should inspect Assistant history expanded/collapsed, profile expanded/collapsed, evidence panel, citation/process drawers, long conversation and the fixed Composer at `1366x768`, `1280x600`, `1024x768` and `390x844`.
+剧作家是故意不使用的.用户应该检查助手历史 expanded/collapsed,个人资料 expanded/collapsed,证据板，citation/process抽  ,长时间对话和固定作曲家在 `1366x768`, `1280x600`, `1024x768` 和 `390x844`.
 
-## Phase 27 citation and candidate closure
+## 27阶段报名和候选环境关闭
 
-Assistant citations now resolve with the message's own `runId` plus `sourceId` and `citationId`. A historical message never borrows `latestRun` evidence. Inline source markers focus the matching `AssistantEvidencePanel` item only when the source is present in that message's citation allowlist. The evidence and citation surfaces continue to reject non-HTTP(S) URLs and URLs containing embedded credentials.
+助手引用现在用消息本身的`runId`加上 `sourceId`和 `citationId`.历史信息从来没有借款`latestRun`证据.在线源标记只关注匹配的`AssistantEvidencePanel`项目，当来源存在于该消息的引用权限列表中.证据和引用表面继续拒绝包含非HTTP(S) URLs和 URLs嵌入式凭证。
 
-The stop command retains the Prisma Light danger treatment: a 1 px dark-red border, restrained red hover/active feedback, a neutral high-contrast focus-visible ring, disabled feedback and a 44 px coarse-pointer target. No absolute-positioned Composer or new decorative surface was introduced.
+停止命令保留了Prisma Light危险处理:1 px深红边界，抑制的红色 hover/active反  ,中性高对比重焦可见环，禁用反  和44 px粗略指针目标.没有任何绝对定位的组合器或新的装饰表面被引入。
 
-The deterministic quality suite now runs behind one canonical Agent contract and includes sanitized replay coverage for real Provider incompatibilities. It remains a runtime/evidence quality gate, not a human claim about prose quality. Human review still owns usefulness, clarity and recommendation judgment.
+确定性质量套件现在运行在一个正规的代理合同后，包括对真正供应商不兼容性的清洁重播覆盖。 runtime/evidence 人类评价仍然具有有用性，清晰度和推  判断。
 
-Local Phase 27 results are Vitest `77/77` across 14 files, all 8 frontend scripts and a production Vite build of 1,804 modules. The main JavaScript bundle is `629.52 kB`; the existing non-blocking size warning remains outside this stabilization scope. Manual viewport checks remain `1366x768`, `1280x600`, `1024x768` and `390x844`.
+当地阶段 27 测试结果 `77/77` 横 14 全部文件 8 剧本和制作 1,804 模块主 JavaScript 捆包是 `629.52 kB`现有的不阻塞尺寸警告仍然不在这种稳定范围之外。 `1366x768`, `1280x600`, `1024x768` 和 `390x844`.
 
-The complete Phase 27 backend result is Spring `341` (`340` passed and one opt-in real Provider smoke skipped), including MySQL 8.4 `68/68`. Python deployment/migration tests passed `83/83`, and the explicit MySQL migration suite passed `7/7`. The executable JAR, Python syntax and repository gates passed.
+完整的阶段 27后端结果是春季 `341` (`340`通过，其中一个选择实用提供商冒烟测试跳过),包括 MySQL 8.4 `68/68`.Python deployment/migration测试通过 `83/83`,明确的 MySQL迁移套件通过 `7/7`.可执行的 JAR,Python语法和仓库门通过。
 
-The isolated candidate completed on `deepseek-v4-flash` with `agent-research-v2` before production switching: 2 model/Provider rounds, 3 completed tools, 4 legal citations, zero unknown citations, 5 case, 2 policy and 4 unique-source evidence items, `sufficient` server-derived coverage, 11,723 total Tokens and 27,586 ms latency. Usage settled as actual, reservation reached zero and the audit recorded `release_switched=false`.
+单独的候选环境完成在 `deepseek-v4-flash`与`agent-research-v2`之前生产转换: 2 model/Provider轮, 3完成工具，4有效引用，零未知的引用，5案例，2政策和 4独特来源证据项目，`sufficient`服务器衍生覆盖，11,723总Token和 27,586 ms延迟.使用作为实际解决，预订达到零，审计记录了 `release_switched=false`.
 
-Release `/opt/opc/releases/20260726-213258` is live through `/opt/opc/current`. Backup `/opt/opc/backups/20260726-213258`, database dump `/opt/opc/backups/20260726-213258/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260726-213258`, and previous release `/opt/opc/releases/20260726-162930` are retained. Remote frontend hash `ccc5886f1517799da838b4955eecd8e2d26e07957631e24a30a0758c032bf1fb` and backend hash `f998c99c56c31bb4fd130d60aa27ce0193f8eeac8ef739813ffe39cc74bb3eea` match the deployed artifacts. Independent preflight confirmed three active services, valid nginx configuration, one `opc` backend process and loopback-only port 8082.
+发布 `/opt/opc/releases/20260726-213258`是直播的，在 `/opt/opc/current`中进行.备份 `/opt/opc/backups/20260726-213258`,数据库排放 `/opt/opc/backups/20260726-213258/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260726-213258`,和之前的版本 `/opt/opc/releases/20260726-162930`保留.远程前端哈希 `ccc5886f1517799da838b4955eecd8e2d26e07957631e24a30a0758c032bf1fb` 和后端哈希 `f998c99c56c31bb4fd130d60aa27ce0193f8eeac8ef739813ffe39cc74bb3eea`与部署的文物匹配.独立部署前检查证实了三个活跃服务，有效的 nginx配置，一个 `opc`后端进程和仅循环回归端口 8082.
 
-## Phase 28 multi-round quality closure
+## 阶段 28 多轮质量关闭
 
-The previous one-shot plan could describe dependent tools but could not know the real IDs they required. The runtime now separates initial independent search from a bounded continuation. The continuation sees only actual same-Run `_authorized` items, and `compare_cases`/`get_source` must bind to a completed dependency and use IDs retained by that dependency. Tests cover guessed IDs, cross-Run reuse and dynamic case/source flow.
+之前的单次计划可以描述依赖工具，但不能知道真正的 IDs 运行时间现在将初始独立搜索与有限的延续区分开来。 `_authorized` 项目，以及 `compare_cases`/`get_source` 必须与完整的依赖性和使用 IDs 测试覆盖了猜测 IDs跨行重复使用和动态 case/source 流动。
 
-Profile industry and database-resolved region scope are server-owned. Model suggestions can refine keywords but cannot replace the research boundary. An established conversation that explicitly changes region or industry returns a controlled new-research requirement before Token reservation. Cross-region comparison remains available as clearly marked reference evidence.
+个人资料行业和数据库解决区域范围是服务器所有的.模型建议可以精细化关键字，但不能取代研究界限.一个明确改变地区或行业的建立对话在托肯预订之前返回控制新研究要求.跨地区比较仍然作为明显标记的参考证据可用。
 
-Legitimate ten-item Chinese results are no longer rejected by a Java-character proxy. The complete typed tool audit is bounded at 128 KiB UTF-8; the deterministic 12 KiB model projection truncates fields and then items without producing partial JSON. `totalCount`, `returnedCount` and `truncated` describe projection loss, and only returned `_authorized` IDs contribute to coverage or citations.
+合法的十项中文结果不再被Java字符代理拒绝.完整的打字工具审计是限于 128 KiB UTF-8;确定性 12 KiB模型投影缩小了场地，然后在没有产生部分 JSON, `totalCount`, `returnedCount` 和 `truncated` 的项目描述了投影损失，并且只返回`_authorized` IDs 贡献覆盖或引用。
 
-Evidence display uses compatible available/total/unavailable counts. A historical but unavailable record remains inspectable as a status marker, never as current proof. The same message Run binds inline citations, evidence panel items and the drawer, preventing old messages from resolving against the latest Run.
+证据显示使用兼容的available/total/unavailable计数.历史记录但不可用的记录仍然可以作为状态标记检查,从来没有作为当前证明.同样的消息运行绑定在线引用，证据面板项目和抽  ,防止旧信息解决与最新的运行。
 
-The deterministic contract suite contains 15 sanitized fixtures. Orchestrator tests assert diagnostic, Provider calls and tool calls. Service and MySQL lifecycle tests separately assert Run/Provider Call state, actual-versus-reserved Token settlement, result/message absence, citation/evidence cleanliness and replay idempotency.
+确定性合同套件包含15清洁的装置.管弦仪测试声称诊断，模型服务调用和工具调用.服务和 MySQL生命周期测试单独声称 Run/Provider呼叫状态,实际对保留的Token结算，result/message缺席, citation/evidence清洁度和反弹无力.
 
-The first real Phase 28 candidate stopped at `INVALID_DEPENDENCIES` after 2 rounds, 2 tools, 8,440 Tokens and 19,697 ms. The second stopped at `UNCITED_FACT` after 2 rounds, 2 tools, 8,557 Tokens and 17,596 ms. Both had `release_switched=false`; each shape received a red-to-green bounded recovery test without relaxing authorization or citation rules.
+实际的第一阶段 28 被选中候选环境 `INVALID_DEPENDENCIES` 之后 2 子弹，2 工具，8,440 音调和 19,697 ms第二个停在 `UNCITED_FACT` 之后 2 子弹，2 工具，8,557 音调和 17,596 ms两人都有 `release_switched=false`每个形状都接受了红至绿色的限度检测，没有放松授权或引用规则。
 
-The third and final candidate attempt passed policy lookup, then returned controlled `evidence_insufficient` for case comparison. Because it did not execute a provable dynamic comparison and did not reach source verification, the mandatory gate failed. The final local suite passed Spring `357` (`356` passed, one opt-in smoke skipped), MySQL `70/70`, Vitest `83/83`, eight frontend scripts, Python `77/77 + 14/14 + 7/7`, Vite/JAR builds and repository checks. Production stayed on `20260726-213258`; Phase 28 quality closure and Phase Two completion remain open.
+第三次和最后一次候选环境尝试通过了政策调查，然后返回控制 `evidence_insufficient`进行案例比较。 由于它没有执行可证明的动态比较，并且未达到源验证，因此强制性门口失败。 最后的本地套件通过了春天 `357` (`356`通过，一个选择冒烟测试跳过), MySQL `70/70`,Vitest `83/83`,八个前端脚本，Python `77/77 + 14/14 + 7/7`, Vite/JAR构建和库检查. 生产停留在 `20260726-213258`;阶段 28质量关闭和第二阶段完成仍然开放。
 
-## Phase 29 real-model compatibility result
+## 阶段 29实模型兼容性结果
 
-The final code adds bounded recovery for invalid planning, current-run source allowlists and a terminal-only continuation Schema. Five rounds, 28,000 aggregate Tokens and 3,200 planning output Tokens are now the measured defaults; the data-only migration preserves higher administrator settings. These changes do not relax publication, verification, request-level authorization or citation rules.
+最后代码增加了对无效规划、当前运行的源许可名单和仅限终端的继续使用Schema的受封存回收。 28,0 总计当量和 3,200 规划输出 Tokens 现在是测量的默认值。只使用数据迁移保存了更高的管理员设置。 这些更改不会放松公布、核查、请求授权或引用规则。
 
-Real candidates proved policy lookup and dynamic source verification in separate batches, but no batch passed policy, dynamic comparison and source verification together. The latest candidate stopped at `PROVIDER_CONNECTION_FAILED` before scenario execution. Local verification passed Spring `368`, MySQL `70/70`, Vitest `85/85`, eight frontend scripts, Python discovery `101` with seven explicit-MySQL skips, migration `14/14` and both builds. Production was not changed, so Phase Two remains open.
+真实候选分别验证了政策查找和动态来源核验。当时尚无批次同时通过政策、动态比较和来源核验。最近一次候选在执行场景前停在 `PROVIDER_CONNECTION_FAILED`。本地通过 Spring `368`、MySQL `70/70`、Vitest `85/85`、8 项前端脚本、Python `101`（7 项指定的 MySQL 测试跳过）、迁移 `14/14` 和两个构建。生产未切换，当时第二阶段保持开放。
 
-## Phase 32 deterministic evidence closure
+## 关闭确定性证据的阶段 32
 
-Required research operations are no longer a terminal-only assertion. The orchestrator reserves capacity and completes the minimum tool chain itself through the audited registry. Zero-case comparison gets one broader search before insufficiency; distinct current-Run IDs and real providing request IDs drive comparison. Policy and source verification receive equivalent deterministic completion.
+需要的研究操作不再仅是终端的断言.主管保留容量，并通过审计登记完成最小工具链本身.零案例比较在不足之前得到一个更广泛的搜索。分别的当前运行 IDs和实际提供请求 IDs驱动比较.政策和来源验证获得相当的确定性完成。
 
-Safe diagnostics distinguish an empty database result from restrictive arguments or failed authorization flow without retaining query/category text. The user evidence contract remains unchanged: only available, published and verified items count or satisfy citations.
+安全诊断区分了空数据库结果与限制性参数或未能获取授权流程，而没有保留query/category文本.用户证据合同保持不变:只有可用，发布和验证的项目计算或满足引用。
 
-The final candidate passed policy `search_policies`, comparison `search_cases -> compare_cases` and source verification `search_policies -> get_source` in one batch. Production then switched once to `/opt/opc/releases/20260728-130142` and repeated all three chains independently. Every production probe returned 2 legal citations, `settled_actual` usage and zero reservation; temporary data was deleted.
+最后的候选环境通过了政策 `search_policies`,比较 `search_cases -> compare_cases`和源验证 `search_policies -> get_source`在一个批量.然后生产一次转换到 `/opt/opc/releases/20260728-130142`并独立地重复所有三条链接.每个生产调查都返回2有效引用，`settled_actual`使用和零保留。暂时数据被删除。
 
-Production migration postchecks, both domains, health, anonymous authorization, ordinary-user/admin boundaries, history/latestRun, hashes, single loopback backend, backup/dump/rollback assets and candidate cleanup passed. The evidence-quality and Agent Phase Two exit criteria are complete. Manual responsive visual review remains the only user-operated check.
+产品迁移后检查，两个域名，健康，匿名授权，ordinary-user/admin界限, history/latestRun,哈希，单个循环背端，backup/dump/rollback资产和候选环境清理通过.证据质量和代理第二阶段退出标准已完整.手动响应视觉审查仍然是唯一用户操作的检查.

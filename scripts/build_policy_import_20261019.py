@@ -15,7 +15,7 @@ from openpyxl.utils.datetime import from_excel
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path(r"D:\qq文件\人工智能OPC政策汇总_1019新.xlsx")
-OUTPUT_DIR = ROOT / "outputs" / "policy-import-20261019"
+OUTPUT_DIR = ROOT / "outputs" / "archive/policy-import/V5-20261019"
 SHEET = "Sheet1"
 REVIEWER = "manual-workbook-20261019"
 BATCH = "policy-import-20261019"

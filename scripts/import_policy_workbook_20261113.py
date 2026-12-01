@@ -38,7 +38,7 @@ from scripts.build_policy_import_20261019 import (
 
 
 DEFAULT_WORKBOOK = ROOT / "data" / "OPC地方政策_20261020-20261110_结构化整理.xlsx"
-OUTPUT = ROOT / "outputs" / "policy-import-20261113"
+OUTPUT = ROOT / "outputs" / "archive/policy-import/V6-20261113"
 BATCH = "policy-import-20261113"
 REVIEWER = "manual-workbook-20261113"
 ACCESS_DATE = "2026-11-13"
@@ -157,7 +157,7 @@ SELECT COUNT(*) FROM policies p WHERE p.reviewer={quote(REVIEWER)} AND NOT EXIST
 
 def apply(sql_path: Path, records: list[dict]) -> None:
     sys.path.insert(0, str(ROOT))
-    deploy = runpy.run_path(str(ROOT / ".codex_deploy_opc.py"))
+    deploy = runpy.run_path(str(ROOT / "scripts" / "deploy_opc.py"))
     transfer = runpy.run_path(str(ROOT / "scripts" / "deploy_current_scp.py"))
     deploy["load_local_deploy_secrets"](os.environ, deploy["LOCAL_DEPLOY_SECRET_FILE"])
     client = deploy["connect"]()

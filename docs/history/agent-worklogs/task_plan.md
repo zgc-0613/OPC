@@ -1,693 +1,695 @@
-# Task Plan: Apply the Prisma visual system to SoloFirm
+# 研究助手任务计划
 
-## Goal
-Preserve every existing SoloFirm core function, name, icon, route, and content contract while rebuilding the frontend user page with the supplied Prisma visual language and interactions, then verify the result in real browsers.
+以下为历史开发与验收记录。版本号、测试结果和线上状态对应各条记录当时的环境。
 
-## Current Phase
-Phase 50 (public archive high-density and University OPC coherence)
+## 目标
+保存所有现有的 SoloFirm核心功能，名称，图标，路线和内容合约，同时使用提供的Prisma视觉语言和交互重建前端用户页面，然后在实际浏览器中验证结果。
 
-### Phase 50: Public Archive High-Density And University OPC Coherence
-- [x] Audit the actual public home, public archive shell, `06 高校 OPC` navigation group, `UniversityOpcView`, its existing `/api/public/university-opc` response, and the supplied submenu reference without changing the data contract.
-- [x] Make the home shell independent of the archive reading-width cap and repair the high-density contact/footer geometry so wide desktop layouts retain readable type and stable content tracks.
-- [x] Bring `06 高校 OPC` into the numbered public navigation rhythm, retain its four real tabs, and make its submenu pointer/keyboard closable through the existing Vue layout rather than adding a new menu system.
-- [x] Add client-side rendering pagination for the existing real preview records: page sizes `10`, `20`, and `50`; bounded previous/next and page controls; reset on tab/filter/page-size change; and no eager rendering of the complete filtered result set.
-- [x] Preserve source URLs as real external links, existing filter semantics, static-preview disclosure, and all backend/API behavior.
-- [x] Add public-behavior coverage for pagination, filter reset, source-link preservation, submenu close behavior, and high-density responsive layout contracts.
-- [x] Follow up on the reported `06` mismatch: align the trigger with the ordinary two-line archive rhythm; add real English subtitles to all four existing child routes; make nested rows vertically centered; and recover the complete group after a desktop-collapsed shell crosses to the `<=900px` drawer.
-- [x] Re-run the final frontend and repository gates after the bilingual navigation closure: focused University/navigation Vitest `3/3`, complete Vitest `37` files / `243` tests, all eight frontend contract scripts, Vite production build, Python `133` passed with `7` explicit opt-in skips, syntax, diff, high-confidence credential, artifact, and ignore checks.
-- [x] Re-run Spring Boot packaging; the executable JAR was produced. The full test invocation remains separately blocked only at Docker/Testcontainers initialization.
-- [ ] Complete the full Spring Boot / MySQL 8.4 Testcontainers gate. The normal `mvnw.cmd test` has one Testcontainers initialization error and `scripts/run_phase_one_mysql_test.py` cannot start because this workstation has no Docker CLI, Docker service, or registered WSL distribution. This is an environment prerequisite, not a product-test assertion failure.
-- [x] Execute the user-authorized frontend-only atomic releases after remote preflight. The initial bilingual-navigation switch moved `/opt/opc/current` to `/opt/opc/releases/20260902-003155`; the mobile-rail correction reached `/opt/opc/releases/20260902-081330`; the shared `01-07` navigation typography correction is current at `/opt/opc/releases/20260902-235323`, with `/opt/opc/releases/20260902-081330` retained as rollback. No migration, Provider invocation, candidate loop, database backup, or backend restart was run.
-- [x] Correct the mobile 06 submenu intrinsic-width collapse: bilingual rows occupy the drawer rail, keep readable word boundaries, and remain vertically centered. Re-ran focused/full frontend validation and completed one frontend-only atomic switch to `/opt/opc/releases/20260902-081330`; `/opt/opc/releases/20260902-003155` remains rollback.
-- [x] Put ordinary numbered navigation titles and the `06 高校 OPC` trigger on one explicit Songti typography contract. Focused `MainLayout` tests passed `5/5`, complete Vitest passed `37` files / `245` tests, Vite built successfully, and one frontend-only atomic switch moved production to `/opt/opc/releases/20260902-235323`; `/opt/opc/releases/20260902-081330` is the rollback release.
-- **Status:** deployed frontend-only under the user's explicit deployment instruction. The Docker-backed MySQL gate remains an unrepaired workstation prerequisite and is recorded as a residual release risk rather than a passing result. See `docs/university-opc-phase-six.md` for exact evidence and postflight.
+## 现阶段
+阶段 50 (公开档案密度高，大学 OPC一致性)
 
-### Phase 49: Assistant Single-Control Continuous Rail Closure
-- [x] Review the supplied 59fps recording and confirm that the remaining discontinuity came from the prior dual-control/120ms handoff: content changed before the physical rail had contracted.
-- [x] Replace the desktop New Research handoff with one black button whose boundary follows the real `276px`-to-`64px` grid rail for the full 500ms pointer transition; clip its single-line label inside that surface and fade it only in the tail of the move.
-- [x] Keep history title/search/rows rendered and clipped until the final 100ms rather than blanking the rail at the start; preserve them across an interrupted collapse-to-expand reversal.
-- [x] Retain immediate keyboard and reduced-motion paths, the `<=840px` focus-managed history drawer, Inspector behavior, 44px touch targets, and existing API/data semantics.
-- [x] Pass focused Assistant `106/106`, full frontend Vitest `32/223`, eight frontend package scripts, Vite production build, Spring Boot and MySQL 8.4 release gates, JAR packaging, Python deployment/migration tests `120` passed, syntax, diff, credential, artifact, and `.codegraph/` ignore checks.
-- [x] Perform one frontend-only atomic production release after the local gates; no migration, Provider request, or additional candidate deployment was needed.
-- **Status:** complete. Current release `/opt/opc/releases/20260811-035739`; frontend hash `2fe7f6b790a2d42900496f7b86a1ce41a841ec7bf4880981ffea0d4d9467980b`; retained atomic rollback release `/opt/opc/releases/20260811-032203`.
+### 阶段 50:公众档案高密度和大学 OPC一致性
+- [x] 审计实际公共住宅，公开档案  , `06 高校 OPC`导航组，`UniversityOpcView`,其现有的 `/api/public/university-opc`响应以及提供的子菜单参考，而不改变数据合同。
+- [x] 让主页  独立于档案读宽盖，修复高密度 contact/footer几何结构,以便广泛的桌面布局保留可读类型和稳定的内容轨迹。
+- [x] 将 `06 高校 OPC` 输入数字化公共导航节奏，保留其四个真正的标签，并通过现有的Vue布局将其子菜单 pointer/keyboard关闭,而不是添加新的菜单系统。
+- [x] 添加客户端面的  染页面化现有实际预览记录:页面大小 `10`, `20`和 `50`;边界 previous/next 和页面控制。重置tab/filter/page-size变更;并且没有渴望  染完整的过  结果集。
+- [x] 保存源URLs作为真正的外部链接，现有的过  语义，静态预览披露和所有 backend/API行为.
+- [x] 添加对页面化，过  器重置，源链接保存，子菜单密切行为和高密度响应性布局合约的公共行为覆盖。
+- [x] 随着报告的`06`不匹配:将触发器与普通的两行档案节奏进行排列。在所有四条现有儿童路线中添加真正的英语字幕。使嵌套的行垂直中心化。并在桌面倒塌的  子进入 `<=900px`抽  后恢复整个组。
+- [x] 双语导航关闭后再运行最后的前端和存储器门:集中University/navigationVitest `3/3`,完整的Vitest `37`文件 / `243`测试，所有八个前端合同脚本，Vite生产构建，Python `133`通过了 `7`明确选择跳转，语法，diff,高信心凭证，文物，忽略检查。
+- [x] 重新运行春节启动包装。可执行的 JAR生产.完整的测试调用只在 Docker/Testcontainers初始化时被单独阻止.
+- [ ] 完成了整个Spring Boot子 MySQL 8.4 试验集装箱门，正常的 `mvnw.cmd test` 有一个Testcontainers初始化错误，`scripts/run_phase_one_mysql_test.py` 由于这个工作站没有Docker,所以不能启动。 CLI港口服务或注册 WSL 环境条件，而不是产品测试断言失败。
+- [x] 执行用户授权的前端仅在远程飞行前发射后。 `/opt/opc/current` 至 `/opt/opc/releases/20260902-003155`实现了移动铁路纠正 `/opt/opc/releases/20260902-081330`共同的 `01-07` 导航类型校正是当前在 `/opt/opc/releases/20260902-235323`,与 `/opt/opc/releases/20260902-081330` 没有迁移，模型服务调用，候选循环，数据库备份或后端重启。
+- [x] 修复移动06子菜单内在宽度崩  :双语列占据抽  轨道，保持可读的词界限，并保持垂直中心.重新运行 focused/full前端验证和完成一个前端仅原子开关到 `/opt/opc/releases/20260902-081330`; `/opt/opc/releases/20260902-003155`仍然回滚。
+- [x] 设置普通编号导航标题和一个明确的Songti类型合同上`06 高校 OPC`触发器.集中 `MainLayout`测试通过 `5/5`,完整的Vite通过 `37`文件 / `245`测试，维特成功构建，并且只有一台前端原子开关将生产移至 `/opt/opc/releases/20260902-235323`; `/opt/opc/releases/20260902-081330`是滚动版本。
+- **状态:**只根据用户明确的部署指示部署前端.Docker支持的 MySQL门仍然是一个未修复的工作站先决条件，并被记录为剩余释放风险而不是过渡结果.查看 `docs/university-opc-phase-six.md`准确证据和飞行后。
 
-### Phase 48: Assistant Sidebar Motion Handoff And Responsive Closure
-- [x] Review the user-provided 59fps recording and isolate the visible stretch to a wide New Research control being clipped by a shrinking desktop grid rail.
-- [x] Add RED/GREEN public behavior coverage for a 120ms compact-control handoff before collapse, the 320ms expanding-control handoff, and accessibility-tree release at the same expanding handoff.
-- [x] Keep the real 276px-to-64px rail and native divider in one coordinate system, but hide every fluid-width control before the rail tween begins; restore wide content only near its final width.
-- [x] Retain phone/tablet drawer behavior, 44px touch targets, Inspector container-width layouts, focus isolation, immediate keyboard changes, and reduced-motion behavior.
-- [x] Pass the complete local gate: targeted Assistant `101/101`, Vitest `32/218`, eight package tests, Vite, Spring `549` with `0` failures/errors and `1` skip, MySQL `81/81` with zero owned-container leak, JAR, Python `126` passed plus `7` opt-in skips and explicit migration `7/7`, syntax, diff, credential, artifact, motion, and ignore checks.
-- [x] Run one frontend-only atomic production release after remote preflight. No SQL, backend, Provider, candidate, or migration change was required for this visual-only release.
-- **Status:** complete. Production is `/opt/opc/releases/20260811-032203`; `/opt/opc/releases/20260811-014621` is the retained atomic rollback release. See `docs/assistant-workspace-phase-four.md`.
+### 阶段 49:辅助单控制连续铁路关闭
+- [x] 检查提供的 59fps记录，并确认剩余的断开来自之前的 dual-control/120ms交付:在物理轨道收缩前内容发生了变化。
+- [x] 取代桌面新研究交换器用一个黑色按  ,其边界遵循真正的 `276px`到`64px`电网轨道进行全整的 500ms指针过渡。在该表面内剪切单线标签并仅在移动后尾消失。
+- [x] 保存历史 title/search/rows 转载和切片到最后的 100ms 而不是在开始时空白轨道。在中断崩  扩张反向期间保留它们。
+- [x] 保持即时键盘和运动减少的路径，`<=840px` 专注管理的历史抽  ,检查员行为，44px 接触目标和现有目标 API/data 语义学
+- [x] 通过专注助理 `106/106`,完整前端Vitest `32/223`,八个前端包脚本，Vite生产构建，春季启动和MySQL 8.4发布门口，JAR包装，Python deployment/migration测试 `120`通过，语法，diff,凭证，文物，以及 `.codegraph/`忽略检查。
+- [x] 在本地验证口后执行一次前端核生产发布。没有迁移，提供商请求或额外的候选部署。
+- **状态:**完整。 现在的发布 `/opt/opc/releases/20260811-035739`;前端哈希 `2fe7f6b790a2d42900496f7b86a1ce41a841ec7bf4880981ffea0d4d9467980b`;保留原子滚动释放 `/opt/opc/releases/20260811-032203`.
 
-### Phase 47: Assistant Research Workspace Visual Reconstruction And Production Delivery
-- [x] Audit the real Assistant route, session history, profile, run progress, citation/report surfaces, drafts, mobile drawer behavior, tests, APIs, migrations, and deployment workflow.
-- [x] Reconstruct the user workspace around a 276px history rail, one 880px document column, on-demand Inspector, and a continuation-only Composer while preserving all existing session, evidence, report, quota, profile, and API semantics.
-- [x] Add red-green public behavior coverage for grouped/searchable history, no eager session creation, Composer continuation, cancellation, Inspector focus/Escape, current-Run materials/citations, drafts, lifecycle write restrictions, reduced motion, and overflow-safe content.
-- [x] Eliminate Assistant `100vh`, nested-scroll, fixed-overlay, infinite-animation, unguarded-hover, and long-content overflow risks through `100dvh`, grid/flex shrinking rules, safe-area padding, one scroll owner per surface, and responsive drawers.
-- [x] Pass full local acceptance: Spring `547` (0 failures/errors, 1 explicit skip), MySQL 8.4 `80/80` with zero owned containers, explicit migration `7/7`, Vitest `191/191`, Assistant subset `69/69`, eight frontend scripts, Vite/JAR builds, Python `133/133` with 7 opt-in skips, syntax, diff, secret, artifact, and ignore checks.
-- [x] Run one remote preflight and one guarded formal deployment; create backup/dump/rollback assets, apply additive migration checks, atomically switch release, and pass independent public/static/health/auth/service/cleanup postflight.
-- [x] Replace the desktop history rail's layout transition with a 500ms pointer-driven transform/opacity continuity transition, preserve immediate keyboard/reduced-motion behavior, and keep hidden folding controls outside the accessibility tree.
-- [x] Validate and formally release the 500ms motion continuity fix without creating another speculative candidate or changing any Assistant data/API behavior.
-- **Status:** complete. The initial Phase Four release was `/opt/opc/releases/20260810-112153`; the latest motion continuity release is `/opt/opc/releases/20260810-155624`, with backup `/opt/opc/backups/20260810-155624`, backend rollback `/opt/opc-backend.rollback.20260810-155624`, and previous release `/opt/opc/releases/20260810-130518`. Manual desktop/tablet/mobile review remains user-owned. See `docs/assistant-workspace-phase-four.md`.
+### 阶段 48:助手侧边  移动转移和响应关闭
+- [x] 检查用户提供的 59fps记录，并将可见的延伸隔离到一个宽  的新研究控制器被缩小的桌面电网轨道切断。
+- [x] 添加添加 RED/GREEN 公共行为覆盖 120ms  塌前的紧密控制转移，320ms 扩展控制交付，同时扩大交付的可访问性树。
+- [x] 保持真正的276px到64px轨道和本地分区器在一个坐标系统中，但在轨道交换开始之前隐藏每个流体宽度控制。只能恢复接近最终宽度的宽度。
+- [x] 保持 phone/tablet抽  行为，44px触摸目标，检查器容器宽度布局，焦点隔离，立即键盘变化和运动减少的行为。
+- [x] 通过完整的本地验证:目标助理 `101/101`,Vitest `32/218`,八个包测试，Vite,春天 `549`与 `0` failures/errors和 `1`跳过，MySQL `81/81`零所有集装箱泄漏，JAR,Python `126`通过加上 `7`选择跳转和明确迁移 `7/7`,语法，diff,凭证，文物，运动，忽略检查。
+- [x] 在远程部署前检查后，运行一次仅在前端的原子生产版本。 对于此视觉版而言，需要更改编号 SQL,后端，提供商，候选环境或迁移。
+- **状态:**完成.生产是`/opt/opc/releases/20260811-032203`;`/opt/opc/releases/20260811-014621`是保留的原子弹反弹释放.见`docs/assistant-workspace-phase-four.md`.
 
-### Phase 46: MySQL Testcontainers Lifecycle And Resource Closure
-- [x] Snapshot the preexisting `mysql:8.4` Testcontainers without stopping or deleting them: five running containers (`fda6ee4e431b`, `ad5758e31385`, `836f8e0053f7`, `db5d1062be33`, `1df5189e9269`) and one exited container (`73fc0b1e1a6a`), all without the project run label.
-- [x] Add a validated UUID v4 run ID to `PhaseOneMySqlIntegrationTest`, apply `com.opc.phase-one.run-id`, and close the manually-started container in an idempotent `@AfterAll` hook.
-- [x] Add runner red-green coverage for run ID propagation, exact label ownership, zero-container success, leak failure, failure cleanup and historical-container isolation.
-- [x] Run a real labeled single test: `1/1`, current run container count `0`, preexisting container set unchanged.
-- [x] Run the complete labeled MySQL 8.4 suite: `80/80`, Surefire `885.353s`, total `903.203s`, current run container count `0`, `resource_leak_detected=false`, preexisting set unchanged.
-- [x] Re-run focused and non-MySQL Spring tests, Python discovery, JAR packaging and repository gates.
-- **Status:** complete. This is test infrastructure only; production was not deployed.
+### 阶段 47:研究助理工作场所视觉重建和生产交付
+- [x] 审计实际助理路线，会议历史，配置文件，运行进展，citation/report表面,草图，移动抽  行为，测试，APIs,迁移和部署工作流程。
+- [x] 重建用户工作区围绕 276px历史轨道，一个 880px文档列，按需检查器和仅继续的编译器，同时保留所有现有的会议，证据，报告，配额，配置文件和API语义。
+- [x] 添加grouped/searchable历史的红绿色公共行为覆盖,没有渴望创建会议，作曲者延续，取消，检查员 focus/Escape,当前运行 materials/citations,草案，生命周期写字限制，减少运动和安全过度内容。
+- [x] 消除消除援助助理 `100vh`无限动画，未监督的飞行和长内容溢出风险通过 `100dvh`, grid/flex 缩小规则，安全区域填充，每面上有一个卷轴所有者，以及响应性抽  .
+- [x] 通过全局接受:春季 `547` (0 failures/errors, 1明确跳转), MySQL 8.4 `80/80` 没有任何拥有容器，明确迁移 `7/7`,Vitest `191/191`,助手子集 `69/69`,八个前端脚本，Vite/JAR构建,Python `133/133` 与 7选择跳转，语法，diff,秘密，文物和忽略检查。
+- [x] 运行一个远程部署前检查和一个保卫的正式部署。创建backup/dump/rollback资产,应用添加迁移检查，自动切换释放，并通过独立 public/static/health/auth/service/cleanup后航班.
+- [x] 取代桌面历史轨道的布局转换，用 500ms指针驱动的 transform/opacity连续性转变,保存即时的 keyboard/reduced-motion行为,并隐藏在可访问性树之外的折叠控制。
+- [x] 验证并正式发布500ms运动连续性修正，而不需要创建另一个投机候选环境或改变任何助理 data/API行为.
+- **状态:**完整.最初的四期发布是`/opt/opc/releases/20260810-112153`;最新的连续动作版本是`/opt/opc/releases/20260810-155624`,备份 `/opt/opc/backups/20260810-155624`,后端滚动 `/opt/opc-backend.rollback.20260810-155624`,和之前的版本 `/opt/opc/releases/20260810-130518`.手册 desktop/tablet/mobile 审查仍然属于用户所有权.查看 `docs/assistant-workspace-phase-four.md`.
 
-### Phase 45: Source Verification And MySQL Test Closure
-- [x] Add a public `AgentOrchestrator.execute` regression for a `final` source-verification response whose non-empty `verificationClaims` are all `unresolved`, including poisoned legacy answer, Markdown and citation values.
-- [x] Correct the terminal Run status to follow the assembled server-owned insufficient decision rather than the provider's `final` action.
-- [x] Add a bounded, redacted MySQL 8.4 runner that timestamps Surefire evidence, captures JVM thread dumps during long runs and removes only its logged Testcontainers container on failure.
-- [x] Measure two cached-image MySQL 8.4 runs: `80/80` in `808.2s` total (`786.796s` Surefire) and `766.953s` total (`753.237s` Surefire), both without Java/Maven/Testcontainers residue.
-- [x] Re-run the affected backend/frontend suites, full non-MySQL Spring suite, all frontend contracts, builds, Python tests and repository gates.
-- [x] Run the guarded candidate and production release after the runtime status correction; release `/opt/opc/releases/20260809-193452` switched atomically.
-- **Status:** complete. The durable MySQL command is `python scripts/run_phase_one_mysql_test.py` with its bounded 1,200-second budget; the former 120-second wrapper is an external-budget error, not an application timeout threshold.
+### 阶段 46:MySQLTestcontainers生命周期和资源关闭
+- [x] 快速拍摄现有 `mysql:8.4`Testcontainers,不停止或删除它们:五个运行容器 (`fda6ee4e431b`, `ad5758e31385`, `836f8e0053f7`, `db5d1062be33`, `1df5189e9269`) 和一个退出的容器 (`73fc0b1e1a6a`),所有这些都没有项目运行标签。
+- [x] 添加一个验证的 UUID v4运行ID到 `PhaseOneMySqlIntegrationTest`,应用 `com.opc.phase-one.run-id`,并将手动启动的容器关闭在无能可行的 `@AfterAll`  子中。
+- [x] 添加运行人红绿色覆盖范围，用于运行身份证的传播，确切标签所有权，零容器成功，泄漏故障，故障清理和历史集装箱隔离。
+- [x] 运行一个实质标记单次测试: `1/1`,当前运行的容器数量 `0`,已有的容器设置未变。
+- [x] 运行全标记 MySQL 8.4套件: `80/80`, Surefire `885.353s`,总数 `903.203s`,当前运行的容器计数 `0`, `resource_leak_detected=false`,已有的设置未变。
+- [x] 重新运行专注和非MySQL春季测试，Python发现，JAR包装和仓库门。
+- **状态:**完整。 这只是测试基础设施。生产没有部署。
 
-### Phase 41: Phase Three User-Facing v1 Production Release
-- [x] Re-run the complete local acceptance matrix: frontend Vitest `157/157`, eight frontend contract scripts, MySQL 8.4 Testcontainers `80/80`, Spring Boot `509` (`0` failures, `0` errors, `1` explicit opt-in provider smoke skip), JAR packaging, Python migration `17/17`, deployment hardening `103/103`, syntax and diff checks.
-- [x] Run the isolated candidate gate and its three controlled provider scenarios before production mutation. Policy, case-comparison, and source-verification scenarios completed with authorized citations and settled usage.
-- [x] Create a timestamped production backup, apply additive Phase Three migration precheck/migration/postcheck groups, atomically switch the release, retain a backend rollback artifact, and run the guarded production probes.
-- [x] Verify report export and ownership isolation, preference consent/delete, feedback CAS, Analytics snapshot ownership, and administrator quality authorization through temporary probe data that the deployment script cleans up.
-- **Status:** superseded by Phase 43. The release remains Phase Three user-facing v1 / partial release, not a claim that the broader Phase Three product-complete bar, formal technology/revenue statistics, or browser human acceptance is complete.
+### 阶段 45:源核查和MySQL测试结束
+- [x] 添加一个公共的 `AgentOrchestrator.execute`回归，为`final`源验证响应，其非空置 `verificationClaims`都是 `unresolved`,包括有毒遗产答案，Markdown和引用值。
+- [x] 修改终端运行状态，以遵循组装服务器所有的不够决定而不是提供商的 `final`行动。
+- [x] 添加一个有界限的，编辑的 MySQL 8.4运行器，该时间印记 Surefire证据，在长跑期间捕获JVM线程倾倒，并在失败时仅删除其记录的Testcontainers容器。
+- [x] 测量两个缓存图像 MySQL 8.4运行: `80/80`在 `808.2s`总数 (`786.796s` Surefire) 和 `766.953s`总数 (`753.237s` Surefire),都没有 Java/Maven/Testcontainers残留物.
+- [x] 再运行受影响的backend/frontend套件,完整的非MySQL春季套件，所有前端合同，构建，Python测试和仓库门。
+- [x] 运行后的保护候选和生产发布状态修正。释放 `/opt/opc/releases/20260809-193452`被原子切换。
+- **状态:** 复全。 MySQL 命令 `python scripts/run_phase_one_mysql_test.py` 一、其与边界接邻的 1,200-second 预算。前一个 120-second 包装是外部预算错误，而不是应用时间限值。
 
-### Phase 42: Phase Three Deep Closure And Final Controlled Release
-- [x] Implement and verify server-owned source-verification verdicts: `supports`, `partially_supports`, `does_not_support`, `conflicting`, and `insufficient`.
-- [x] Complete task-specific structured Markdown/HTML/PDF report snapshots with authorized citation manifests and sensitive-content exclusions.
-- [x] Add Analytics technologies/revenue/regions/trends/drilldown contracts with honest unavailable responses when verified data thresholds are not met.
-- [x] Complete technology-assessment task context persistence and restoration for all eight bounded fields while retaining legacy `technologyText` compatibility.
-- [x] Pass the final local gate: frontend `171/171`, eight frontend scripts, Vite build, MySQL 8.4 `80/80`, Spring `532` (0 failures/errors, 1 opt-in provider skip), JAR package, Python migration `17/17`, deployment hardening `103/103`, syntax, diff, secret, artifact and ignore checks.
-- [x] Run the guarded production candidate gate, additive migration precheck/migration/postcheck, timestamped backup, atomic release switch and independent public/health/anonymous-auth checks.
-- **Status:** superseded by Phase 43. The release remains Phase Three user-facing v1 / partial release; formal technology/revenue statistics and manual browser/accessibility acceptance remain open data-governance and human-validation boundaries.
+### 阶段 41:第三阶段用户面对v1生产发布
+- [x] 再运行完整的本地接受矩阵:前端Vitest `157/157`,八个前端合同脚本，MySQL 8.4Testcontainers `80/80`,春季启动 `509` (`0`故障，`0`错误，`1`明确选择提供商烟雾跳转), JAR包装，Python迁移 `17/17`,部署保护 `103/103`,语法和差异检查。
+- [x] 在生产突变之前，运行单独的候选门及其三个控制供应商场景。 政策，案例比较和源验证场景以授权引用和定制使用完成。
+- [x] 创建一个时间印记的生产备份，应用添加物第三阶段迁移 precheck/migration/postcheck组,自动切换释放，保留后端滚动文物，并运行保护的生产探测器。
+- [x] 通过临时探测数据来验证出口和所有权隔离，偏好 consent/delete,反  CAS,分析快照所有权以及管理员质量授权。
+- **状态:**被Phase 43取代.发布仍然是第三阶段面向用户的v1 /部分版本,不是声称更广泛的第三阶段产品完整条，正式的 technology/revenue统计数据或浏览器的人类接受完成.
 
-### Phase 43: Source Verification and Publisher Semantics Closure
-- [x] Make source-verification verdict and evidenceStatus server-owned and consistent for insufficient, supports, partial, contradicts-only, and conflicting evidence.
-- [x] Generate publisherAssessment only from authorized evidence metadata and preserve unknown publisher state without inference.
-- [x] Run focused semantic tests, full frontend/backend/MySQL gates, packaging, Python/repository checks and post-deploy preflight.
-- [x] Pass an isolated candidate gate, additive migration guards, timestamped backup, atomic production switch, post-switch probes and independent cleanup/postflight checks.
-- **Status:** complete and deployed as `/opt/opc/releases/20260809-133127`, with `/opt/opc/releases/20260809-024820` retained as the previous release. The guarded production source-verification workflow passed, while every synthetic verdict branch and publisher known/unknown branch remains evidenced by local deterministic tests rather than being claimed as independent live probes. This remains a Phase Three user-facing v1 / partial release.
+### 阶段 42:第三阶段深度关闭和最终控制释放
+- [x] 执行和验证服务器所有的源核查判决: `supports`, `partially_supports`, `does_not_support`, `conflicting`, 和 `insufficient`.
+- [x] 完成任务特定结构化 Markdown/HTML/PDF报告快照,包括授权引用表单和敏感内容排斥。
+- [x] 添加分析 technologies/revenue/regions/trends/drilldown合同,如果未达到验证数据门  值时，可提供诚实的无法回复。
+- [x] 完整技术评估任务环境持久性和恢复，同时保持传统的 `technologyText`兼容性。
+- [x] 通过最后的本地验证:前端 `171/171`,八个前端脚本，Vite build, MySQL 8.4 `80/80`,春季 `532` (0 failures/errors, 1选择提供商跳转), JAR包，Python迁移 `17/17`,部署保护 `103/103`,语法，diff,秘密，文物和忽略检查。
+- [x] 运行受保护的生产候选门，添加物迁移 precheck/migration/postcheck,时间印记备份，原子释放开关和独立检查 public/health/anonymous-auth.
+- **状态:**被期 43取代.发布仍然是第三阶段面向用户的v1 /部分发布;正式的 technology/revenue统计和手册的 browser/accessibility接受仍是开放的数据管理和人验证边界.
 
-### Phase 40: Assistant Terminal Synchronization Recovery And Local Acceptance Correction
-- [x] Keep the terminal server Run visible when the subsequent owned session-detail read fails.
-- [x] Add run-bound, generation-gated manual result synchronization without creating a Run, model request, token reservation, or session.
-- [x] Preserve finite polling, deadline, cancellation-recovery, session-switch, and unmount semantics.
-- [x] Cover completed and failed terminal recovery, stale session isolation, unmount isolation, keyboard focus, and touch-target behavior through Vitest.
-- [x] Run full frontend Vitest (`25` files / `148` tests), Vite build, focused Agent tests (`50/50`), all Agent tests (`163` run / `0` failures / `0` errors / `1` expected opt-in skip), JAR packaging, Python migration (`17/17`), deployment hardening (`94/94`), syntax, and diff checks.
-- [x] Execute Docker preflight and the enabled `PhaseOneMySqlIntegrationTest`; record the Docker Desktop Linux Engine startup failure as an environment blocker rather than a pass.
-- [x] Start Docker Desktop Linux Engine and rerun `PhaseOneMySqlIntegrationTest` for MySQL 8.4 acceptance.
-- [x] Perform deployment only in the separately authorized Phase 41 release round after MySQL acceptance.
-- **Status:** superseded by the Phase 41 release evidence. MySQL 8.4 Testcontainers now passes `80/80`; no commit or push was performed.
+### 阶段 43:源验证和出版商语义关闭
+- [x] 根据evidenceStatus服务器所有权和不够的证据，支持性，部分证据，仅有矛盾和相互冲突的证据进行源验证判决。
+- [x] 仅从授权证据的元数据生成publisherAssessment,并保存未知的出版商状态而无需推断。
+- [x] 运行集中语义测试，完整的 frontend/backend/MySQL门口,包装，Python/repository检查和部署后部署前检查.
+- [x] 通过一个孤立的候选门，添加物迁移保护，时间印记备用，原子生产版本切换，开关后探测器和独立检查 cleanup/postflight.
+- **状态:**完整并部署为`/opt/opc/releases/20260809-133127`,而`/opt/opc/releases/20260809-024820`保留为上次发布.保护的生产源验证工作流通过了，同时每个合成判决分支和出版商known/unknown分支仍然由本地确定性测试证明而不是被声称是独立的现场探测器.这是一个第三阶段面向用户的v1 /部分发布.
 
-## Phases
+### 阶段 40:助手终端同步恢复和本地接受纠正
+- [x] 保持终端服务器在下一个所有的会议详细阅读失败时可见。
+- [x] 添加运行绑定，生成门的手动结果同步，而不需要创建运行，模型请求，Token预订或会议。
+- [x] 保持有限的投票，截止日期，取消-恢复，会议开关和卸载语义。
+- [x] 封面完成和失败的终端恢复，陈旧会议隔离，卸载隔离，键盘重点和触控目标行为通过Vitest.
+- [x] 运行完整前端Vitest (`25`文件 / `148`测试),Vite构建，集中代理测试 (`50/50`),所有代理测试 (`163`运行 / `0`失败 / `0`错误 / `1`预期选择跳转), JAR包装，Python迁移 (`17/17`),部署保护 (`94/94`),语法和差异检查。
+- [x] 执行Docker部署前检查行和启用 `PhaseOneMySqlIntegrationTest`;记录Docker Desktop Linux Engine启动失败作为环境阻塞器而不是通过。
+- [x] 启动Docker桌面Linux引擎，再运行`PhaseOneMySqlIntegrationTest`以获得 MySQL 8.4的接受。
+- [x] 执行部署仅在单独授权的阶段 41 在 MySQL 接受。
+- **状态:**被期 41释放证据取代。 MySQL 8.4Testcontainers现在通过 `80/80`;没有提交或推进进行。
 
-### Phase 1: Baseline, Requirements, and Product Context
-- [x] Load the user-requested skills and supplied Prisma specification
-- [x] Inventory the repository, active user-facing entry points, assets, dependencies, and local instructions
-- [x] Map all current user-visible content, routes, controls, API calls, and other public behavior that must remain intact
-- [x] Run the current build/tests and capture a functional baseline
-- [x] Complete Impeccable product/design context from repository evidence
-- **Status:** complete
+## 阶段
 
-### Phase 2: Architecture and Visual Mapping
-- [x] Decide whether Vue migration improves the result without expanding regression risk
-- [x] Map current SoloFirm content and actions onto the Prisma Hero, About, and Features composition
-- [x] Define responsive behavior, motion fallbacks, external-media handling, and accessibility constraints
-- [x] Record file-level implementation scope and regression seams
-- **Status:** complete
+### 阶段 1:基线，要求和产品背景
+- [x] 装载用户要求的技能和提供的Prisma规范
+- [x] 仓库，面向用户的活跃入口点，资产，依赖性和本地指示
+- [x] 映射所有当前可见的内容，路线，控制，API调用和其他必须保持完整的公共行为
+- [x] 运行电流 build/tests并捕获功能基线
+- [x] 完整的无  性 product/design文本从存储证据中
+- **状态:**完整
 
-### Phase 3: Implementation
-- [x] Add or adjust the frontend toolchain only where required
-- [x] Implement the Prisma typography, palette, texture, video, layout, and reusable reveal components
-- [x] Preserve the SoloFirm name, icon assets, existing content, links, forms, routes, and backend integrations
-- [x] Implement responsive and reduced-motion behavior
-- [x] Convert the public frontend to the user-requested light palette
-- [x] Restyle the analytics overview with the same four/two/one-column feature-card system
-- [x] Replace rounded geometric typography with Songti/Kaiti-led sharp serif typography
-- [x] Preserve atmosphere through paper grain, ink contrast, cinematic media, and restrained multi-hue accents
-- [x] Apply Bookman Old Style-led English display typography with Songti/Kaiti Chinese pairings
-- [x] Unify public and admin buttons, fields, selects, chips, pagination, tables, navigation, login controls, empty states, and metadata under the Prisma component system
-- [x] Keep background media scoped to the Hero frame and login media panels; use paper/tonal surfaces elsewhere
-- [x] Reset legacy gradient text, white text, and shadows; prove readable contrast in browser screenshots
-- [x] Apply the newly supplied Prisma specification as the base while retaining all explicit user overrides
-- [x] Keep the inner Hero video autoplaying; use an optimized 5.5s Hero still only on the outer Hero background; leave lower sections white and other videos unchanged
-- [x] Remove only the decorative About `AI + OPC` kicker; preserve every functional block and action
-- [x] Simplify all public and admin button colors to one primary ink style and one neutral secondary style
-- [x] Enforce grayscale buttons globally: black primary, white/gray secondary, transparent tertiary
-- [x] Rework capability pills and analytics cards for WCAG-level contrast
-- [x] Apply one Prisma token/state layer to every public and admin route; remove visible legacy blue gradients, glows, and mismatched variants
-- **Status:** complete
+### 阶段 2:建筑和视觉绘图
+- [x] 决定Vue迁移是否会改善结果，而不会扩大回归风险
+- [x] 现在的SoloFirm内容和操作在Prisma英雄，About和Features组合上映
+- [x] 定义响应行为，运动倒退，外部媒体处理和可访问性限制
+- [x] 记录文件级实现范围和回归连接
+- **状态:**完整
 
-### Phase 4: Verification and Visual QA
-- [x] Run existing automated tests, type checks, lint, and production build as available
-- [x] Exercise mapped public and admin behavior and integration seams
-- [x] Inspect desktop, tablet, and mobile layouts in a real browser
-- [x] Check animation, overflow, media loading, console errors, accessibility, and regression risks
-- [x] Fix all issues found and repeat verification
-- **Status:** complete
+### 阶段 3:实施
+- [x] 只有在需要时添加或调整前端工具链
+- [x] 实现Prisma类型，色，纹理，视频，布局和可重复使用的显示组件
+- [x] 保存SoloFirm名称，图标资产，现有内容，链接，表格，路线和后端集成
+- [x] 实施响应性和运动减少的行为
+- [x] 将公众站前端调整为用户要求的浅色配色。
+- [x] 分析概述的重定式使用相同的 four/two/one-column功能卡系统
+- [x] 取代圆形几何类型学用 Songti/Kaiti-led尖  的半字类型学
+- [x] 通过纸质粒，墨水对比，电影媒体和抑制多色的口音来保护气氛
+- [x] 应用书曼旧风格带领的英语显示类型与 Songti/Kaiti中国对称
+- [x] 在Prisma组件系统中统一公共和管理按  ,字段，选择，芯片，页面化，表格，导航，登录控制器，空状态以及元数据
+- [x] 保持背景媒体的范围到英雄框架和登录媒体面板。使用paper/tonal表面在其他地方
+- [x] 重置旧的梯度文本，白色文本和影子。在浏览器截图中证明可读的对比
+- [x] 应用新提供的Prisma规格作为基础，同时保留所有明确的用户覆盖权
+- [x] 保持内幕英雄视频自动播放。使用优化的5.5s英雄仍然只在外层英雄背景上。留下底部白色和其他视频未变
+- [x] 删除仅装饰的约 `AI + OPC`  球。保存每个功能块和行动
+- [x] 简化所有公共和管理按  颜色，以一种主要墨水风格和一个中性二级风格
+- [x] 全球范围内强制使用灰色按  :黑色初级，white/gray次级,透明的三等
+- [x] 对于 WCAG级对比度的重工能力药丸和分析卡
+- [x] 应用一个Prisma token/state层到每个公共和管理路线;删除可见的遗留蓝色梯度，闪光和不匹配的变体
+- **状态:**完整
 
-### Phase 5: Completion Audit and Delivery
-- [x] Audit every explicit user and Prisma requirement against authoritative evidence
-- [x] Review the final diff for accidental functional, brand, icon, or content changes
-- [x] Document run instructions, verification results, and external service caveats
-- [x] Start the local development server and provide the URL
-- **Status:** complete
+### 阶段 4:验证和视觉质量检测
+- [x] 根据可用的情况，运行现有自动测试，类型检查，和生产结构
+- [x] 验证已梳理的公众站与管理端行为及集成边界。
+- [x] 在一个真正的浏览器中检查桌面，平板电脑和移动布局
+- [x] 检查动画，过度流量，媒体加载，控制台错误，可访问性和回归风险
+- [x] 解决所有发现的问题，重复验证
+- **状态:**完整
 
-### Phase 6: Production Server Deployment
-- [x] Inventory the existing server deployment, reverse proxy, services, database, and application directories without mutating them
-- [x] Build and checksum the current frontend and backend production artifacts
-- [x] Create timestamped remote backups and identify an explicit rollback path
-- [x] Apply only required database migrations without replacing existing business data
-- [x] Deploy the frontend and backend using the server's established process layout
-- [x] Restart/reload only the affected services and verify health, logs, API routing, and administrator authentication
-- [x] Browser-check the public IP across home, user login, and administrator login/workspace
-- [x] Record the final remote paths, service names, deployment result, and remaining infrastructure risks
-- **Status:** complete
+### 阶段 5:完成审计和交付
+- [x] 审核所有明确的用户和Prisma要求，并根据证据进行审计
+- [x] 检查最终差异，以发现意外的功能，品牌，图标或内容变化
+- [x] 文件运行说明，验证结果和外部服务警告
+- [x] 启动本地开发服务器，并提供URL
+- **状态:**完整
 
-### Phase 7: Post-deployment UI Spacing and Login Copyright
-- [x] Reproduce the production recent-update card collision and identify the winning legacy selectors
-- [x] Add scoped card gaps, horizontal padding, and mobile spacing without changing update data
-- [x] Add page-bottom `Copyright © 2026 SoloFirm® - All rights reserved` treatment to both login pages
-- [x] Keep login/register card geometry stable by reserving the username field slot while disabling it in login mode
-- [x] Build and browser-check desktop/mobile layouts
-- [x] Deploy the frontend-only hotfix with a new rollback directory and verify production hashes/console
-- **Status:** complete
+### 阶段 6:生产服务器部署
+- [x] 存储现有服务器部署，反转代理，服务，数据库和应用目录而不改变它们
+- [x] 构建和检查当前的前端和后端生产文物
+- [x] 创建时刻印记的远程备份，并确定明确的反弹路径
+- [x] 仅应运行需要的数据库迁移，而不取代现有的业务数据
+- [x] 使用服务器的既定进程布局部署前端和后端
+- [x] Restart/reload仅对受影响的服务和检验健康,日志，API路由和管理员身份验证
+- [x] 浏览器检查家庭，用户登录和管理员的公共IP login/workspace
+- [x] 记录最终远程路径，服务名称，部署结果以及其余的基础设施风险
+- **状态:**完整
 
-### Phase 8: Administrator Subdomain
-- [x] Check the authoritative DNS state and current TLS certificate scope
-- [x] Determine that Cloudflare orange-cloud proxying is optional, not required for deployment
-- [x] Add and propagate `admin.findopc.online` DNS to `39.105.25.189` using the Huawei DNS direct A record
-- [x] Add the administrator-only Nginx virtual host and obtain a valid TLS certificate
-- [x] Move administrator entry/navigation to the subdomain while retaining public-site return links
-- [x] Browser-check HTTPS routing, authentication, API access, direct route refreshes, and main-domain redirects
-- **Status:** complete
+### 阶段 7:部署后的UI间隔和登录版权
+- [x] 复制生产最新更新卡碰撞，并确定获胜的遗产选手
+- [x] 添加范围卡空隙，水平填充和移动间隔而不改变更新数据
+- [x] 添加页面底部处理 `Copyright © 2026 SoloFirm® - All rights reserved`到两个登录页面
+- [x] 保持login/register卡的几何稳定,保留用户名字场插槽，同时在登录模式中禁用它
+- [x] 构建和浏览器检查 desktop/mobile布局
+- [x] 部署前端只使用新滚动目录的热解决方案，并验证生产 hashes/console
+- **状态:**完整
 
-### Phase 9: ALTCHA Registration Protection and Settings
-- [x] Remove the obsolete `MVP 管理模式` label from the administrator settings page
-- [x] Add persisted ALTCHA enablement, cost, and lifetime settings to the existing administrator settings area
-- [x] Add signed ALTCHA v2 challenge generation, purpose binding, expiry checks, proof verification, and replay rejection
-- [x] Require ALTCHA only before sending registration email codes while leaving login unchanged
-- [x] Add focused backend tests and build the frontend with the official ALTCHA widget loaded only on registration
-- [x] Deploy the backend secret through the protected environment file and apply only additive database settings
-- [x] Browser-check desktop and 320x844 settings/registration layouts, console state, and exact login/register card equality
-- [x] Deploy the final checksum-verified frontend release and audit Nginx, TLS, MySQL, backend health, and rollback paths
-- **Status:** complete
+### 阶段 8:管理员子域
+- [x] 检查授权 DNS状态和当前的 TLS证书范围
+- [x] 确定Cloudflare  色云代理是可选的，不需要用于部署
+- [x] 添加和宣传 `admin.findopc.online` DNS 至 `39.105.25.189` 使用华威 DNS 直接记录
+- [x] 添加仅供管理员使用的Nginx虚拟主机，并获得有效的 TLS证书
+- [x] 移动管理员 entry/navigation到子域,同时保留公开网站返回链接
+- [x] 浏览器检查 HTTPS路由，身份验证，访问 API,直接路线更新和主域转向
+- **状态:**完整
 
-### Phase 10: Password Registration and Login
-- [x] Replace email-code login with username-or-email plus password login
-- [x] Keep email verification and ALTCHA only on registration-code delivery
-- [x] Store passwords only as BCrypt hashes and use generic invalid-credential errors
-- [x] Add a nullable password hash and unique username index through an idempotent migration
-- [x] Allow legacy email-code accounts to set a password through the registration flow without losing identity or data
-- [x] Show password configuration state in administrator account management
-- [x] Keep desktop/mobile login and registration cards exactly equal while exposing only relevant fields
-- [x] Add service regression tests for password login, hashed registration, registration-only codes, invalid passwords, and legacy upgrades
-- [x] Back up, migrate, deploy, browser-check, and run a cleaned-up production password-login smoke account
-- **Status:** complete
+### 阶段 9: ALTCHA 注册保护和设置
+- [x] 从管理员设置页面删除过时的 `MVP 管理模式`标签
+- [x] 添加持续的 ALTCHA启用，成本和终身设置到现有管理员设置区
+- [x] 加入签署的 ALTCHA v2挑战生成，目的绑定，过期检查，证明验证和重播拒绝
+- [x] 要求 ALTCHA只在发送注册电子邮件代码之前，同时保持登录不变
+- [x] 添加专注后端测试，并使用官方的ALTCHA小程序构建前端，仅在注册时装载
+- [x] 通过保护环境文件部署后端秘密，只应用添加数据库设置
+- [x] 浏览器检查桌面和320x844 settings/registration布局,控制台状态以及准确的login/register卡等式
+- [x] 部署最后的检查总数验证前端发布和审核Nginx, TLS, MySQL,后端健康，并推翻路径
+- **状态:**完整
 
-### Phase 11: Administrator Login Description Alignment
-- [x] Remove the inherited 360px paragraph width cap on the administrator login media panel
-- [x] Keep the full desktop administrator description on one line
-- [x] Use an equivalent compact single-line description on narrow screens without reducing readability
-- [x] Build, browser-check desktop/mobile, and deploy the checksum-verified frontend-only release
-- **Status:** complete
+### 阶段 10:密码注册和登录
+- [x] 取代电子邮件密码登录用用户名或电子邮件加密码登录
+- [x] 保持电子邮件验证和 ALTCHA仅在注册代码交付时
+- [x] 仅存储密码为 BCrypt哈希，使用通用无效证书错误
+- [x] 通过无效迁移添加一个可归零密码哈希和唯一的用户名索引
+- [x] 允许旧电子邮件代码帐户通过注册流设置密码，而不丢失身份或数据
+- [x] 在管理员帐户管理中显示密码配置状态
+- [x] 保持 desktop/mobile登录和注册卡的完全等式,同时只显示相关字段
+- [x] 添加服务回归测试，用于密码登录，哈希注册，仅注册代码，无效的密码和旧升级
+- [x] 备份，迁移，部署，浏览器检查和运行一个清除的生产密码登录烟账户
+- **状态:**完整
 
-## Key Questions
-1. Which Vue files/routes make up the user-facing page and its public behavior?
-2. Which current actions, navigation targets, forms, storage behavior, and backend calls define the core-function baseline?
-3. Does a Vue migration preserve those contracts more reliably than a scoped redesign in the current stack?
-4. Which supplied Prisma assets are reliable at runtime, and what non-disruptive fallbacks are needed?
-5. Does the repository fully establish users, purpose, brand personality, anti-references, and accessibility needs for Impeccable PRODUCT.md?
+### 阶段 11:管理员登录描述调整
+- [x] 删除管理员登录媒体面板上继承的 360px段宽度盖
+- [x] 保持完整的桌面管理员描述在一个行
+- [x] 在狭窄屏幕上使用相等的紧  单线描述，而不减少可读性
+- [x] 构建，浏览器检查 desktop/mobile,并部署仅在前端的版本
+- **状态:**完整
 
-## Decisions Made
-| Decision | Rationale |
+## 关键问题
+1. 面向用户的页面和其公开行为是由哪个Vue files/routes组成的?
+2. 现在的行动，导航目标，表格，存储行为和后端调用定义了核心函数基线?
+3. 否可以更可靠地保护这些合同，
+4. 运行时可靠的Prisma资产是哪些，
+5. 仓库是否充分确定Impeccable PRODUCT.md的用户，目的，品牌个性，反引用和可访问性需求?
+
+## 决策
+| 决定 | 理由 |
 |----------|-----------|
-| Treat preservation of all existing behavior as the highest implementation constraint | The user explicitly emphasized that every core function must remain unchanged. |
-| Treat Vue migration as optional until the current architecture is known | The user allowed an upgrade but did not require it; unnecessary migration would increase regression risk. |
-| Keep the existing Vue 3 + Vite stack | The repository is already upgraded; migrating again would add no user value. |
-| Use the Prisma prompt as the visual and motion specification, not as replacement page content | The user wants Prisma presentation with SoloFirm's existing content, name, and icon. |
-| Verify through existing public interfaces before adding new tests | New TDD seams require confirmation; the current test suite and browser-visible behavior can establish the first baseline without inventing contracts. |
+| 保护所有现有的行为作为最高的实施限制 | 用户明确强调，每个核心函数都必须保持不变。 |
+| 待视图迁移作为可选的，直到当前架构已知 | 用户允许升级，但不要求。不必要的迁移会增加回归风险。 |
+| 保持现有的Vue 3 + Vite堆  | 仓库已经升级。重新迁移不会增加用户价值。 |
+| 使用Prisma提示作为视觉和运动规格，而不是替代页面内容 | 用户希望Prisma呈现与 SoloFirm的现有内容，名称和图标。 |
+| 在添加新测试之前通过现有公共界面进行验证 | 新的TDD  需要确认。目前的测试套件和浏览器可见行为可以在不发明合同的情况下建立第一个基线。 |
 
-## Errors Encountered
-| Error | Attempt | Resolution |
+## 遇到的错误
+| 错误 | 试图 | 决议 |
 |-------|---------|------------|
-| PowerShell parsed `$name:` as an invalid scoped variable while checking planning files | 1 | Retried with `${name}` interpolation and confirmed all three files were initially absent. |
-| Planning update patch referenced a task-plan line while editing findings.md | 1 | Split the update by target file and reapplied with valid context. |
-| `npx --package @playwright/cli playwright-cli --help` produced no output and timed out after 124 seconds | 1 | Terminated the command and switched to the configured in-app browser automation surface. |
-| Phase-transition patch used an overly broad multi-file context and failed verification | 1 | Read the current plan header and reapplied the update with smaller, exact hunks. |
-| `lucide-vue-next@0.468.0` installed with a deprecation warning | 1 | Removed it and followed the package guidance to use `@lucide/vue`. |
-| `@lucide/vue@^0.468.0` did not exist in the registry | 1 | Queried the registry, found current version 1.25.0, and installed `@lucide/vue@^1.25.0` successfully. |
-| Initial large HomeView template patch failed context verification | 1 | Inspected the exact current file and split the replacement into smaller Hero, About/Features, and section-closing patches. |
-| Baseline in-app browser tab was no longer present after implementation | 1 | Reused the existing browser binding and created a fresh localhost tab as required by the browser workflow. |
-| `@lucide/vue` renders in SSR but throws from `useLucideProps()` in the Vite client | 1 | Established a browser-console reproduction and began dependency/provider/version diagnosis before resuming visual QA. |
-| `@lucide/vue` 1.25.0 calls Vue `inject()` from its functional render body and crashes the client | 2 | Ruled out duplicate Vue copies and selected the older stable `lucide-vue-next` implementation for a one-variable verification. |
-| Write access to the C-drive project was temporarily rejected after an environment permission change | 1 | User restored Full Access; no rejected patch content was applied, and work resumes directly in the requested repository. |
-| Combined validation command ran `npm run build` from the repository root where no package.json exists | 1 | JSON validation passed; reran the build from `opc-frontend` and it succeeded. |
-| The configured Playwright shell wrapper invoked an outdated WSL installation | 1 | Used the same Playwright CLI through its native Windows `npx` entry and completed the browser audit. |
-| SSH password authentication was attempted against the initially supplied IP and rejected | 1 | User corrected the production IP to `39.105.25.189`; discard all conclusions about the first host and restart read-only inventory on the corrected target. |
-| Initial production `mysqldump` reported missing MySQL `PROCESS` privilege while the gzip pipeline masked the failure | 1 | Do not trust the first dump; rerun with `--no-tablespaces`, `set -o pipefail`, a temporary output, and `gzip -t` before deployment. |
-| In-app browser backend rejected the documented `networkidle` load state | 1 | Use the supported `load` state plus explicit DOM, media-ready, HTTP, and console checks. |
-| First homepage metric probe referenced an obsolete CSS class that was absent in the deployed DOM | 1 | Use the current `h1` and null-guarded selectors from the fresh DOM snapshot; the page itself had no runtime error. |
-| A combined username-slot patch included task-plan context in a CSS hunk, then a planning update used stale multi-file context | 1 | Neither failed patch changed files; reapplied the Vue/CSS fix and planning updates using smaller file-local hunks. |
-| Paramiko hash comparison treated remote SHA-256 output as bytes and local hashes as strings | 1 | Confirmed every digest was textually identical, decoded remote output explicitly, and kept production unchanged until verification passed. |
-| The first frontend cutover gate required anonymous `/api/policies`, which returns the same 403 on the old deployment | 1 | Automatic rollback restored the old frontend; verified the 403 was pre-existing, then used static routes/assets plus backend service health as the frontend-only gate and redeployed successfully. |
-| Phase 13 planning update used a stale findings heading in a multi-file patch | 1 | No file changed; inspected each current file tail and reapplied exact file-local additions. |
-| Initial export-auth `@WebMvcTest` loaded the application's global MyBatis mapper scan and failed before reaching the HTTP assertion | 1 | Replaced the polluted Boot slice with a minimal `@EnableWebMvc` test context containing only the controller, interceptor, MVC config, exception handler, and mocked services. |
-| The first public-export test matcher could not infer MyBatis `Wrapper<Policy>` as `AbstractWrapper` | 1 | Kept the production-facing assertion and moved the concrete wrapper cast inside the typed Mockito predicate. |
-| The public-export wrapper predicate inspected MyBatis parameters before lazy SQL-segment rendering | 2 | Reused the repository's established `Wrapper<Policy>` helper pattern and called `getSqlSegment()` before checking bound values. |
-| The isolated export service test had no MyBatis-Plus Lambda metadata cache for `Policy` | 3 | Initialized `Policy` table metadata with `TableInfoHelper` in the test, matching what the Spring/MyBatis runtime normally provides. |
-| Mock servlet response appended `charset=UTF-8` to the Excel MIME type | 1 | Asserted the authoritative Excel MIME prefix while retaining workbook content and row-count assertions. |
-| PowerShell parsed the comma-separated Maven `-Dtest` selector as an expression | 1 | Quoted the complete `-Dtest=...` argument before rerunning the targeted test set. |
-| `@RequestAttribute` rejected a runtime-computed interceptor attribute name | 1 | Replaced `Class.getName()` concatenation with the stable compile-time key `opc.authenticatedUser`. |
+| PowerShell分析`$name:`作为不有效的范围变量，同时检查计划文件 | 1 | 通过 `${name}`的插图重新尝试，并确认最初所有三个文件都没有。 |
+| 在编辑过程中，计划更新补丁引用了一个任务计划行 findings.md | 1 | 按目标文件分开更新，并重新应用使用有效的文本。 |
+| `npx --package @playwright/cli playwright-cli --help`没有输出，在 124秒后时间结束 | 1 | 终止命令并切换到配置的应用程序内浏览器自动化表面。 |
+| 阶段过渡补丁使用了太广泛的多文件文本，并未进行验证 | 1 | 阅读当前计划标题，并重新应用更新。 |
+| `lucide-vue-next@0.468.0`装有  缩警告 | 1 | 取消并遵循使用的包装指南 `@lucide/vue`. |
+| `@lucide/vue@^0.468.0`在登记中不存在 | 1 | 查询了注册表，找到当前版本 1.25.0,并成功安装`@lucide/vue@^1.25.0`. |
+| 首次大型 HomeView模板补丁未能进行文本验证 | 1 | 检查了当前的文件，并将其分为小 Hero, About/Features 和部分关闭补丁。 |
+| 应用程序内浏览器的基线标签已经不存在 | 1 | 重新使用现有的浏览器绑定，并根据浏览器工作流程的要求创建一个新的 localhost 标签。 |
+| `@lucide/vue`在 SSR中转换，但从 `useLucideProps()`中投放到Vite客户端 | 1 | 建立了一个浏览器控制台的复制，开始 dependency/provider/version 在恢复视觉检查之前进行诊断。 |
+| `@lucide/vue` 1.25.0从其功能性  染器调用Vue `inject()`,并将客户端崩  | 2 | 排除了复制Vue副本，并选择了较早的稳定 `lucide-vue-next`实现进行单变量验证。 |
+| 环境许可变更后，C-drive项目暂时被拒绝 | 1 | 用户恢复了 Full Access;没有应用拒绝的补丁内容，并且工作直接在请求仓库中重启。 |
+| 结合验证命令从仓库根运行 `npm run build`,没有package.json | 1 | 通过了JSON验证。从 `opc-frontend`开始，重建并成功。 |
+| 配置的Playwright  包装要求使用过时的 WSL安装 | 1 | 使用了同一个剧作家 CLI 通过其原生窗户 `npx` 进入和完成浏览器审计。 |
+| SSH试图对最初提供的IP进行密码认证，但被拒绝 | 1 | 用户将生产IP调整到 `39.105.25.189`;抛弃关于第一位主机的所有结论，重新启动对已修正目标的仅读库存。 |
+| 首次生产 `mysqldump`报告失踪MySQL `PROCESS`特权，而gzip管道掩盖了故障 | 1 | 首先不要相信垃圾填埋器，再运行 `--no-tablespaces`, `set -o pipefail`,暂时输出和 `gzip -t`在部署之前。 |
+| 应用程序内浏览器后端拒绝记录的 `networkidle`负载状态 | 1 | 使用支持的 `load`状态加上明确 DOM,媒体准备，HTTP和控制台检查。 |
+| 首页的测量探针引用了一个过时的 CSS 在部署中缺席的类 DOM | 1 | 使用电流 `h1` 清新产品的无保护选择器 DOM 快速截图。页面本身没有运行时间错误。 |
+| 结合用户名-插槽补丁包含任务计划文本在 CSS片段，然后一个规划更新使用过时的多文件文本 | 1 | 没有任何失败补丁改变文件。重新应用Vue/CSS修复和规划更新,使用较小的文件本地  . |
+| 帕拉米科哈希比较处理远程 SHA-256输出作为字节和本地哈希作为字符串 | 1 | 确认每一个消化器的文字均  ,明确解码远程输出，|
+| 首先，前端的切断门需要匿名 `/api/policies`返回相同的 403 关于旧部署 | 1 | 自动推翻恢复了旧前端。验证403已经存在，然后使用静态 routes/assets加上后端服务健康作为唯一的前端门并成功重新部署. |
+| 阶段 13的计划更新使用了多文件补丁中的过时发现标题 | 1 | 没有更改文件。检查了每个当前的文件尾巴，并重新应用了精确的文件本地添加。 |
+| 首次出口授权者 `@WebMvcTest` 装载了应用程序的全球MyBatis地图扫描仪，在达到HTTP的声明之前失败 | 1 | 取代污染的Boot片段，以一个最小的 `@EnableWebMvc`测试环境，只包含控制器，拦截器，MVC配置，例外处理器和嘲笑服务。 |
+| 首个公开发出口测试机无法推断MyBatis `Wrapper<Policy>`为`AbstractWrapper` | 1 | 保持生产面向的说法，并将混凝土包装抛入了打字的摩基托预言器。 |
+| 检查公开发行包装标 MyBatis 在懒惰之前的参数 SQL- 分层转换 | 2 | 在检查绑定值之前，重新使用仓库的建立 `Wrapper<Policy>`辅助模式并调用`getSqlSegment()`. |
+| 单独出口服务测试没有 MyBatis另外，Lambda的元数据缓存 `Policy` | 3 | 在测试中初始化`Policy`表的元数据与 `TableInfoHelper`,符合正常运行时间的Spring/MyBatis. |
+| 模拟服务器响应附加 `charset=UTF-8`到Excel MIME类型 | 1 | 确认权威的Excel MIME前  ,同时保留工作簿内容和行数断言。 |
+| PowerShell 分析了逗号分离的 Maven `-Dtest` 选择器作为表达式 | 1 | 在重启目标测试集之前引用了完整的`-Dtest=...`论点。 |
+| `@RequestAttribute`拒绝了运行时间计算拦截器属性名称 | 1 | 取代 `Class.getName()`连锁式与稳定编译时间键 `opc.authenticatedUser`. |
 
-## Login Alignment Follow-up (2026-07-18)
-- [x] Remove `SOLOFIRM ACCOUNT`, `Policy / Case / Insight`, and `USER ACCESS` from the user login page.
-- [x] Remove `ADMIN WORKSPACE`, `Manage / Review / Export`, and `ADMIN ACCESS` from the administrator login page.
-- [x] Reuse the same SoloFirm brand mark, media treatment, left display font, form surfaces, and footer alignment on both login pages.
-- [x] Keep user login and registration visually distinct while hiding the administrator route from public login navigation.
-- [x] Make login, registration, and administrator headings continuously scale with `clamp()` while remaining on one line.
-- [x] Verify both pages at 1440x900, 768x1024, and 320x844 in a real browser with no horizontal overflow or console warnings.
-- [x] Re-run the frontend production build and backend test suite.
-- **Status:** complete
+## 登录调整后续 (2026-07-18)
+- [x] 从用户登录页面删除 `SOLOFIRM ACCOUNT`, `Policy / Case / Insight`和 `USER ACCESS`.
+- [x] 从管理员登录页面删除 `ADMIN WORKSPACE`, `Manage / Review / Export`和 `ADMIN ACCESS`.
+- [x] 在两个登录页面上重复使用相同的 SoloFirm品牌标志，媒体处理，左边显示字体，表格表面和脚本排列。
+- [x] 隐藏管理员路线，同时保持用户登录和注册视觉分别。
+- [x] 让登录，注册和管理员标题连续与 `clamp()`扩展而保持在一个行。
+- [x] 在一个没有水平溢出或控制台警告的真实浏览器中，检查两个页面在 1440x900, 768x1024,和 320x844.
+- [x] 重新运行前端生产构建和后端测试套件。
+- **状态:**完整
 
-## Notes
-- Re-read this plan before architecture or implementation decisions.
-- Update findings.md after every two repository or browser inspection operations.
-- Do not remove or rename existing brand assets, public content, routes, actions, or integrations.
-- Do not mark completion until the requirement-by-requirement audit is fully evidenced.
+## 说明
+- 在建筑或实施决定之前，请重新阅读该计划。
+- 更新 findings.md 每两次仓库或浏览器检查操作后。
+- 禁止删除或更名现有品牌资产，公共内容，路线，行动或集成。
+- 没有完成的标记，直到要求按要求审计得到充分证明。
 
-### Phase 12: Account Deletion And Analytics/Contact Follow-up
-- [x] Add public-user deletion with session cleanup.
-- [x] Add administrator deletion with self-delete and last-active-admin protection.
-- [x] Separate user row actions and add administrator deletion controls.
-- [x] Normalize homepage and administrator trend surfaces.
-- [x] Add quarter, half-year, year, and all-time policy trend ranges with point details.
-- [x] Remove the About frame and unify the contact typography/information layout.
-- [x] Fix ALTCHA width, checkbox geometry, proof-reset semantics, and final registration submission.
-- [x] Build, package, deploy, preserve rollback artifacts, and remove temporary production QA data.
-- **Status:** complete
+### 12阶段:账户删除和Analytics/Contact后续
+- [x] 加入公共用户删除与会议清理。
+- [x] 添加自动删除和最后活跃的管理员保护。
+- [x] 单独使用者行操作，并添加管理员删除控制。
+- [x] 规范主页和管理者趋势表。
+- [x] 加入季度，半年，一年和全期政策趋势范围。
+- [x] 删除 About 框，并统一联系 typography/information 的布局。
+- [x] 修复 ALTCHA宽度，选箱几何学，检测重置语义和最终注册提交。
+- [x] 建立，包装，部署，保存反弹文物，并删除临时生产质量检测数据。
+- **状态:**完整
 
-### Phase 13: Trusted Data And AI Platform Foundation
-- [x] Initialize the repository CodeGraph structural index
-- [x] Confirm the generated `.codegraph/` directory is ignored by Git
-- [x] Freeze the actual deployed baseline and current API/status matrix
-- [x] Close the anonymous policy-export authorization gap with a regression test
-- [x] Define the provider-neutral AI boundary, evidence contract, user-auth seam, and failure modes
-- [x] Add the first disabled/fake provider foundation without exposing provider secrets to Vue
-- [x] Add the authenticated `/api/ai/capabilities` readiness endpoint
-- [x] Run the full backend tests and frontend production build
-- [x] Deploy the completed foundation with timestamped backup and rollback artifacts
-- **Status:** complete
+### 阶段 13:可靠数据和人工智能平台基金会
+- [x] 启动仓库 CodeGraph结构指数
+- [x] 确认生成的 `.codegraph/`目录被 Git 忽略
+- [x]  结实际部署的基线和当前 API/status矩阵
+- [x] 通过回归测试缩小匿名政策-出口许可空白
+- [x] 定义提供商中立的AI界限，证据合同，用户-作者连接和故障模式
+- [x] 加入第一家 disabled/fake供应商基础,而不向Vue披露提供商的秘密
+- [x] 添加验证的 `/api/ai/capabilities`准备终接口
+- [x] 运行完整的后端测试和前端生产构建
+- [x] 部署完成的基础，并使用时间印记的备份和滚动文物
+- **状态:**完整
 
-## Phase 13 Decisions
-| Decision | Rationale |
+## 13阶段的决定
+| 决定 | 理由 |
 |----------|-----------|
-| Deliver one visible `SoloFirm 研究助手` with capability modes | The product should feel like one coherent research tool, not several unrelated bots. |
-| Make evidence-aware case analysis the first AI vertical slice | Current published case/source data can support a manually verified golden set; broad chat and revenue analytics cannot yet make trustworthy claims. |
-| Keep deterministic analytics and scoring outside the model | Counts, rankings, coverage, and technical scores must be reproducible and testable. |
-| Put all model access behind a backend `AiClient`/provider adapter | Vue must never contain provider keys, Bot IDs, or provider-specific request contracts. |
-| Treat ingestion as a governed pipeline rather than a public chat agent | Raw artifacts, extraction candidates, human review, revisions, and publication require explicit state and auditability. |
+| 提供可见的 `SoloFirm 研究助手`功能模式 | 产品应该像一个连贯的研究工具，而不是几个无关的机器人。 |
+| 让证据的情况分析成为AI首个垂直切片 | 目前发布的 case/source 数据可以支持手动验证的黄金集。广泛的聊天和收入分析尚未做出可信的声明。 |
+| 保持确定性分析和分数在模型之外 | 计算，排名，覆盖和技术分数必须可复制并可以测试。 |
+| 放所有模型访问后端 `AiClient`/provider适配器 | 视频绝不能包含提供商密钥，Bot IDs或特定供应商的请求合同。 |
+| 处理摄入作为一个受管的管道而不是公共聊天代理 | 原材料，提取候选环境，人类审查，修订和出版需要明确的状态和可审核性。 |
 
-### Phase 14: Real Case Analysis Vertical Slice
-- [x] Add database-backed, audited AI model settings with AES-GCM provider-key encryption.
-- [x] Add a managed OpenAI-compatible provider with timeout, bounded retries, usage metadata, request IDs, and safe failures.
-- [x] Keep fake provider behind an explicit test-only gate and preserve the disabled provider.
-- [x] Add published-and-verified evidence eligibility for cases, policies, and sources.
-- [x] Add authenticated, quota-limited, concurrency-protected `POST /api/ai/case-analysis`.
-- [x] Validate structured model output and citations against backend-loaded source records.
-- [x] Add the Prisma administrator model-settings tab and standalone protected case-analysis page.
-- [x] Pass 64 backend tests, frontend production build, CodeGraph sync, and `git diff --check`.
-- [x] Deploy with timestamped backup/rollback artifacts and verify the disabled production state.
-- **Status:** complete
+### 阶段 14:实例分析垂直切片
+- [x] 添加数据库支持的审计AI模型设置，使用AES-GCM提供商密钥加密。
+- [x] 添加一个管理的 OpenAI兼容提供商，有时间过期，限量重试，使用元数据，请求 IDs和安全故障。
+- [x] 保持假供应商在一个明确的测试门后，并保留残疾供应商。
+- [x] 增加已公布和经过验证的证据，为案件，政策和来源提供资格。
+- [x] 添加认证，配额限制，并发货币保护 `POST /api/ai/case-analysis`.
+- [x] 验证结构化模型输出和引用与后端加载的源记录。
+- [x] 添加Prisma管理员模型设置选项和独立保护的案例分析页面。
+- [x] 通过64后端测试，前端生产构建，CodeGraph同步和 `git diff --check`.
+- [x] 随着时间印记的 backup/rollback文物部署,并验证产品残疾状态。
+- **状态:**完整
 
-### Phase 15: Production Reverse Proxy And Service Hardening
-- [x] Make the Spring listener address environment-configurable and bind production to loopback.
-- [x] Add a bounded, rate-limited exact Nginx proxy for `POST /api/ai/case-analysis` on both hosts.
-- [x] Run the backend under the no-login `opc` system account with systemd sandbox restrictions.
-- [x] Protect runtime configuration with `root:opc` ownership and mode `0640`.
-- [x] Extend deployment backups, checksum checks, unit installation, rollback, and runtime audits.
-- [x] Add deployment regression coverage for wildcard, native loopback, and IPv4-mapped IPv6 listeners.
-- [x] Pass backend tests, frontend production build, deployment tests, and `git diff --check`.
-- [x] Deploy release `20260724-030722` and independently verify Nginx, auth, rate limiting, and external port closure.
-- **Status:** complete
+### 阶段 15:生产逆转代理和服务硬化
+- [x] 让 Spring听器地址可以配置环境，并将生产绑定到循环回归。
+- [x] 添加一个有限的，限速的精确Nginx代理 `POST /api/ai/case-analysis` 在两个主机上。
+- [x] 运行后端在系统帐户中没有登录 `opc` 有系统d沙箱限制。
+- [x] 保护运行时间配置与 `root:opc`所有权和模式 `0640`.
+- [x] 扩大部署备份，检查总数，单元安装，反弹和运行时间审计。
+- [x] 增加用于野生卡，本土循环回归和 IPv4地图的 IPv6听众的部署退缩覆盖。
+- [x] 通过后端测试，前端生产构建，部署测试和 `git diff --check`.
+- [x] 部署发布 `20260724-030722`,独立验证Nginx,Auth,速度限制和外部端口关闭。
+- **状态:**完整
 
-### Phase 16: Standalone Entrepreneurship Research Assistant
-- [x] Preserve `/cases/:id/analysis` as the single-case analysis workflow.
-- [x] Add a separate login-protected `/assistant` route without adding a homepage or sidebar entry.
-- [x] Add bounded entrepreneurship profile input for venture type, region, industry, stage, budget, goal, resources, and an optional question.
-- [x] Add authenticated `POST /api/ai/entrepreneurship-advice` behind the existing provider-neutral `AiClient`.
-- [x] Load only published and explicitly verified local cases, policies, and sources on the backend.
-- [x] Rank local evidence by the selected region and industry while keeping database matches separate from model-generated advice.
-- [x] Validate model citations against backend-assigned source IDs, persist run metadata, and reuse daily quota/concurrency controls.
-- [x] Build the standalone page as a responsive SoloFirm Prisma Light research workspace with profile, transcript, evidence, failure, retry, and provider-disabled states.
-- [x] Add exact bounded Nginx proxy coverage and an additive migration for multi-task AI run records.
-- [x] Pass the full backend test suite, frontend production build, deployment-hardening tests, and local diff checks.
-- [x] Deploy after the user confirms concurrent frontend copy changes can wait, then verify both hosts, auth boundaries, migration columns, and service health.
-- **Status:** complete and deployed in disabled-provider mode.
+### 阶段 16:独立创业研究助理
+- [x] 保存 `/cases/:id/analysis`作为单例分析工作流程。
+- [x] 添加一个单独的登录保护 `/assistant`路线，而不需要添加主页或侧边条目。
+- [x] 增加对风险类型，地区，行业，阶段，预算，目标，资源以及可选问题的限度企业家配置文件输入。
+- [x] 添加认证 `POST /api/ai/entrepreneurship-advice` 现有提供商中立的 `AiClient`.
+- [x] 仅在后端上发布和明确验证的本地案例，政策和来源。
+- [x] 根据选择的地区和行业排名当地证据，同时将数据库匹配与模型生成建议分开。
+- [x] 验证模型引用与后端分配的源 IDs,继续运行元数据，并重复使用每天的控制 quota/concurrency.
+- [x] 建立独立页面作为响应性 SoloFirm Prisma Light 研究工作区，包含个人资料，转录，证据，失败，重新尝试和提供商禁用状态。
+- [x] 添加精确的边界的Nginx代理覆盖和多任务AI运行记录的增量迁移。
+- [x] 通过完整的后端测试套件，前端生产构建，部署保护测试和本地差异检查。
+- [x] 部署后用户确认同时前端复制的变化可以等待，然后验证两个主机，作者界限，迁移列和服务状态。
+- **状态:**完整，并部署在残疾提供商模式下。
 
-### Phase 17: AI Evidence Stabilization
-- [x] Reproduce and cover the provider-not-called/evidence-insufficient workflow through public API test seams.
-- [x] Centralize quota reservation, active-run recovery, provider execution, and token settlement for both AI workflows.
-- [x] Bind evidence hashes to source content/version and reject factual output without legal citations.
-- [x] Add the audited administrator evidence-review queue with verified source-chain enforcement.
-- [x] Require authenticated user context for readiness and correct deployment validation for complete enabled provider configurations.
-- [x] Run the full backend suite, frontend build, auth-session check, deployment-hardening tests, and diff check.
-- [x] Deploy release `20260724-074745` with backups and rollback artifacts; verify public/admin health and protected API boundaries.
-- [ ] Build a 10-20 item golden evidence set from human-reviewed production records. This is intentionally pending because no records were fabricated or auto-verified.
-- **Status:** implementation and deployment complete; human evidence-review backlog remains.
+### 阶段 17:人工智能证据稳定
+- [x] 复制和覆盖 provider-not-called/evidence-insufficient 通过公共工作流程 API 测试接缝。
+- [x] 集中定额预订，主动运行恢复，提供商执行和对AI工作流的Token结算。
+- [x] 结合证据哈希与源头 content/version,并拒绝没有有效引用的事实产出。
+- [x] 加入经过审计的管理员证据审查队列，并验证源链执行。
+- [x] 需要验证的用户背景，以便为完整启用供应商配置提供准备和正确部署验证。
+- [x] 运行完整的后端套件，前端构建，自 session检查，部署保护测试和差异检查。
+- [x] 部署备份和反弹文物的发布 `20260724-074745`;验证public/admin健康和保护API边界.
+- [ ] 建立一个 10-20项金证据集从人类审查的生产记录.这是故意悬而未决，因为没有任何记录被伪造或自动验证。
+- **状态:**实施和部署完成。人类证据审查备用仍然存在。
 
-### Phase 18: First-Round AI Stabilization Fixes
-- [x] Prevent fuzzy and low-confidence AI industry suggestions from becoming a final tag without explicit user confirmation.
-- [x] Keep debounced readiness deterministic and free of provider calls; route all paid classification through `AiTaskExecutionService` with server-side abuse controls.
-- [x] Reserve conservative prompt-token estimates plus maximum output tokens, then settle actual or conservative usage on every terminal path.
-- [x] Classify direct, broader, in-province, national/unknown, and cross-region evidence using a cycle-safe multi-level region tree.
-- [x] Replace binary readiness with `sufficient`, `partial`, and `insufficient`, where sources support evidence rather than form a third mandatory content type.
-- [x] Normalize source publishing on `published`, reject illegal states, migrate historic `active` rows idempotently, and preserve public/AI visibility.
-- [x] Include reliable policy-side industry tags while producing a manual-review list for ambiguous non-industry tags.
-- [x] Make every stabilization migration column/index/backfill independently repeatable and add pre/post verification SQL.
-- [x] Require the AI connection test to parse a complete fixed JSON acknowledgement and reject empty, malformed, incorrect, timed-out, or redirected responses.
-- [x] Ignore stale frontend readiness responses and remove avoidable full-scan pagination paths within this phase's scope.
-- [x] Run the two-axis code review, full backend/frontend verification, deployment-hardening checks, backup/migration/deploy, and production API smoke tests.
-- [x] Produce the real `湖北省 + 人工智能应用` evidence-review checklist without promoting unreviewed production data.
-- **Status:** complete and deployed; production golden evidence remains an explicit human-review task.
+### 阶段 18:第一轮人工智能稳定解决方案
+- [x] 防止虚糊且低信心的AI行业建议成为最终标签，而不需要明确用户确认。
+- [x] 保持清除预备的确定性，免于模型服务调用。通过 `AiTaskExecutionService` 通过服务器控制滥用。
+- [x] 保留保守的提示符号估计加上最大输出Token,然后在每个终端路径中确定实际或保守使用。
+- [x] 根据该项目的规定，在"环节安全多级区域树"中，将直接，更广泛的 national/unknown和跨地区证据分类为省份.
+- [x] 取代二进制准备性为 `sufficient`, `partial`和 `insufficient`,其中来源支持证据而不是形成第三类强制内容。
+- [x] 规范`published`的来源发布，拒绝非法状态，无力迁移历史 `active`行，并保持public/AI可见性.
+- [x] 包含可靠的政策行业标签，同时为模糊的非行业标签制作手动审查清单。
+- [x] 让每一个稳定迁移 column/index/backfill 都可以独立重复，并添加pre/post验证 SQL.
+- [x] 要求AI连接测试分析完整的固定 JSON确认，并拒绝空白，错误的，不正确的，时间过期或转向的响应。
+- [x] 忽略过时的前端准备响应，并删除可避免的全扫描页面化路径在此阶段范围内。
+- [x] 执行两轴代码审查，完整的 backend/frontend验证,部署保护检查，backup/migration/deploy和生产API冒烟测试.
+- [x] 制作真正的 `湖北省 + 人工智能应用`证据审查检查清单,而不推广未经审查的生产数据.
+- **状态:**完成并部署。生产黄金证据仍然是一个明确的人类审查任务。
 
-### Phase 19: Integrated Evidence Review Workbench
-- [x] Close ordinary case, policy, and source DTO/form paths that previously accepted AI evidence status.
-- [x] Centralize single, batch, automatic invalidation, dependency invalidation, reason, administrator, and operation audit handling.
-- [x] Add independent evidence revisions, atomic optimistic transitions, source-joined verification, cascade guards, and governed deletion rules.
-- [x] Add lightweight queue filtering plus on-demand detail, checks, related records, safe original links, history, and batch preflight APIs.
-- [x] Replace the status table with a Prisma Light queue/detail workbench, URL-restored context, in-place editor, approve-next, and mobile flow.
-- [x] Add an independently guarded evidence-workbench migration and deployment smoke checks without auto-verifying production data.
-- [x] Pass correctness/security review, 140 backend tests, five frontend test scripts, 14 migration/deployment tests, production build, and diff checks.
-- [x] Deploy the timestamped release and record production evidence counts and rollback paths.
-- **Status:** complete and deployed; one historic verified case has no verified source chain and remains a human-review item.
+### 阶段 19:综合证据审查工作台
+- [x] 关闭之前接受AI证据状态的普通案例，政策和源道 DTO/form.
+- [x] 集中单个，批量，自动无效化，依赖性无效化，原因，管理员和操作审计处理。
+- [x] 添加独立的证据修订，原子乐观转型，源联验证，防水  和规范删除规则。
+- [x] 添加轻量级排队过  以及按需详细信息，检查，相关记录，安全的原始链接，历史和批次部署前检查行 APIs.
+- [x] 替换状态表以Prisma Light queue/detail工作台,恢复文本URL,在位编辑器，批准下一个和移动流程。
+- [x] 加入一个独立的证据工作台迁移和部署冒烟检查，而无需自动验证生产数据。
+- [x] 通过correctness/security审查, 140后端测试，五个前端测试脚本，14 migration/deployment测试,生产构建和差异检查。
+- [x] 部署时间标记的释放，记录生产证据数量和回归路径。
+- **状态:**完整并部署。一个历史验证的案例没有经过验证的源链，仍然是一个人审查项目。
 
-### Phase 20: Audited Multi-Round Agent Runtime
-- [x] Finish the phase-one case-analysis response-validation, evidence-insufficient audit, tag-conflict, and policy-batch safeguards through focused red-green slices.
-- [x] Extend the shared AI audit ledger and add owned sessions, ordered messages, and bounded tool-call persistence with idempotent MySQL migrations.
-- [x] Add provider-neutral model turns/tool calls plus a strictly validated fallback tool-plan contract when the configured model lacks native tool calls.
-- [x] Implement the read-only `search_cases`, `search_policies`, `get_source`, and `compare_cases` registry with verified-evidence and current-run authorization boundaries.
-- [x] Implement the bounded Agent state machine, aggregate token quota, single-active-run controls, cancellation, expiry, evidence conflict checks, and retry/idempotency behavior.
-- [x] Add authenticated asynchronous research-session APIs and administrator-safe run audit APIs.
-- [x] Upgrade the existing `/assistant` Prisma Light workspace and administrator settings surface with persistent sessions, polling recovery, progress, cancellation, retry, citations, and run records.
-- [x] Add a deterministic 20-question golden evaluation set and complete unit, MySQL Testcontainers, frontend, migration, deployment, and build verification.
-- [x] Deploy through the repository rollback workflow and pass the semantic production Agent probe before declaring completion.
-- **Status:** complete and deployed in release `20260725-215634`; the real Agent probe completed with legal evidence and zero unknown citations.
+### 阶段 20:审核的多轮助手运行时
+- [x] 通过集中红绿色片段完成第一阶段的案例分析响应验证，缺乏证据的审计，标签冲突和政策批次保护。
+- [x] 扩大共享的AI审计账本，并添加拥有会议，订单消息和有限的工具调用持续性 MySQL 迁移。
+- [x] 添加提供商中立模型 turns/tool调用,以及在配置模型缺乏本机工具调用时严格验证的倒退工具计划合同。
+- [x] 实施仅可读的 `search_cases`, `search_policies`, `get_source`和 `compare_cases` 注册表，具有验证证据和目前运行的授权限制。
+- [x] 执行局限的代理状态机，总Token配额，单次活动运行控制，取消，过期，证据冲突检查和 retry/idempotency行为.
+- [x] 添加验证的异步研究会议 APIs 和管理员安全运行审计 APIs.
+- [x] 通过持续的会议，投票恢复，进展，取消，重新尝试，引用和运行记录升级现有的`/assistant`Prisma Light工作区和管理员设置表面。
+- [x] 添加一个定量化20-question黄金评估集和完整单元，MySQLTestcontainers,前端，迁移，部署和构建验证。
+- [x] 在宣布完成之前，通过存储器回滚工作流程并通过语义生产代理探测。
+- **状态:**完整并部署在发布中 `20260725-215634`;真正的代理调查完成了法律证据和零未知的引用。
 
-### Phase 21: Agent Runtime Stabilization, Trusted Evaluation, And Production Gate
-- [x] Fix named-index postcheck accounting and add the forward-only stabilization migration.
-- [x] Make Agent rollout explicit, audited, default-off, and independent from provider enablement.
-- [x] Establish one closed tool metadata source for native calls, JSON plans, schemas, runtime validation, audit, and tests.
-- [x] Replace executor-only dispatch with leased database recovery, heartbeat renewal, bounded attempts, and terminal-state protection.
-- [x] Add provider-call settlement records for actual, estimated, released, and late-usage reconciliation without reopening cancelled runs.
-- [x] Lock sessions before submit/archive/cancel and persist structured clarification context that resolves real region/tag IDs.
-- [x] Replace keyword-driven evaluation with 20 deterministic fixtures and keep real DeepSeek smoke metrics separate.
-- [x] Harden the deployment probe for provider metadata, positive token accounting, tool evidence snapshots, permissions, and secret redaction.
-- [x] Remove the remaining heavy Agent UI rails/shadows while preserving Prisma Light structure and interactions.
-- [x] Pass 270 backend tests, including 48 MySQL 8.4 integration tests; 14 Vitest tests; all frontend contract scripts; 17 Python deployment tests; both production builds; diff, secret, artifact, and ignore checks.
-- [x] Run the repository deployment workflow, database postcheck, dual-domain checks, and real DeepSeek Agent probe.
-- **Status:** complete and deployed in release `20260725-215634`; backup and rollback artifacts are retained.
+### 阶段 21:助手运行时稳定，可靠评估和生产门
+- [x] 修复名指数后检查会计，并添加仅向前稳定迁移。
+- [x] 让代理部署明确，审计，违约，并独立于提供商的启用。
+- [x] 建立一个封闭的工具元数据源，用于本地调用，JSON计划，方案，运行时间验证，审计和测试。
+- [x] 取代仅执行器发送的数据库恢复，心跳更新，限量尝试和终端状态保护。
+- [x] 添加模型服务调用结算记录，以实现实际，估计，发布和使用后的和解，而不需要重新开放取消的运行。
+- [x] 锁定会议之前 submit/archive/cancel和维持结构化澄清文本,解决真实 region/tag IDs.
+- [x] 替换基于关键字的评估用 20确定性固定器，并将实际的 DeepSeek烟雾指标分开。
+- [x] 强化部署探测器，查找提供商的元数据，正面Token会计，工具证据快照，权限和秘密编辑。
+- [x] 删除剩余的重 Agent UI rails/shadows,同时保留Prisma Light结构和相互作用。
+- [x] 通过270后端测试，包括48 MySQL 8.4集成测试。14快速测试。所有前端合同脚本。17 Python部署测试。两种生产构建。diff,秘密，文物和忽略检查。
+- [x] 运行库部署工作流程，数据库后检查，双域检查和真正的 DeepSeek代理探测器。
+- **状态:**完整并部署在发布中 `20260725-215634`;备份和滚动文物保留。
 
-### Phase 22: Assistant Research Workspace And Server History
-- [x] Add forward-only, repeatable Assistant Workspace precheck/migration/postcheck SQL without rewriting prior migrations.
-- [x] Add stable scoped history search, strict cursors, message pagination, automatic/manual titles, usage projection, and explicit session lifecycle APIs.
-- [x] Add archive, unarchive, trash, restore, permanent content purge, and a bounded multi-instance-safe purge scheduler.
-- [x] Preserve minimal run/token audit while scrubbing session profiles, research context, messages, citations, tool arguments/results, evidence snapshots, and run result content.
-- [x] Replace the single-page Assistant form with a persistent Prisma Light research desk, independent history sidebar, mobile drawer, safe Markdown, citations/process drawer, per-session drafts, and resilient polling.
-- [x] Delay server session creation until the first user message and keep a created session visible/recoverable if message submission fails.
-- [x] Add Vue behavior, Markdown XSS, utility, service, controller, MySQL 8.4 migration/query/purge, and deployment-order tests.
-- [x] Extend deployment upload/checksum/migration gates and the temporary production Agent probe for history, pagination, latest run, usage, title, pin, archive, trash, and restore.
-- [x] Pass 287 backend tests including 52 MySQL 8.4 tests, 22 Vitest tests, all 8 frontend scripts, 26 Python tests, both production builds, and repository diff/ignore/artifact/secret checks.
-- [x] Deploy the combined release and pass the expanded real DeepSeek production probe.
-- **Status:** complete and deployed in release `20260725-215634`; expanded Assistant history/lifecycle and Agent evidence probes passed.
+### 阶段 22:助理研究工作场所和服务器历史
+- [x] 添加只向前可重复的助理工作区 precheck/migration/postcheck SQL,而不需要重新编写之前的迁移。
+- [x] 添加稳定范围的历史搜索，严格的缓冲器，消息页面化，automatic/manual标题,使用预测和明确的会话生命周期 APIs.
+- [x] 添加档案，非档案，垃圾，恢复，永久清除内容以及一个有限的多次安全清除计划器。
+- [x] 保持最小的 run/token审计,同时清除会议配置文件，研究背景，消息，引用，工具 arguments/results,证据快照和运行结果内容。
+- [x] 取代单页助理表格，用一个持久的Prisma Light研究桌子，独立历史侧  ,移动抽  ,安全的Markdown, citations/process抽  ,每次会议草案和弹性投票。
+- [x] 延迟服务器会议创建到第一个用户消息，如果发送信息失败，则保留创建的会话 visible/recoverable.
+- [x] 添加Vue行为，Markdown XSS,实用性，服务，控制器，MySQL 8.4 migration/query/purge,以及部署命令测试。
+- [x] 扩展部署 upload/checksum/migration门和临时生产代理探测器,查看历史，页面化，最新运行，使用，标题，脚本，档案，垃圾和恢复。
+- [x] 通行证通过 287 后端测试 52 MySQL 8.4 测试，22 测试，所有 8 前端脚本，26 Python测试，生产构建和仓库 diff/ignore/artifact/secret 检查。
+- [x] 部署组合释放器，并通过扩展的实际 DeepSeek生产探测器。
+- **状态:**完整并部署在发布中 `20260725-215634`;扩展助理 history/lifecycle和代理证据探测通过.
 
-### Phase 23: Assistant Workspace Stability, Concurrency, Purge, And Responsive Completion
-- [x] Replace split first submission with request-bound atomic `/sessions/start` and durable replay semantics.
-- [x] Add signed, user/scope/query-bound history snapshot cursors and verify concurrent activity without duplicates or omissions in MySQL 8.4.
-- [x] Separate `activeRun` from terminal `latestRun`, restore owned retry content, and gate stale frontend responses.
-- [x] Enforce one-time automatic titles, canonical industry confirmation, shared usage-ledger semantics, purge generations, guarded late writes, and content-free purge audits.
-- [x] Stabilize the dedicated Assistant shell, container-responsive research profile, scroll/draft/IME behavior, focus-managed drawers, and the unified searchable industry combobox.
-- [x] Add the forward, repeatable workspace stabilization migration and exact precheck/postcheck/index recovery coverage.
-- [x] Pass 299 Spring tests including 58 MySQL 8.4 tests, 57 Vitest tests, all 8 frontend scripts, 63 default Python tests plus the explicit MySQL migration run, both production builds and repository security gates.
-- [x] Deploy the stabilization release and pass the expanded production probes.
-- **Status:** complete and deployed in release `20260726-015858`; migration/postcheck, dual-domain, atomic start, history second page, purge, authorization and real DeepSeek evidence probes passed.
+### 阶段 23:助理工作区稳定性，竞争力，清洁和响应完成
+- [x] 取代分开的首次提交，使用要求绑定的原子 `/sessions/start` 和耐用重复语义。
+- [x] 添加签署的，user/scope/query-bound历史快照缓冲器并验证在 MySQL 8.4 中没有重复或遗漏的同时活动。
+- [x] 单独将 `activeRun`与终端 `latestRun`分开，恢复所有的重试内容，以及已过时的前端响应。
+- [x] 执行一次性自动标题，可行业确认，共享使用账本语义，清除代码，保护迟到的写作和无内容清除审计。
+- [x] 稳定专用助理  ,容器响应性研究配置文件，scroll/draft/IME行为,重点管理抽  和统一的可搜索行业组合盒。
+- [x] 添加前进可重复的工作区稳定迁移和准确的 precheck/postcheck/index恢复覆盖.
+- [x] 通过299春季测试，包括58 MySQL 8.4测试，57快速测试，所有8前端脚本，63默认Python测试以及明确的MySQL迁移运行，生产构建和存储器安全门。
+- [x] 部署稳定释放，并通过扩展生产探测器。
+- **状态:** 完整，在释放中部署 `20260726-015858`; migration/postcheck核电,历史第二页，清除，授权和真实 DeepSeek 证据探测器通过
 
-### Phase 24: Probe Cleanup, History Consistency, Tablet Layout, And Purge Concurrency
-- [x] Make the temporary probe administrator identity available before database writes and clean partial creation by exact unique username.
-- [x] Preserve the original deployment failure while reporting any separate, sanitized cleanup failure; verify administrator counts return to their pre-probe value.
-- [x] Add a per-user history metadata revision to signed cursors and return controlled `HISTORY_CURSOR_STALE` conflicts after rename, pin, archive, trash, restore, or purge changes.
-- [x] Refresh the first history page once on a stale cursor while preserving the selected session and current search query.
-- [x] Correct the research-profile container layout to six-track desktop, explicit two-column tablet grouping, and one-column phone behavior.
-- [x] Add real MySQL latch-controlled purge races for active-run rejection and late callback denial after the terminal purge boundary.
-- [x] Pass 306 Spring tests including 62 MySQL 8.4 integration tests, 60 Vitest tests, all 8 frontend scripts, 73 default Python cases, 7 MySQL migration cases, both production builds, and final repository gates.
-- [x] Deploy the forward migration and application release, pass dual-domain, authorization, stale-cursor, temporary-account cleanup, and real DeepSeek probes, then repeat production preflight independently.
-- **Status:** complete and deployed in release `20260726-080227`; backup, database dump, backend rollback artifact, and previous release remain available.
+### 阶段 24:探测器清洁，历史一致性，平板电脑布局和净化相对
+- [x] 在数据库写入之前，请在使用特定用户名之前提供临时探测器管理员身份。
+- [x] 保存原始部署失败，同时报告任何单独的清洁失误。验证管理员数量返回其前探测值。
+- [x] 添加每用户的历史元数据版本到签名游标，并在更名，脚，档案，垃圾，恢复或清除变化后返回控制 `HISTORY_CURSOR_STALE`冲突。
+- [x] 在已过时的游标上更新第一页历史，同时保存选定的会话和当前搜索查询。
+- [x] 修改研究资料容器布局，将其设置为六轨电脑桌面，明确组分两个列平板电脑和一列电话行为。
+- [x] 加入真正的 MySQL锁控制清除比赛，以在终端清除边界后进行积极运行拒绝和迟到回调拒绝。
+- [x] 通过306春季测试，包括 62 MySQL 8.4整合测试，60快速测试，所有 8前端脚本，73默认的Python案例，7 MySQL迁移案例，生产构建和最终存储器门。
+- [x] 部署前向迁移和应用程序发布，通过双域，授权，停滞的路线，临时账户清理，并实际 DeepSeek探测器，然后独立重复生产部署前检查行。
+- **状态:**完整并部署在发布中 `20260726-080227`;备份，数据库倾倒，后端滚动文物和之前的版本仍然可用。
 
-### Phase 25: Readiness Trigger, First-Question UX, Settlement, And History Closure
-- [x] Split local profile persistence from evidence dependencies so only region and canonical industry changes schedule readiness or industry resolution.
-- [x] Give new research and existing sessions distinct Composer labels/placeholders while retaining atomic start and ordinary message routes.
-- [x] Keep the Composer in the dedicated viewport shell, add coarse-pointer tablet targets, and scroll keyboard-active industry options only inside the listbox.
-- [x] Block permanent purge while a cancelled Provider call still owes usage, then settle actual usage once without publishing an answer.
-- [x] Increment history revision exactly once for an automatic title and serialize concurrent atomic starts before child-row creation to avoid MySQL lock-upgrade deadlocks.
-- [x] Preserve the original deployment exception when rollback also fails and attach only a fixed sanitized recovery note.
-- [x] Pass 307 Spring tests including 63 MySQL 8.4 tests, 65 Vitest tests, all 8 frontend scripts, 74 explicit Python tests, both production builds, and repository gates.
-- [x] Deploy, pass migration/postcheck, dual-domain, authorization, readiness/start/message/history, cleanup and real DeepSeek probes, then repeat preflight independently.
-- **Status:** complete and deployed in release `20260726-092000`; backup, database dump, backend rollback artifact, and previous release remain available.
+### 阶段 25:准备触发器，第一问题 UX,解决和历史关闭
+- [x] 区分局部配置的持续性与依赖证据，因此只有地区和正规行业改变时间表准备或行业解决方案。
+- [x] 提供新的研究和现有会议的分别作曲器 labels/placeholders同时保留原子启动和普通消息路线.
+- [x] 保存编译器在专用视窗外  中，添加粗略指针平板电脑目标，并仅在列表框内滚动键盘活性行业选项。
+- [x] 阻止永久清除，而取消的模型服务调用仍然欠使用，然后在没有发布答案的情况下解决实际使用一次。
+- [x] 增加历史修改，完全一次自动标题和序列化同时的原子启动之前小排创建以避免 MySQL锁升级  局。
+- [x] 保存原始部署例外，如果反弹也失败，并仅附上固定的清洁恢复说明。
+- [x] 通过307春季测试，包括63 MySQL 8.4测试，65快速测试，所有8前端脚本，74明确的Python测试，生产构建和仓库门。
+- [x] 部署，通过 migration/postcheck,双域，授权，readiness/start/message/history,清理和真正的 DeepSeek探测器，然后独立重复飞行前。
+- **状态:**完整并部署在发布中 `20260726-092000`;备份，数据库倾倒，后端滚动文物和之前的版本仍然可用。
 
-### Phase 26: Research Orchestration, Evidence Workspace, And Reliability Closure
-- [x] Reproduce and fix the low-height Assistant clipping path with one bounded flex height chain, one conversation scroll owner, and a non-shrinking Composer.
-- [x] Give Assistant commands explicit secondary/danger states, keyboard focus, active feedback, accessible names, and coarse-pointer touch targets.
-- [x] Add an owned, sanitized and bounded run-evidence API plus a grouped Prisma Light evidence panel beside the answer.
-- [x] Publish `agent-research-v2`: closed intent/plan/result schemas, multiple validated tool requests, deterministic dependencies, structured synthesis, and compatibility Markdown.
-- [x] Expand case lookup to selected-region descendants, policy lookup to descendants/selected/ancestors, and preserve exact industry-tag matches before bounded relevance ordering.
-- [x] Distinguish sufficient, partial and insufficient evidence so partial verified evidence remains useful without weakening publication or verification requirements.
-- [x] Add the ten-scenario research-quality evaluation separately from the existing runtime protocol evaluation.
-- [x] Make Provider Call settlement and Run usage reconciliation atomic and replay-safe in an independent transaction, including cancellation and concurrent estimate replacement.
-- [x] Replace compatibility-session Active Run N+1 reads with one owner-scoped projection and preserve automatic-title revision behavior.
-- [x] Preserve the original deployment exception across reconnect, shutdown, rollback and cleanup failures; strengthen the real production probe for v2 mixed research and evidence.
-- [x] Pass Spring `322` (`321` passed, `1` opt-in Provider smoke skipped), MySQL 8.4 `67/67`, Vitest `73/73`, all `8` frontend scripts, Python default `77` (`70` passed, `7` explicit MySQL skipped), explicit Python MySQL `7/7`, both production builds and repository gates.
-- [x] Exercise the real deployment gate through four `TRUNCATED_RESPONSE`, two `UNCITED_FACT`, one `INVALID_OUTPUT_SECTIONS`, one `INVALID_STRUCTURED_RESULT`, one `UNKNOWN_SOURCE_ID` and one legacy `INVALID_AGENT_PLAN` rollback plus two pre-rollout Provider connection rejections; close each deterministic mismatch with a red-capable contract test and re-run the complete backend suite. Planning failures now use fixed content-free diagnostics instead of the generic plan code.
-- [x] Deploy the verified release and record the backup, rollback path, remote hashes, mixed-evidence DeepSeek metrics and temporary-data cleanup.
-- **Status:** complete and deployed in release `20260726-162930`; independent preflight confirmed hashes, service ownership, one backend process and restored temporary-account counts.
+### 阶段 26:研究调整，证据工作区和可靠性关闭
+- [x] 复制和修复低高度的助理剪切路径，使用一个有限的柔性高链，一个对话卷轴所有者以及一个不缩小的编曲器。
+- [x] 给助理命令明确的 secondary/danger状态,键盘重点，活跃反  ,可访问的名字和粗略指针触摸目标。
+- [x] 附加一个拥有，清洁和有限的运行证据 API 加上一个组合的Prisma Light证据板在答案旁边。
+- [x] 发布`agent-research-v2`:关闭 intent/plan/result方案,多个验证的工具请求，确定性依赖，结构化合成和兼容性Markdown.
+- [x] 扩大案例查询到选定的地区后代，将政策查询扩展至 descendants/selected/ancestors,并在限制性相关性订单之前保留了确切的行业标签匹配。
+- [x] 区分足够的证据，部分证据和不足的证据，以便部分验证的证据仍然有用，而不会削弱公布或验证要求。
+- [x] 在现有运行协议评估之外，增加独立的 10 场景研究质量评估。
+- [x] 实现模型服务调用结算和运行使用和解的原子性，在独立交易中进行反弹安全，包括取消和同时替换估计。
+- [x] 替换兼容性-会议的 Active Run N+1读数，使用一个拥有者范围的投影，并保留自动标题修改行为。
+- [x] 保护在重连接，关闭，倒车和清洁失败中原始部署例外。加强对v2混合研究和证据的实际生产探测。
+- [x] 通过`322` (`321`通过，`1`选择提供者冒烟测试跳过), MySQL 8.4 `67/67`, Vitest `73/73`,所有 `8`前端脚本，Python默认 `77` (`70`通过，`7`明确 MySQL跳过),明确的 Python MySQL `7/7`,生产构建和仓库门。
+- [x] 通过四个 `TRUNCATED_RESPONSE`,两者 `UNCITED_FACT`,一个 `INVALID_OUTPUT_SECTIONS`,一个 `INVALID_STRUCTURED_RESULT`,一个 `UNKNOWN_SOURCE_ID`和一个遗产 `INVALID_AGENT_PLAN` 推翻连接加上两个预发行提供商拒绝。用红色功能合同测试关闭每个确定性不匹配并重新运行完整的后端套件.计划失败现在使用固定内容免诊断而不是通用的计划代码。
+- [x] 部署验证的版本，记录备份，反弹路径，远程哈希，混合证明 DeepSeek 数据和临时数据清理。
+- **状态:**完整并部署在发布中 `20260726-162930`;独立的飞行前确认哈希，服务所有权，一个后端进程和恢复临时帐户数量。
 
-### Phase 27: Predeploy Provider Evaluation, Contract Convergence, And Assistant Quality Closure
-- [x] Centralize Agent v2 prompt version, planning/synthesis output budgets, field limits, aggregate limits, output sections and controlled diagnostics in `AgentResearchContract`.
-- [x] Generate separate closed planning and synthesis schemas from the same contract constants used by Java validation and prompt boundary text.
-- [x] Add fifteen sanitized replay fixtures for truncation, unknown fields, invalid arrays, source-ID confusion, uncited content, invalid structured results, forged coverage and Provider connection failure.
-- [x] Derive evidence coverage from current-run authorized tool evidence rather than trusting model-declared counts or status.
-- [x] Add database-backed region resolution and authorize only resolved or profile-owned region IDs before cross-region retrieval.
-- [x] Bind Assistant citations and evidence items to the message Run so historical citations cannot resolve against the latest Run.
-- [x] Move the real Provider connection and complete Agent v2 contract probe ahead of `/opt/opc/current` switching by using an isolated candidate database and transient runtime.
-- [x] Add complete candidate audit validation for Provider calls, rounds, tool completion, citations, Token settlement, latency, three evidence-count categories and an explicit `release_switched=false` record.
-- [x] Pass Spring `341` (`340` passed, `1` opt-in real Provider smoke skipped), MySQL 8.4 `68/68`, Vitest `77/77`, all `8` frontend scripts, Python deployment/migration `83/83`, explicit Python MySQL `7/7`, both production builds and repository gates.
-- [x] Run the mandatory real DeepSeek candidate probe before rollout, then switch production only after its contract, citation, coverage and settlement gates pass.
-- [x] Complete postdeploy compatibility and Agent probes plus an independent service/hash/process preflight.
-- **Status:** complete and deployed in release `20260726-213258`; candidate validation ran before the production symlink switch and the previous release remains available.
+### 阶段 27:预部署提供商评估，合同融合和辅助质量关闭
+- [x] 集中化代理 v2提示版本，planning/synthesis输出预算,场地限制，总数限制，输出部分和控制诊断在 `AgentResearchContract`.
+- [x] 根据Java验证和快速边界文本使用的相同合同常数生成单独的闭式规划和合成方案。
+- [x] 增加 15 个脱敏回放样例，覆盖截断、未知字段、无效数组、来源 ID 混淆、无引用内容、结构化结果无效、伪造覆盖率和模型服务连接失败。
+- [x] 根据目前的授权工具证据，而不是依靠模型声明的数量或状态来推导证据覆盖。
+- [x] 在跨区域检索之前，添加数据库支持的地区分辨率并授权仅解决或配置文件所有区域 IDs.
+- [x] 绑定助理引用和证据项到消息运行，所以历史引用不能解决最新的运行。
+- [x] 移动真正的供应商连接，完成代理v2 之前的合同调查 `/opt/opc/current` 通过使用一个孤立的候选环境数据库和过渡运行时间进行交换。
+- [x] 添加模型服务调用，轮回，工具完成，引用，Token结算，延迟，三个证据数组类别和明确的 `release_switched=false`记录的完整候选审计验证。
+- [x] 通过春天 `341` (`340`通过，`1`选择真正的提供者冒烟测试跳过), MySQL 8.4 `68/68`,Vitest `77/77`,所有 `8`前端脚本，Python deployment/migration `83/83`,明确的Python MySQL `7/7`,生产构建和仓库门。
+- [x] 在推出之前，运行强制性实质的 DeepSeek候选环境探测器，然后仅在其合同，引用，覆盖和结算门通过后才更换生产。
+- [x] 完全后部署兼容性和代理探测器加上独立的 service/hash/process部署前检查.
+- **状态:**完整并部署在发布中 `20260726-213258`;候选环境验证是在生产符号链接开关之前运行，而以前的版本仍然可用。
 
-### Phase 28: Multi-round Tool Closure, Independent Assistant, And Release Gate Convergence
-- [x] Restrict the initial Agent plan to independent `search_cases` and `search_policies` requests.
-- [x] Add a bounded continuation round that consumes actual same-Run case and source IDs before `compare_cases` or `get_source` can execute.
-- [x] Reject guessed IDs, cross-Run dependencies, and unresolved dependent requests with controlled diagnostics.
-- [x] Keep the session profile industry fixed and derive selected, parent, national and cross-region scopes on the server.
-- [x] Reject explicit region or industry changes in an established research session before message persistence or Token reservation.
-- [x] Separate the bounded full tool audit from the 12 KiB `_authorized` model projection, using deterministic UTF-8 field truncation.
-- [x] Add compatible available, total and unavailable evidence counts and keep unavailable material outside citation authorization.
-- [x] Move `/assistant` to a lazy, top-level protected `AssistantLayout` without the public archive sidebar.
-- [x] Add mutually exclusive, focus-restoring history and evidence drawers plus a single Assistant navigation and command surface.
-- [x] Reorder deployment so candidate database migration, Provider connection and three real Agent scenarios complete before any production backup, migration, restart or symlink switch.
-- [x] Add deployment tests proving candidate failure performs zero production migrations and zero production switches, while a successful release migrates and switches once.
-- [x] Pass final local gates: Spring `357` (`356` passed, one opt-in smoke skipped), MySQL `70/70`, Vitest `83/83`, all eight frontend scripts, Python deployment `77/77`, migration `14/14`, explicit MySQL migration `7/7`, both builds and repository checks.
-- [x] Run three bounded isolated candidate attempts without any production mutation and retain controlled diagnostics for each rejected build.
-- [ ] Run the isolated real Provider policy, case-comparison and source-verification candidate scenarios.
-- [ ] Perform one production migration/switch only after all three candidate scenarios pass, then run production health and cleanup checks.
-- **Status:** local implementation, tests and builds complete. The candidate gate rejected two policy-contract responses (`INVALID_DEPENDENCIES`, then `UNCITED_FACT`) and, after those fixes, rejected the case-comparison scenario as `evidence_insufficient`. Production migration/switch count is zero; Phase Two is not complete.
+### 阶段 28:多轮工具关闭，独立助理和释放门融合
+- [x] 限制最初的代理计划仅限于独立 `search_cases`和 `search_policies`请求。
+- [x] 添加一个边界连续圈，消耗实际的同运行案例和源 IDs 之前 `compare_cases` 或 `get_source` 可执行。
+- [x] 拒绝猜测 IDs,跨运行依赖性和未解决的依赖性请求
+- [x] 保持会议配置文件行业固定，并在服务器上导出选择的母体，国家和跨区域范围。
+- [x] 在留言持久或令牌预订之前，在已建立的研究会议中拒绝明确区域或行业变化。
+- [x] 区分有限的完整工具审计与 12 KiB `_authorized` 模型投影，使用确定性 UTF-8 字段减速。
+- [x] 添加可用的兼容，总和不可用的证据数量，并保留未能使用的材料在引用授权之外。
+- [x] 移动 `/assistant`到一个  惰的，最高级别保护的 `AssistantLayout`,没有公共档案侧行。
+- [x] 添加相互排斥的重点恢复历史和证据抽  ,以及一个助手导航和指挥表面。
+- [x] 转机部署，以便在任何生产备份，迁移，重新启动或交换符号链接之前完成候选数据库迁移，提供商连接和三个真正的代理场景。
+- [x] 添加部署测试证明候选失败执行零生产迁移和零生产交换，而成功的发行一次迁移和交换。
+- [x] 通过最后的本地验证:春天 `357` (`356`过去了，一个选择冒烟测试跳过), MySQL `70/70`,Vitest `83/83`,所有八个前端脚本，Python部署 `77/77`,迁移 `14/14`,明确 MySQL迁移 `7/7`,构建和仓库检查。
+- [x] 运行三个有限的孤立候选试验，没有任何生产突变，并保留每次拒绝的构建控制诊断。
+- [ ] 运行单独的实用提供商政策，案例比较和源验证候选情况。
+- [ ] 仅在所有三个候选方案都通过后，执行一个生产 migration/switch ,然后进行生产健康和清洁检查。
+- **状态:**本地实施，测试和构建完成.候选门拒绝了两项政策合同响应 (`INVALID_DEPENDENCIES`,然后 `UNCITED_FACT`) 并且在这些修正后，拒绝了案例比较场景为 `evidence_insufficient`.生产数量 migration/switch是零;第二阶段还没有完工。
 
-### Phase 29: Real-provider Orchestration Closure And Final Candidate Gate
-- [x] Add current-run source allowlists to synthesis and prevent terminal evidence states from scheduling redundant searches.
-- [x] Give invalid initial planning and continuation `UNKNOWN_FIELDS` at most two bounded, content-free planning recoveries.
-- [x] Raise the measured Agent runtime defaults to five model rounds and 28,000 aggregate Tokens, and raise the planning response budget to 3,200 Tokens without changing the six-tool cap.
-- [x] Add the idempotent `20260727_agent_multiround_budget` precheck/migration/postcheck set and keep candidate/production migration hashes identical.
-- [x] Preserve `release_switched=false`, actual usage settlement and zero reservation for every rejected candidate path.
-- [x] Pass the focused orchestration/contract suite `53/53`, Spring `368` (`367` passed, one opt-in Provider smoke skipped), MySQL `70/70`, Vitest `85/85`, the Assistant subset `35/35`, all eight frontend scripts, Python `101` (`94` passed, seven explicit-MySQL cases skipped), static migration `14/14`, both builds and repository checks.
-- [x] Run bounded real candidates without production backup, migration, restart or switch; retain only controlled diagnostics and scalar usage metrics.
-- [ ] Re-run one isolated three-scenario candidate only after Provider connectivity is plausibly restored.
-- [ ] Perform one production migration/switch and postdeploy probe only after policy, dynamic comparison and source verification all pass in the same candidate gate.
-- **Status:** local implementation, deterministic verification and production artifacts are complete. Real candidates proved policy and source-verification success in separate attempts, but no attempt passed all three mandatory scenarios; the latest attempt stopped at `PROVIDER_CONNECTION_FAILED` before scenarios. Production remains `20260726-213258`, formal switch count is zero, and Phase Two is not complete.
+### 阶段 29:实供应商管弦乐队关闭和最终候选环境门
+- [x] 加入当前运行的源权限列表，并防止终端证据状态安排冗余的搜索。
+- [x] 输出无效的初始规划和延续 `UNKNOWN_FIELDS` 最多两个有限，内容自由的计划恢复。
+- [x] 按实测将 Agent 默认预算提高到 5 轮模型调用、合计 28,000 Token，规划响应提高到 3,200 Token，工具上限维持 6 个。
+- [x] 添加 idempotent `20260727_agent_multiround_budget` precheck/migration/postcheck集合,并保持candidate/production迁移哈希相同.
+- [x] 保存 `release_switched=false`,实际使用结算和每一个被拒绝的候选环境路径的零预订。
+- [x] 通过集中式 orchestration/contract套件 `53/53`,春季 `368` (`367`通过，一个选择提供者冒烟测试跳过), MySQL `70/70`,Vitest `85/85`,助理子集 `35/35`,所有八个前端脚本，Python `101` (`94`通过，七种明确-MySQL案例跳过),静态迁移 `14/14`,构建和仓库检查。
+- [x] 运行无需生产备份，迁移，重新启动或开关的有限实用候选环境。只保留控制诊断和规模使用指标。
+- [ ] 只有在可靠恢复提供商连接后，再运行一个孤立的三场景候选环境。
+- [ ] 执行一个生产 migration/switch 和部署后探测，只有在政策，动态比较和源验证之后都通过同一候选门口。
+- **状态:**本地实施，确定性验证和生产文物已完成.实际候选环境在单独的尝试中证明了政策和源核查成功，但没有一次尝试通过所有三种强制性的场景。最后一次尝试在场景之前停止在 `PROVIDER_CONNECTION_FAILED` .生产仍然保持在 `20260726-213258`,正式交换数为零，第二阶段还未完工。
 
-### Phase 30: Server-Owned Intent Requirements And Final Single-Deploy Gate
-- [x] Reproduce the `20260727-070820` candidate failures where model intent lowered the required case-comparison and source-verification tool chains.
-- [x] Add server-owned `ResearchExecutionRequirements` so validated API intent and deterministic message signals can only be supplemented, never removed, by model intent.
-- [x] Add optional backward-compatible `requestedIntent` to start and message APIs, persistence, idempotency identity and the four Assistant starters; reset edited starter prompts and continuations to `auto`.
-- [x] Normalize persisted result intent to the server-resolved intent and keep profile region/industry binding independent from task intent.
-- [x] Preserve complete sanitized probe metrics before tool-sequence validation, run all three candidate scenarios independently and aggregate their records.
-- [x] Delete only the exact unswitched release created by the failing deploy command while protecting current, previous and historic releases.
-- [x] Add the forward repeatable `requested_intent` schema migration and candidate/production precheck/postcheck validation.
-- [x] Pass Spring `373` (zero failures/errors, one opt-in Provider smoke skipped), MySQL 8.4 `71/71`, Vitest `87/87`, Assistant `36/36`, all eight frontend scripts, Python default `107` (seven opt-in MySQL skips), explicit MySQL `7/7`, deployment hardening `86/86`, both production builds and repository gates.
-- [x] Pass remote preflight and invoke the single allowed `python .codex_deploy_opc.py deploy` workflow; stop without production mutation after the policy candidate returned `REQUIRED_TOOL_CHAIN_UNSATISFIED`.
-- [ ] Require policy, dynamic case comparison and dynamic source verification to pass in the same isolated candidate before the one production migration/switch and postdeploy checks.
-- **Status:** local implementation, tests, builds and static gates are complete. The one allowed deploy ran all three scenarios: comparison and source verification passed, while policy failed the server tool-chain requirement. `release_switched=false`; production remains `/opt/opc/releases/20260726-213258`, and Phase Two remains open.
+### 阶段 30:服务器所有意图要求和最终单次部署门
+- [x] 复制`20260727-070820`候选失败，其中模型意图降低了所需的案例比较和源验证工具链。
+- [x] 添加服务器所有的 `ResearchExecutionRequirements`因此验证API意图和确定性消息信号只能通过模型意图补充，从来没有删除。
+- [x] 添加可选的后退兼容性 `requestedIntent`开始和消息 APIs,持久性，无能身份和四个助手启动器。重置编辑的启动提示和延续到 `auto`.
+- [x] 规范持续的结果意图与服务器解决的意图，并保持个人资料 region/industry 与任务意图独立。
+- [x] 在工具序列验证之前保存完整的清洁探测量指标，独立运行所有三个候选情景并汇总他们的记录。
+- [x] 删除仅通过失败部署命令创建的精确未关闭版本，同时保护当前，以前和历史版本。
+- [x] 添加可重复向前的 `requested_intent`方案迁移和candidate/production precheck/postcheck验证.
+- [x] 通过春天 `373` (零 failures/errors,一个选择提供者冒烟测试跳过), MySQL 8.4 `71/71`,Vitest `87/87`,助理 `36/36`,所有八个前端脚本，Python默认 `107` (七个选择 MySQL跳转),明确 MySQL `7/7`,部署保护 `86/86`,生产构建和仓库门。
+- [x] 通过远程部署前检查并调用单独允许的 `python scripts/deploy_opc.py deploy`工作流。在政策候选环境返回后，停止没有生产突变 `REQUIRED_TOOL_CHAIN_UNSATISFIED`.
+- [ ] 要求在一个生产 migration/switch 和部署后的检查之前，必须通过政策，动态案例比较和动态来源验证。
+- **状态:** 局部实施，测试，构建和静态门已经完成.允许的部署运行了三个场景:比较和源验证通过，而政策未能满足服务器工具链要求。 `release_switched=false`; 剩余生产 `/opt/opc/releases/20260726-213258`现在，第二阶段仍然开放。
 
-### Phase 31: Intent Priority Stabilization And Bounded Deployment Closure
-- [x] Reproduce explicit `policy_lookup` plus conflicting model `case_analysis` and prove the former incorrect merge added `CASE_SEARCH`.
-- [x] Make non-`auto` requested intent authoritative; allow model intent to supplement only when `auto` has no deterministic server operation.
-- [x] Preserve explicit `general_research` and `technology_assessment` instead of degrading either to `follow_up`.
-- [x] Add orchestrator coverage proving an explicit policy Run can complete with only the required policy tool chain despite a conflicting model intent.
-- [x] Record actual tool sequence and scalar metrics before candidate terminal validation, including SQL `NULL` normalization.
-- [x] Pass focused orchestration `32/32`, deployment hardening `88/88`, Spring `380` with one opt-in Provider skip, MySQL 8.4 `71/71`, Vitest `87/87`, Assistant `36/36`, all eight frontend scripts, Python default `109` with seven opt-in MySQL skips, explicit MySQL `7/7`, Vite/JAR builds and repository gates.
-- [x] Run one initial candidate, one same-build transient retry, and two code-corrected candidate retries without changing production on failure.
-- [x] Verify cleanup leaves zero candidate services, databases/users, environment files, port 18082 listeners, and current-attempt release directories.
-- [ ] Pass policy, comparison and source verification in one real candidate batch and switch production once.
-- **Status:** bounded stop reached. The final candidate passed policy and source verification but returned `CANDIDATE_CASE_COMPARISON_EVIDENCE_INSUFFICIENT` with `search_cases, search_policies` and no `compare_cases`. `release_switched=false`; production remains `/opt/opc/releases/20260726-213258`, so Phase Two remains open.
+### 阶段 31:目标优先级稳定和限制部署关闭
+- [x] 复制明确的 `policy_lookup`加上相矛盾的模型 `case_analysis`,并证明前列错误的合并添加`CASE_SEARCH`.
+- [x] 让非`auto`请求的意图权威。只允许模型意图在 `auto`没有确定性服务器操作时补充。
+- [x] 保持明确的 `general_research`和 `technology_assessment`,而不是降低到 `follow_up`.
+- [x] 添加调整器覆盖证明明确的政策运行可以仅使用所需的政策工具链完成，尽管有矛盾的模型意图。
+- [x] 在候选终端验证之前记录实际工具序列和规模指标，包括 SQL `NULL`正常化。
+- [x] 通过集中编程 `32/32`,部署保护 `88/88`,春季 `380`使用一个选择提供者跳转，MySQL 8.4 `71/71`,Vitest `87/87`,助理 `36/36`,所有八个前端脚本，Python默认 `109`与七个选择 MySQL跳转，明确的 MySQL `7/7`, Vite/JAR构建和仓库门.
+- [x] 运行一个初始候选环境，一次相同构建的过渡试验和两个代码修改的候选环境重新尝试。
+- [x] 验证清洁将零候选服务，databases/users,环境文件，端口 18082听器和当前试图发布目录。
+- [ ] 通过政策，比较和源代码验证，在一个真正的候选批量中进行一次交换生产。
+- **状态:** 终点候选环境通过了政策和来源验证，但返回 `CANDIDATE_CASE_COMPARISON_EVIDENCE_INSUFFICIENT` 与 `search_cases, search_policies` 和无 `compare_cases`. `release_switched=false`; 剩余生产 `/opt/opc/releases/20260726-213258`现在，我们要做什么?
 
-### Phase 32: Deterministic Tool-chain And Production Closure
-- [x] Reproduce the zero-result comparison branch and require one selected search plus at most one broader cross-region search before controlled insufficiency.
-- [x] Make the server reserve budget and complete required policy, case, comparison and source-verification tools through the audited registry.
-- [x] Normalize required search parameters, deduplicate case IDs, preserve request-level dependencies and redact query/category text from tool audit diagnostics.
-- [x] Restrict comparison dimensions to the shared product enum and fall back to `businessModel, outcome` when model suggestions are unsupported.
-- [x] Pass focused orchestration/contract `70/70`, Spring `387` with one opt-in Provider skip, MySQL 8.4 `71/71`, Vitest `87/87`, Assistant `36/36`, all eight frontend scripts, Python discovery `110` with seven explicit-MySQL skips, explicit MySQL `7/7`, deployment hardening `89/89`, both production builds and repository gates.
-- [x] Run four deploy batches: one transient Provider failure, one candidate-report parser failure, one deterministic dimension failure, then one all-green candidate and production switch.
-- [x] Deploy `/opt/opc/releases/20260728-130142` once, retain `/opt/opc/releases/20260726-213258` as previous, and verify backup, dump and backend rollback assets.
-- [x] Pass three independent production research probes, migration postchecks, domain/health/auth checks, one-process/loopback checks and complete candidate/temporary-data cleanup.
-- **Status:** complete. `/opt/opc/current` resolves to `/opt/opc/releases/20260728-130142`; Agent Phase Two exit criteria are satisfied. Manual responsive visual review remains a non-blocking user check.
+### 阶段 32:确定性工具链和生产关闭
+- [x] 复制零结果比较分支，需要在控制不足之前选择一个搜索以及最多一个更广泛的跨地区搜索。
+- [x] 通过审计的登记册完成服务器储备预算，并填写所需政策，案例，比较和源验证工具。
+- [x] 规范所需的搜索参数，将案例 IDs复制，保存请求级依赖性和从工具审计诊断中编辑query/category文本.
+- [x] 限制对比尺寸的共享产品数量，并回到 `businessModel, outcome`时，如果模型建议不支持。
+- [x] 通过专注于 orchestration/contract `70/70`,春季 `387`与一个选择提供商跳转，MySQL 8.4 `71/71`,Vitest `87/87`,助理 `36/36`,所有八个前端脚本，Python发现 `110`和七次明确-MySQL跳转，明确 MySQL `7/7`,部署保护 `89/89`,生产构建和仓库门。
+- [x] 运行四批部署:一个过渡的提供商故障，一个候选报告解析器故障，一个确定性维度故障，然后是一个全绿色的候选和生产版本切换。
+- [x] 部署部署 `/opt/opc/releases/20260728-130142` 一次，保留 `/opt/opc/releases/20260726-213258` 根据前例，并验证备份，倾销和后端反转资产。
+- [x] 通过三项独立的生产研究探测，迁移后检查，domain/health/auth检查, one-process/loopback检查和完成candidate/temporary-data清理.
+- **状态:**完成。 `/opt/opc/current`解决为 `/opt/opc/releases/20260728-130142`; 代理第二阶段退出标准已满足。 手动响应视觉审查仍然是一个不阻  用户检查。
 
-### Phase 33: User Decision Workbench Readiness And Contract Freeze
-- [x] Read all mandatory skills, product/design register, prior phase closure documents, dependencies and work records.
-- [x] Audit the current Assistant, public user routes, frontend clients, backend controllers/services/mappers/entities/DTOs, all migrations and MySQL Testcontainers fixtures.
-- [x] Use the existing protected read-only SSH/database path to audit production MySQL without reading account/session data or mutating production.
-- [x] Quantify eligible cases, policies, sources, industry/technology/region/time/revenue coverage, source chains and exact duplicate candidates.
-- [x] Freeze the 20 statistical principles and publish the sole metric dictionary with Green/Yellow/Red readiness.
-- [x] Define the user decision workbench IA, case/comparison/technology outputs, dashboard visuals, safe analytics-to-Agent flow and report lifecycle.
-- [x] Define analytics/report API contracts, backend ownership, contract fixtures, evaluation gates and Phase Three A/B/C sequence.
-- [x] Add seven formal specifications and update the four project readiness records.
-- [ ] Implement Phase Three A, B or C business features; intentionally outside this preparation round.
-- [ ] Run any production migration or deployment; intentionally outside this preparation round.
-- **Status:** specification preparation complete. Production audit at `2026-07-29 01:08–01:10 CST` found 105 eligible case rows (canonical business-case count unknown because 42 exact duplicate candidates), 57 eligible policies and 121 eligible sources. No application code or production state was changed.
+### 阶段 33:用户决定工作台准备和合同结冰
+- [x] 阅读所有强制性技能，product/design注册,前期关闭文件，依赖和工作记录。
+- [x] 审计当前的助理，公共用户路线，前端客户端，后端 controllers/services/mappers/entities/DTOs,所有迁移和MySQLTestcontainers设备。
+- [x] 使用现有的受保护仅阅读的 SSH/database路径来审计生产 MySQL,而不需要阅读account/session数据或突变生产.
+- [x] 量化符合条件的案例，政策，来源，industry/technology/region/time/revenue覆盖范围,源链和精确复制候选环境。
+- [x]  结20统计原则，并以 Green/Yellow/Red准备出版唯一的指数字典.
+- [x] 定义用户决策工作台IA, case/comparison/technology输出,仪表板视图，安全分析到代理流动和报告生命周期。
+- [x] 定义analytics/report API合同，后端所有权，合约固定器件，评估门和第三阶段 A/B/C序列.
+- [x] 增加七份正式规范，并更新四份项目就绪记录。
+- [ ] 实施第三阶段A,B或C的业务特征。故意在本次准备轮外。
+- [ ] 执行任何生产迁移或部署。故意在本次准备轮外进行。
+- **状态:**规范准备完成.生产审计在 `2026-07-29 01:08–01:10 CST`发现105有资格的案例行 (可行的商业案例数量未知，因为42确切复制候选环境),57有资格的政策和121有资格的来源.没有申请代码或生产状态被改变。
 
-### Phase 34: Phase Three Specification Stabilization
-- [x] Re-read the eight required skills, product/design context, seven Phase Three specs, current security wiring and Agent request/tool/citation contracts.
-- [x] Freeze `/api/analytics/**` Spring Security permitAll plus UserAuthInterceptor wiring and its full-path tests.
-- [x] Add backward-compatible `phase3-task-v1` taskContext, server-owned task selection/Run authorization order and versioned structuredResult compatibility.
-- [x] Freeze case operation/registration/legacy region roles and policy applicability semantics.
-- [x] Converge technology unavailable/filter/empty responses across filters, endpoint and errors.
-- [x] Define report active/trash/permanent lifecycle, independent session-purge behavior, exports, user feedback and admin quality aggregation.
-- [x] Separate Phase B partial production release from Phase Three product complete.
-- [x] Fix data-completeness macro averages, revenue value_status/bin/Type 7 algorithms, grayscale command rules and the 26-file SQL fact.
-- [x] Complete two independent read-only specification reviews and resolve all findings: task intent compatibility, policy discriminator, explicit analytics regionRole, primary-operation counting and feedback reason mapping.
-- [x] Complete the five documentation-only repository checks and record their exact results in progress.md.
-- [ ] Implement Phase A/B/C or deploy; explicitly outside this stabilization round.
-- **Status:** complete and awaiting final user document acceptance. All five scoped checks passed; application code, migrations, deployment scripts and production remain untouched. Phase A has not started.
+### 阶段 34:第三阶段规范稳定
+- [x] 阅读八项必要技能，product/design背景,七个第三阶段规格，目前的安全线程和代理 request/tool/citation合同.
+- [x]  结 `/api/analytics/**`春季安全 permitAll加上UserAuthInterceptor电缆及其全路测试。
+- [x] 添加后退兼容的 `phase3-task-v1` taskContext,服务器所有任务 selection/Run授权顺序和版本structuredResult兼容性.
+- [x]  结案例 operation/registration/legacy区域角色和政策可用性语义
+- [x] 融合技术 unavailable/filter/empty 在过  器，终点和错误中响应。
+- [x] 定义报告 active/trash/permanent生命周期,独立的会议清除行为，出口，用户反  和管理员质量汇总。
+- [x] 单独的B阶段部分生产发布，而第三阶段产品完全。
+- [x] 固定数据完整性宏观平均值，收入 value_status/bin/Type 7算法，灰度命令规则和26-file SQL事实。
+- [x] 完成两个独立的仅阅读规范审查，并解决所有发现:任务意图兼容性，政策歧视者，明确分析 regionRole,初级操作计算和反  理由映射。
+- [x] 完成仅有文件的五次仓库检查，并在 progress.md记录其确切结果。
+- [ ] 执行阶段 A/B/C或部署;明确地在本稳定轮外。
+- **状态:**完成并等待最终用户文件的接受.所有五项范围检查都通过。应用程序代码，迁移，部署脚本和生产仍然未触及.A阶段尚未开始。
 
-### Phase 35: Phase A Contract Final Closure
-- [x] Re-read the required skills, product/design context, seven Phase Three documents and current Agent task/session/run/evidence/history/purge implementation.
-- [x] Freeze taskContext storage in session version/json/hash fields, canonical hash/idempotency identity, immutable follow-up behavior, API readback, owner boundary, purge and log privacy.
-- [x] Add source_verification sourceId and claim-search modes while preserving controlled tool authorization and non-empty start content.
-- [x] Publish the exact Draft 2020-12 `phase3-structured-result-v1`, six legal placeholder examples, negative seams and sourceIds-only conclusion references.
-- [x] Separate Phase A evidenceVersion from Phase B/C Analytics dataVersion and align report version fields.
-- [x] Align region unavailable/partial/empty states, report automatic purge and feedbackEligible across all seven specifications.
-- [x] Validate the JSON Schema and six examples; pass contract closure assertions, Markdown links, diff whitespace, ignore, added-line credential and Markdown-only scope checks.
-- [ ] Implement Phase A DTOs, migrations, validators, services, UI and tests; explicitly belongs to the next development round.
-- [ ] Access production, run deployment or require commit/push/clean worktree; explicitly outside this specification-only round.
-- **Status:** superseded by Phase 36 after the final read-only review found runtime-budget, evidence-role, example-provenance, comparison-dimension and report-revision P1 conflicts. Phase A itself is not implemented.
+### 阶段 35:第一阶段合同最终结局
+- [x] 重新阅读所需技能，product/design背景,七份第三阶段文件和当前的代理 task/session/run/evidence/history/purge实施.
+- [x]  结 taskContext存储在会话 version/json/hash领域,正规 hash/idempotency身份,不可变的跟踪行为，API回复，所有者边界，清除和日志隐私。
+- [x] 添加源_验证 sourceId和索赔搜索模式，同时保留控制工具授权和非空启动内容。
+- [x] 发表准确的草案 2020-12 `phase3-structured-result-v1`,六个法律定位例，负  和仅使用sourceIds结论引用。
+- [x] 单独从 evidenceVersion阶段 A 和 B/C Analytics dataVersion 分开，并对准报告版本的字段。
+- [x] 符合区域 unavailable/partial/empty 国家，报告自动清除和 feedbackEligible 在所有七个规格中。
+- [x] 验证JSON方案和六个例子。通过合同结期声明，Markdown链接，区别白色空间，忽略，添加线凭证和仅在Markdown的范围检查。
+- [ ] 实施A阶段 DTOs,迁移，验证器，服务，UI和测试。明确属于下一个开发轮。
+- [ ] 访问生产，运行部署或要求 commit/push/clean工作树;明确不属于此仅规范轮。
+- **状态:**在最后一次仅阅读审查后被Phase 36取代，发现运行时间预算，证据角色，示例来源，比较维度和报告修订P1冲突。
 
-### Phase 36: Phase A v1 Structured Result Implementation Gate
-- [x] Reproduce all eight final-review conflicts before editing the specifications.
-- [x] Contract `phase3-structured-result-v1` to the existing 3,200-Token synthesis, 600-character direct-answer, six-ClaimItem, six-citation and 12,000-character Assistant-rendering limits.
-- [x] Give every schema string and array an explicit bound and define the cross-array six-ClaimItem service-semantic budget.
-- [x] Split immutable `taskSelectedEvidence` from server-generated current-Run `authorizedEvidence` and bind both to the existing tool ceilings.
-- [x] Repair all six task fixtures, including complete selected-case source authorization chains for case analysis and comparison.
-- [x] Restrict case comparison to one to three explicit, unique, allowlisted dimensions and require all other tasks to submit none.
-- [x] Unify report trash, restore and permanent-delete compare-and-set around JSON-body `expectedRevision` and one 400/409/error-code contract.
-- [x] Validate the schema, six positive fixtures, service semantics, reason-specific negative mutations, cross-document terminology and scoped repository gates.
-- [ ] Implement Phase A persistence, DTOs, validators, Agent runtime integration, UI and automated application tests; belongs to the next development round.
-- [ ] Deploy or access production; explicitly outside this documentation-only gate.
-- **Status:** superseded. The runtime-budget gate remains valid, but the service-semantic fixture conclusion did not prove case/source relationships or independently recomputable evidenceVersion values. Phase 37 owns the replacement gate; application implementation and deployment have not started.
+### 阶段 36:A阶段 v1结构化结果实施门
+- [x] 在编辑规格之前，复制所有八个最终审查冲突。
+- [x] 将 `phase3-structured-result-v1` 定义在现有上限内：汇总 3,200 Token、直接回答 600 字符、ClaimItem 6 项、引文 6 条、助手渲染 12,000 字符。
+- [x] 给每个图案字符串和阵列一个明确的界限，并定义交叉阵列六ClaimItem服务语义预算。
+- [x] 分离不可变的 `taskSelectedEvidence` 与服务器生成的当前运行`authorizedEvidence`,并将它们与现有的工具天花板绑定。
+- [x] 修复所有六个任务装置，包括为案例分析和比较所需的选择案例源授权链。
+- [x] 限制案例比较到一个至三个明确，独特的允许尺寸，并要求所有其他任务都不提交任何。
+- [x] 统一报告垃圾，恢复和永久删除JSON-体 `expectedRevision` 和一个 400/409/error-code合同.
+- [x] 验证方案，六个正确的固定器，服务语义，原因特定的负变异，跨文档术语和范围存储口。
+- [ ] 实施A阶段的持续性，DTOs,验证器，助手运行时集成，UI和自动化应用测试。属于下一个开发轮。
+- [ ] 部署或访问生产。明确地在此仅提供文档的门外。
+- **状态:**取代.运行时间预算门仍然有效，但服务语义固定结论没有证明case/source关系或独立可重新计算的evidenceVersion值.阶段37拥有替换门;应用程序实现和部署尚未开始。
 
-### Phase 37: Explicit Evidence Selection And Recomputable Fixture Closure
-- [x] Reproduce RED-A `6/6` for the conflicting invalid-selection status/side-effect contract before editing.
-- [x] Reproduce RED-B `6/6` for zero digests, missing Run evidence records, absent case-source links and non-recomputable evidenceVersion examples.
-- [x] Freeze invalid selected cases/sources as pre-persistence HTTP 400 with `PHASE3_CASE_NOT_ELIGIBLE` / `PHASE3_SOURCE_NOT_ELIGIBLE` and zero research/Token side effects.
-- [x] Reserve `evidence_insufficient` for valid, successfully accepted Runs whose controlled research later lacks, loses or only partially obtains eligible evidence.
-- [x] Add the test-only `phase3-run-evidence-fixture-v1` to all six examples and validate entity records, links, selected/authorized equality, authorization subsets and citation metadata.
-- [x] Define fixed-order canonical evidenceVersion input and compact UTF-8 SHA-256 serialization; independently recompute all six non-zero digests.
-- [x] Pass Draft 2020-12 meta-validation, Schema `6/6`, full service semantics `6/6`, evidenceVersion recomputation `6/6`, positive assertions `28/28`, original negatives `19/19` and new reason-specific negatives `20/20`.
-- [x] Synchronize the API, product, backend handoff, evaluation, readiness, roadmap and four work records without changing Analytics scope or runtime budgets.
-- [ ] Implement Phase A persistence, DTOs, validators, runtime integration, UI and application tests; explicitly starts in the next development round.
-- [ ] Access production or deploy; explicitly outside this documentation-only closure.
-- **Status:** complete. Phase A v1 specifications are formally frozen with no remaining P0/P1. Phase A runtime implementation, migrations, application tests and deployment have not started.
+### 阶段 37:明确的证据选择和可计算的固定关闭
+- [x] 在编辑之前，复制RED-A `6/6` 对矛盾的无效选择 status/side-effect合同.
+- [x] 复制RED-B `6/6`以求零消化，缺失运行证据记录，缺失案例源链接和不可计算的evidenceVersion示例。
+- [x] 结冰不有效选择 cases/sources作为预持久性 HTTP 400,具有`PHASE3_CASE_NOT_ELIGIBLE` / `PHASE3_SOURCE_NOT_ELIGIBLE`和零 research/Token副作用.
+- [x] 储备 `evidence_insufficient` 对于有效，成功接受的运行，后者进行控制研究缺乏，丢失或仅部分获得资格证据。
+- [x] 添加仅测试的 `phase3-run-evidence-fixture-v1`到所有六个例子，并验证实体记录，链接，selected/authorized等式,授权子集和引用元数据。
+- [x] 定义固定顺序的正规输入 evidenceVersion 和紧  的 UTF-8-SHA-256串行。独立重新计算所有六个非零消化。
+- [x] 通过草案 2020-12元验证，方案 `6/6`,全服务语义学 `6/6`,evidenceVersion重新计算 `6/6`,积极的断言 `28/28`,原始负面 `19/19`和新的特定原因负面 `20/20`.
+- [x] 同步API,产品，后端交付，评估，准备性，路线图和四个工作记录，而不改变分析范围或运行时间预算。
+- [ ] 实施A阶段的持续性，DTOs,验证器，运行时间集成，UI和应用测试。明确开始在下一个开发轮中。
+- [ ] 访问生产或部署。明确不包括此文档仅关闭。
+- **状态:**完成。 阶段A v1规格正式  结，没有剩余的 P0/P1. 阶段A运行时间实施，迁移，应用测试和部署尚未开始。
 
-### Phase 38: Start Transaction, Policy Provenance And Evidence Uniqueness Patch
-- [x] Reproduce RED-1 `3/3` for authoritative eligibility outside the transaction, ambiguous exact replay ordering and the revocation TOCTOU window.
-- [x] Reproduce RED-2 `5/5` for the vacuous policy_lookup policy/source/link/citation chain.
-- [x] Reproduce RED-3 `4/4` for missing entity/link uniqueness and duplicate-sensitive naive hashing.
-- [x] Freeze locked idempotency resolution before evidence qualification; exact successful replay returns its original receipt, mismatches return 409, and only a miss proceeds to locked qualification and atomic creation.
-- [x] Freeze revocation-before-lock rollback, revocation-while-locked waiting and execution-time `evidence_insufficient` semantics.
-- [x] Replace the policy_lookup fixture with a non-empty policy-source-fact-citation chain and independently recomputed evidenceVersion.
-- [x] Reject duplicate entity IDs and duplicate link pairs before canonical sorting/hashing while retaining legal many-to-many links.
-- [x] Pass Draft 2020-12, Schema/semantics/hash `6/6`, transaction `8/8`, policy-source `10/10`, uniqueness `9/9`, original negatives `19/19`, existing reason-specific negatives `20/20` and new targeted negatives `9/9`.
-- [x] Pass cross-document drift, Markdown links, diff whitespace, ignore, added-line credential and Markdown-only scope checks after the final work-record update.
-- [ ] Implement Phase A runtime code, migrations, UI and application tests; explicitly starts in the next development round.
-- [ ] Access production or deploy; explicitly outside this documentation-only patch.
-- **Status:** complete. Phase A v1 specifications are formally frozen with no remaining P0/P1; no further specification revision round is required. Phase A runtime implementation, migrations, application tests and deployment have not started.
+### 阶段 38:启动交易，政策来源和证据独特性补丁
+- [x] 复制 RED-1 `3/3`以获得交易以外的权威资格，模糊的精确重播订单和撤销 TOCTOU窗口。
+- [x] 复制RED-2 `5/5`为空态政策_查看 policy/source/link/citation链.
+- [x] 复制RED-3 `4/4`为缺失entity/link独特性和重复敏感的天真哈希.
+- [x] 在证据资格之前，冷  锁定无能度解决方案。精确成功重播返回原始收件，不匹配返回 409,只有错误的过程进入锁定资格和原子创建。
+- [x]  结撤销-锁前滚动，撤销-锁期间等待和执行时间 `evidence_insufficient`语义。
+- [x] 取代 policy_lookup 设置，用一个不空的政策源事实引用链，并独立重新计算 evidenceVersion.
+- [x] 拒绝复制实体 IDs 在法典之前，sorting/hashing 保持合法的许多与众多联系。
+- [x] 通过草案 2020-12, Schema/semantics/hash `6/6`,交易 `8/8`,政策来源 `10/10`,独特性 `9/9`,原始负面`19/19`,现有特定原因的负面`20/20`和新的目标负面`9/9`.
+- [x] 在最后一次工作记录更新后通过跨文档漂移，马克down链接，不同白色空间，忽略，添加线凭证和仅马克down范围检查。
+- [ ] 实施A阶段运行时间代码，迁移，UI和应用测试。明确开始在下一个开发轮中。
+- [ ] 访问生产或部署。明确地在此仅用于文档补丁之外。
+- **状态:**完成。 阶段A v1规格正式  结，没有剩余的 P0/P1;不需要进一步的规范修订轮程。
 
-### Phase 39: Phase Three Productization Delivery Audit
-- [x] Reconcile the current Phase Three delivery documents with the actual local implementation rather than the earlier specification-only state
-- [x] Record the executed local verification matrix: Spring `444` (`0` failures, `0` errors, `1` opt-in real DeepSeek smoke skipped), MySQL 8.4 `76/76`, Vitest `119/119`, all frontend npm scripts, Vite production build, and Spring Boot executable JAR packaging
-- [x] Record the implemented branch-material API, report citation allowlist defense, Analytics industry slice boundaries, and the current undeployed status
-- [x] Record Python deployment/migration verification after the command results were rerun and captured in Phase 41
-- [x] Execute the credential-gated deployment workflow and guarded production probes in Phase 41
-- **Status:** superseded by the Phase 41 production-release evidence. The Phase Three user-facing v1 partial release is deployed; the broader product-complete and manual browser-acceptance boundaries remain open.
+### 阶段 39:第三阶段生产交付审计
+- [x] 协调现有第三阶段交付文件与实际本地实施而不是以前仅规范的状态
+- [x] 记录执行的本地验证矩阵:春季 `444` (`0`故障，`0`错误，`1`选择实际的 DeepSeek冒烟测试跳过), MySQL 8.4 `76/76`,Vitest `119/119`,所有前端npm脚本，Vite生产构建和春季启动可执行的 JAR包装
+- [x] 记录实施的分支材料 API,报告引用权限保护，分析行业切片界限以及目前未部署状态
+- [x] 录音 Python deployment/migration 命令结果重启后的验证，并在阶段捕获 41
+- [x] 在 41 阶段执行凭证门  的部署工作流程和保护生产探测
+- **状态:** 阶段取代 41 产品发布证据。 第三阶段面向用户1 部分版本部署。更广泛的产品完整和手动浏览器接受界限仍然开放。
 
-### Phase 42 (historical): Phase Three Deep Closure - Slice A
-- [x] Reproduce the binary source-verification verdict defect with public assembler and Vue behavior tests.
-- [x] Derive `supports`, `partially_supports`, `does_not_support`, `conflicting`, and `insufficient` on the server from bounded per-claim relationships and the current Run evidence allowlist.
-- [x] Keep the provider verdict untrusted, preserve citation/evidence-version validation, and expose readable verdict explanations and conflict source IDs.
-- [x] Complete full report Markdown/HTML/PDF export.
-- [x] Complete Analytics unified availability contracts and technical-assessment task context.
-- [x] Run the full local verification matrix and credential-gated deployment.
-- **Status:** superseded by the final Phase 42 closure record at the top of this file; all four slices and the controlled release are complete within the frozen v1 boundary.
+### 阶段 42 (历史):第三阶段深度关闭 - A片
+- [x] 通过公共组装器和Vue行为测试复制二元源验证判决缺陷。
+- [x] 在服务器上从限定的每索赔关系和当前的运行证据权限列表中导出 `supports`, `partially_supports`, `does_not_support`, `conflicting`, 和 `insufficient`.
+- [x] 保持供应商判决不值得信赖，保留citation/evidence-version验证,并暴露可读的裁决解释和冲突来源 IDs.
+- [x] 完整的出口报告 Markdown/HTML/PDF.
+- [x] 完整分析统一可用性合同和技术评估任务背景。
+- [x] 运行全局验证矩阵和凭证门  部署。
+- **状态:**被此文件顶部的最后阶段 42关闭记录取代。所有四片和控制释放都在v1结冰边界内完成。
 
-### Phase 43: Source Verification Insufficient-State Closure
-- [x] Add RED tests for final responses without verificationClaims, unresolved-only claims, and legacy factual payload retention.
-- [x] Sanitize server-derived insufficient results before citation normalization and Markdown rendering.
-- [x] Make AgentOrchestrator persist the sanitized structured result and empty citation list for insufficient source verification.
-- [x] Add frontend defense for malformed historical insufficient payloads.
-- [x] Pass focused, full non-MySQL, MySQL 8.4, frontend, build, migration and deployment-hardening gates.
-- [ ] Execute guarded production deployment and postflight in the next credentialed deployment window.
-- **Status:** local implementation and verification complete; production release is pending guarded deployment.
+### 关闭阶段 43:源核查不足
+- [x] 添加RED测试，以查询没有 verificationClaims的最终响应，未解决的索赔和遗留事实有效载荷。
+- [x] 在引用正常化和Markdown  染之前，清除服务器衍生的不足结果。
+- [x] 标签 AgentOrchestrator保持了清洁结构化结果和空白的引用列表，以证明来源不够。
+- [x] 增加前端防御，以防历史上的错误。
+- [x] 通过专注，全非MySQL, MySQL 8.4,前端，构建，迁移和部署保护门。
+- [ ] 在下一个授权的部署窗口中执行监控生产部署和部署后检查。
+- **状态:**本地实施和验证完成。生产发布正在等待监护部署。
 
-### Phase 44: Source Verification Closure Production Release
-- [x] Run remote preflight with active services, valid Nginx, loopback-only backend and matching baseline evidence counts.
-- [x] Pass candidate-only guarded gate with isolated database, migrations, source-verification probe and cleanup.
-- [x] Atomically switch the production release after candidate and postflight gates passed.
-- [x] Verify public domains, Assistant, health, anonymous 401 envelopes, artifact hash parity and candidate-resource cleanup.
-- **Status:** complete. Release `/opt/opc/releases/20260809-150138` is live; backup, database dump and rollback JAR are retained. No further scope expansion is planned in this round.
+### 关闭生产发布阶段 44:源验证
+- [x] 运行远程部署前检查机，使用活跃服务，有效的Nginx,仅循环后端和匹配的基线证据数量。
+- [x] 通过仅供候选环境使用的隔离数据库，迁移，源验证探测和清理。
+- [x] 通过候选和航班后的门之后，将原子切换生产发布。
+- [x] 检查公共域名，助理，健康，匿名的 401封  ,文物哈希平衡和候选资源清洁。
+- **状态:**完成.发布`/opt/opc/releases/20260809-150138`现场。备份，数据库倾倒和滚动JAR保留.本轮没有计划进一步扩展范围。
 
-### Phase 45: Assistant Motion Refinement
-- [x] Audit Assistant menus, drawers, Inspector, close actions, sidebar collapse, state replacement, and button affordances against the established Prisma Light workbench language.
-- [x] Add restrained pointer-only transitions and button tactility while keeping keyboard actions immediate and honoring reduced motion.
-- [x] Correct the sidebar fold to retain the real left 64px command rail during the transition.
-- [x] Pass focused history/workspace Vitest `15/15`; retain completed motion/full frontend/build evidence (`109/109`, `198/198`, eight scripts, Vite build).
-- [x] Run one explicit guarded production release after authorization, including candidate validation, migration checks, backup, atomic switch, and postflight.
-- [x] Verify public, Assistant, admin, health, static asset, active services, loopback listener, service user, and zero candidate residues.
-- **Status:** historical motion release, superseded by Phase 47. The latest release is `/opt/opc/releases/20260810-155624`; backup `/opt/opc/backups/20260810-155624`, database dump `/opt/opc/backups/20260810-155624/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260810-155624`, previous `/opt/opc/releases/20260810-130518`.
+### 阶段 45:助手运动精炼
+- [x] 审计助理菜单，抽  ,检查员，关闭操作，侧边条崩  ,状态更换和按  抵消与已建立的Prisma Light工作桌语言。
+- [x] 增加限制的仅供指针过渡和按  触动性，同时保持键盘操作的即时并尊重减少运动。
+- [x] 在转换过程中，修改侧边  折叠以保留真正的左 64px命令轨道。
+- [x] 通过重点 history/workspace Vitest `15/15`;保留完成的 motion/full frontend/build证据 (`109/109`, `198/198`,八个脚本，Vite构建).
+- [x] 经授权后，运行一个明确的保护生产版本，包括候选环境验证，迁移检查，备份，原子交换器和飞机后。
+- [x] 检查公共，助理，管理员，健康，静态资产，活跃服务，循环回收听器，服务用户和零候选残留。
+- **状态:**历史动作发布，由Phase 47取代.最新版本是`/opt/opc/releases/20260810-155624`;备份 `/opt/opc/backups/20260810-155624`,数据库倾倒 `/opt/opc/backups/20260810-155624/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260810-155624`,之前的 `/opt/opc/releases/20260810-130518`.
 
-### Phase 47: Assistant Inspector And Motion Finish
-- [x] Make an inline authorized-evidence source hash open the current Run's real citation Inspector; leave ordinary external links outside that interception path.
-- [x] Correct the report Inspector's top spacing and keep its content aligned with the shared Inspector surface.
-- [x] Keep the desktop history rail's 500ms in-flight boundary on its pseudo-element only, with the static border transparent during motion.
-- [x] Add public-behavior RED/GREEN coverage for the authorized source-hash routing and preserve the existing citation authorization boundary.
-- [x] Pass frontend Vitest `32` files / `206` tests, seven package test scripts, Vite (`1836` modules), Spring `547` (`0` failures/errors, `1` skipped) including MySQL 8.4 `80/80`, JAR packaging, Python `133` with `7` skips, explicit MySQL `7/7`, syntax, diff, secret, artifact, and `.codegraph/` checks.
-- [x] Publish one frontend-only atomic release after the local gates and postflight passed.
-- **Status:** complete. Current frontend release `/opt/opc/releases/20260810-183007`; frontend hash `4ba885...c54b`; previous atomic rollback release `/opt/opc/releases/20260810-155624`. No SQL, JAR, API, migration, or new database backup was created. Public, `/assistant`, administrator login/settings, `/api/health`, and the new JavaScript/CSS assets returned HTTP 200; services are active, Nginx is valid, and 8082 remains loopback-only.
+### 阶段 47:助理检查员和运动完成
+- [x] 打开当前运行的真实引用检查器。离开普通外部链接在截取路径之外。
+- [x] 纠正报告检查员的顶部距离，并保持其内容与共享检查器表面一致。
+- [x] 保持桌面历史轨道 500ms的飞行边界仅在其伪元素上，而静态边界在运动过程中是透明的。
+- [x] 添加公开行为 RED/GREEN覆盖权限的源-hash路由,并保留现有引用授权界限。
+- [x] 通过前端Vitest `32`文件 / `206`测试，七个包装测试脚本，Vite (`1836`模块),春季 `547` (`0` failures/errors, `1`跳过) 包括 MySQL 8.4 `80/80`, JAR包装，Python `133`与 `7`跳过，明确的 MySQL `7/7`,语法，diff,秘密，文物和 `.codegraph/`检查。
+- [x] 在当地门口和飞行后发出一个前端核释放。
+- **状态:**完整.目前的前端版本 `/opt/opc/releases/20260810-183007`;前端哈希 `4ba885...c54b`;之前的原子滚动版 `/opt/opc/releases/20260810-155624`.没有SQL,JAR,API,迁移或新数据库备份创建.公开，`/assistant`,管理员 login/settings,`/api/health`,以及新的JavaScript/CSS资产返回HTTP 200;服务已活跃，Nginx有效，8082仍然仅循环反复。
 
-### Phase 48: Assistant Workspace Release Gate Repair And Formal Deployment
-- [x] Preserve the authorized inline-evidence citation route and verify its public AssistantConversation behavior.
-- [x] Replace the production-only broad mixed-research Agent probe with a real, bounded `source_verification` probe while retaining all three candidate scenarios.
-- [x] Repair the MySQL runner's stale 80-test expectation after the unpin integration regression raised `PhaseOneMySqlIntegrationTest` to 81 methods; reproduce RED then pass the runner suite.
-- [x] Pass frontend Vitest `32/210`, all eight frontend package scripts, Vite (`1836` modules), Spring `549` (`0` failures/errors, `1` skip), MySQL 8.4 `81/81`, JAR packaging, Python `133` with `7` skips, migrations `17/17`, deployment hardening `103/103`, syntax, diff, credential, artifact and ignore gates.
-- [x] Execute one guarded production deployment, including candidate checks, backup, additive/resumable migration precheck/postcheck, atomic switch and postflight.
-- **Status:** complete. Current release `/opt/opc/releases/20260811-003256`; backup `/opt/opc/backups/20260811-003256`; database dump `/opt/opc/backups/20260811-003256/opc_platform.sql.gz`; backend rollback `/opt/opc-backend.rollback.20260811-003256`; previous release `/opt/opc/releases/20260810-183007`.
+### 阶段 48:助理工作区释放门维修和正式部署
+- [x] 保存授权的线性证据引用路径，并验证其公开行为 AssistantConversation.
+- [x] 仅用于生产的广泛混合研究探测器，将其取代为一个真正的有限的 `source_verification`探测器，同时保留了所有三个候选场景。
+- [x] 维修 MySQL 跑的腐烂 80-test 预期在不  的整合回归之后升高 `PhaseOneMySqlIntegrationTest` 至 81 方法。复制 RED 然后通过跑步套房。
+- [x] 通过前端Vitest `32/210`,所有八个前端包脚本，Vite (`1836`模块),春季 `549` (`0` failures/errors, `1`跳转), MySQL 8.4 `81/81`, JAR包装，Python `133`与 `7`跳转，迁移 `17/17`,部署保护 `103/103`,语法，diff,凭证，文物和忽略门口。
+- [x] 执行一个受保护的生产部署，包括候选检查，备份，additive/resumable迁移 precheck/postcheck,原子交换器和飞行后。
+- **状态:**完整.目前的版本 `/opt/opc/releases/20260811-003256`;备份 `/opt/opc/backups/20260811-003256`;数据库垃圾填埋地 `/opt/opc/backups/20260811-003256/opc_platform.sql.gz`;后端滚动 `/opt/opc-backend.rollback.20260811-003256`;之前的版本 `/opt/opc/releases/20260810-183007`.

@@ -3,8 +3,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "outputs/policy-manual-review-round2-encoding-fixed-20260826.json"
-OUT = ROOT / "outputs/policy-classification-20260826"
+SOURCE = ROOT / "outputs/archive/policy-evidence/V1-20260826/policy-manual-review-round2-encoding-fixed-20260826.json"
+OUT = ROOT / "outputs/archive/policy-classification/V1-20260826"
 
 
 def quote(value: str) -> str:

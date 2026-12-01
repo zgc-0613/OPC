@@ -37,10 +37,13 @@ public class SiteKnowledgeService {
         String query = question == null ? "" : question.trim().toLowerCase(Locale.ROOT);
         List<CompanionReference> all = new ArrayList<>();
         boolean mentionsCases = query.contains("案例") || query.contains("实例") || query.contains("创业项目");
-        boolean mentionsOtherMaterial = mentionsCases || query.contains("高校") || query.contains("大学")
-                || query.contains("平台") || query.contains("网站");
+        boolean mentionsUniversity = query.contains("高校") || query.contains("大学");
+        boolean mentionsPlatform = query.contains("平台") || query.contains("网站");
+        boolean mentionsOtherMaterial = mentionsCases || mentionsUniversity || mentionsPlatform;
         boolean specific = query.contains("政策") || mentionsOtherMaterial;
         boolean searchPolicies = !specific || query.contains("政策");
+        boolean searchUniversities = !specific || mentionsUniversity;
+        boolean searchPlatforms = !specific || mentionsPlatform;
         List<PolicyVectorSearch.Hit> policyHits = List.of();
         List<PolicyVectorSearch.CaseHit> caseHits = List.of();
         if (searchPolicies) {
@@ -66,30 +69,38 @@ public class SiteKnowledgeService {
                     "case", item.getTitle(), "/cases/" + item.getId(),
                     brief(item.getRegionName(), item.getSummary()))));
         }
-        if (!specific || query.contains("高校") || query.contains("大学")) {
+        if (searchUniversities) {
             for (Map<String, Object> item : universityOpcMapper.selectPublicRecords()) {
                 all.add(new CompanionReference("university", str(item.get("name")), "/university-opc",
                         brief(str(item.get("institution")), str(item.get("summary")))));
             }
         }
-        if (!specific || query.contains("平台") || query.contains("网站")) {
+        if (searchPlatforms) {
             platformSiteService.listPublishedSites().forEach(item -> all.add(new CompanionReference(
                     "platform", item.getName(), safeWebUrl(item.getUrl()),
-                    brief(item.getCategory(), item.getSummary()))));
+                    brief(item.getCategory(), item.getSummary()),
+                    CompanionReference.platformMaterial(item.getVerificationStatus()), null)));
         }
         List<Scored> ranked = all.stream()
                 .map(item -> new Scored(item, score(query, item)))
                 .sorted(Comparator.comparingInt(Scored::score).reversed())
                 .toList();
-        if (!policyHits.isEmpty() || !caseHits.isEmpty()) {
+        var directoryHits = searchUniversities || searchPlatforms
+                ? policyVectorSearch.searchDirectories(question, searchUniversities, searchPlatforms) : List.<CompanionReference>of();
+        if (!policyHits.isEmpty() || !caseHits.isEmpty() || !directoryHits.isEmpty()) {
             var matchedLinks = new HashSet<String>();
             policyHits.forEach(hit -> matchedLinks.add("/policies/" + hit.policyId()));
             caseHits.forEach(hit -> matchedLinks.add("/cases/" + hit.caseId()));
-            List<CompanionReference> merged = new ArrayList<>(policyHits.stream().map(PolicyVectorSearch.Hit::reference).toList());
+            List<CompanionReference> merged = new ArrayList<>(directoryHits);
+            policyHits.stream().map(PolicyVectorSearch.Hit::reference).forEach(merged::add);
             caseHits.stream().map(PolicyVectorSearch.CaseHit::reference).forEach(merged::add);
+            if (merged.size() >= 6) {
+                return List.copyOf(merged.subList(0, 6));
+            }
             ranked.stream().filter(item -> item.score() > 0)
                     .map(Scored::reference)
                     .filter(ref -> !matchedLinks.contains(ref.url()))
+                    .filter(ref -> directoryHits.stream().noneMatch(hit -> hit.type().equals(ref.type()) && hit.title().equals(ref.title())))
                     .limit(6 - merged.size())
                     .forEach(merged::add);
             return List.copyOf(merged);

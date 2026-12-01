@@ -1,82 +1,87 @@
-# Agent Predeploy Provider Evaluation
+# 研究助手发布前的模型服务评估
 
-## Purpose
+## 验证目标
 
-Production Agent rollout must prove compatibility with the configured real Provider before `/opt/opc/current` changes. A successful local Schema test is necessary but cannot prove that the configured model will stay inside the same planning and synthesis contract.
+切换 `/opt/opc/current` 前，候选环境必须用真实模型服务验证规划和汇总的兼容性。本地 Schema 测试可以覆盖已知输入，真实模型的响应长度、Schema 遵循和来源选择需要在候选环境验证。
 
-## Why previous deployment attempts failed late
+早期发布在切换版本后才探测，发现过规划或汇总被截断、事实无引用、误把案例或政策 ID 当作来源 ID、输出章节无效，以及数组通过单字段校验却超出总量上限等问题。现行流程将这些检查提前到版本切换前。
 
-Earlier probes ran only after release switching. Real responses exposed planning truncation, synthesis truncation, uncited facts, case/policy identifiers used as source identifiers, invalid output sections and array totals that passed one boundary but failed another. Rollback protected production, but the incompatibility was discovered later than necessary.
+## 候选环境流程
 
-The deterministic replay suite catches known shapes locally. A real candidate is still required because response length, Schema adherence and source selection are model behavior rather than deterministic application behavior.
+1. 本地构建前端和可执行后端 JAR。
+2. 创建带时间戳的候选发布目录，上传构建产物并核对哈希。
+3. 从生产库复制一个独立的候选数据库，在候选库完成同一批迁移的前置检查、前向迁移和后置检查。
+4. 清理候选库中的用户、会话、消息、运行、工具调用、模型服务调用及管理员记录，保留加密模型配置和已发布证据。
+5. 创建随机的短期数据库账号和由 root 持有的 `/run` 环境文件。用临时 `opc` systemd 服务在回环端口 18082 启动候选 JAR。
+6. 创建临时管理员做模型连通性测试，再创建临时用户分别运行 `agent-research-v2` 的三种场景：政策查询、由搜索进入案例比较、由搜索进入来源核验。
+7. 验证每个场景并清理候选身份、数据、运行进程和数据库。候选阶段任何检查失败都在此终止。
+8. 全部候选检查通过后，在生产环境创建备份，执行哈希一致的迁移，原子切换当前版本软链接，再重启后端、重新加载 Nginx。
+9. 保留上一版本、带时间戳的数据库备份和后端回滚产物，并核查生产健康与授权状态。
 
-## Candidate sequence
+## 候选验收
 
-1. Build the frontend and executable backend JAR locally.
-2. Create a timestamped candidate release directory, upload artifacts and verify their hashes without changing `/opt/opc/current`.
-3. Copy the current production database into a timestamped isolated candidate database without modifying production schema or rows.
-4. Run the same migration prechecks, forward migrations and postchecks against the candidate database only.
-5. Remove users, sessions, messages, runs, tool calls, Provider calls and administrator records from the candidate while retaining encrypted Provider configuration and published evidence.
-6. Create a random short-lived candidate database account and a root-owned `/run` environment file.
-7. Start the uploaded JAR as a transient `opc` systemd service on loopback port 18082 without changing `/opt/opc/current`.
-8. Create an exact temporary administrator in the candidate and run the existing Provider connection test.
-9. Create random temporary users and execute three `agent-research-v2` flows: policy lookup, dynamic search-to-case-comparison, and dynamic search-to-source-verification.
-10. Validate every candidate record and clean candidate identities, data, runtime and database. Candidate failure ends here with zero production backup, migration, restart or switch.
-11. Only after all candidate gates pass, create the production backup, run the exact hash-matched migration once, atomically switch the current symlink once, restart the backend and reload nginx.
-12. Retain the previous release, timestamped database backup and backend rollback artifact, then run lightweight production health/authorization checks.
+记录实际模型服务和模型、`agent-research-v2`、所需的规划／继续／汇总轮次、轮次与工具数上限、当前运行的授权引用、Token 用量、结算和延迟。成功记录应有可用授权证据，`evidenceCoverage` 的案例、政策和唯一来源计数与脱敏证据接口一致。终态预留额度归零。引用应属于当前运行，且用量为正、前后一致。
 
-## Mandatory gate
+政策查询场景允许受控的 `evidence_insufficient`，前提是服务端也判为证据不足。案例比较与来源核验必须用同一运行中较早搜索返回的 ID 执行依赖工具。
 
-The candidate must report the configured Provider and model, `agent-research-v2`, successful planning/continuation/synthesis rounds as required, bounded rounds/tools, legal current-run citations, no unknown citation, positive and internally consistent Token usage, a terminal settlement with no reservation, latency and finish reason. Completed runs must expose authorized evidence; `evidenceCoverage` case, policy and unique-source counts must match the sanitized evidence endpoint. A controlled `evidence_insufficient` result is accepted only for the policy scenario when server-derived coverage also says insufficient. Case comparison and source verification must each execute their dependent tool with an ID returned by an earlier search in the same Run.
+报告保留模型服务调用状态、轮次、工具数、Token 总量、结束原因、延迟和 `release_switched=false`。提示词、问题、模型原始输出、工具参数、密钥、Cookie 及私有链接均不进入报告。
 
-The report contains Provider invocation status, rounds, tool count, Token totals, finish reason, latency and `release_switched=false`. It never contains prompts, questions, model output, tool arguments, secrets, cookies or private URLs.
+候选失败时保留原始受控诊断为主要错误。清理失败只附固定说明，候选身份按精确的随机名称清理。服务器当前通过本机 Socket 以 `mysql -uroot` 管理候选库，权限不可用时发布在切换前停止。
 
-## Failure and cleanup
+## 第 27–28 阶段历史结果
 
-Candidate failure never changes or restarts the live release. The original controlled diagnostic remains the primary error. Cleanup failures add only fixed notes and cannot replace or reveal the original error. Candidate identities use exact random names; no prefix deletion or production account is used.
+第 27 阶段通过隔离验证后发布 `/opt/opc/releases/20260726-213258`。保留的备份为 `/opt/opc/backups/20260726-213258`，数据库备份为 `/opt/opc/backups/20260726-213258/opc_platform.sql.gz`，后端回滚文件为 `/opt/opc-backend.rollback.20260726-213258`，上一版本为 `/opt/opc/releases/20260726-162930`。
 
-The candidate database currently requires server-local `mysql -uroot` socket administration. If unavailable, deployment fails before release switching. This isolation requirement is not bypassed.
+第 28 阶段部署测试通过 `77/77`，验证候选失败时生产迁移和版本切换调用为零，成功时只执行一次生产迁移及一次切换，且迁移哈希一致。证据不足时也保留同样的脱敏指标。
 
-## Current result
+三轮真实模型候选记录如下：
 
-The Phase 27 mandatory isolated candidate and rollout remain historical facts: release `/opt/opc/releases/20260726-213258` is live, with backup `/opt/opc/backups/20260726-213258`, database dump `/opt/opc/backups/20260726-213258/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260726-213258`, and previous release `/opt/opc/releases/20260726-162930` retained.
+| 尝试 | 结果 |
+| --- | --- |
+| 1 | `INVALID_DEPENDENCIES`，2 轮、2 个工具、8,440 Token、19,697 ms。 |
+| 2 | `UNCITED_FACT`，2 轮、2 个工具、8,557 Token、17,596 ms。 |
+| 3 | 政策通过，案例比较为受控的 `evidence_insufficient`，未验证动态 `search_cases -> compare_cases`，来源核验未运行。 |
 
-Phase 28 deployment tests pass `77/77` and prove that a candidate failure calls production migration and current-release switching zero times, while a successful path uses one production migration and one switch with the same migration hash. Evidence-insufficient failures now retain the same sanitized scalar metrics as other candidate diagnostics.
+前两轮均记录 `release_switched=false`，并据此增加受限纠正。第三轮旧的证据不足分支漏记部分指标，后来补齐并测试。第 28 阶段未进行生产备份、迁移、重启或切换。部署前检查确认生产版本仍为 `/opt/opc/releases/20260726-213258`，哈希和运行状态符合预期，临时身份已清理。
 
-Three bounded real Provider candidate attempts were executed. Attempt 1 rejected `INVALID_DEPENDENCIES` (`2` rounds, `2` tools, `8,440` Tokens, `19,697 ms`). Attempt 2 rejected `UNCITED_FACT` (`2` rounds, `2` tools, `8,557` Tokens, `17,596 ms`). Both reported `release_switched=false` and led to deterministic bounded-recovery fixes.
+## 2026-07-27 继续验证
 
-Attempt 3 passed the policy scenario but returned controlled `evidence_insufficient` for case comparison, so it did not prove dynamic `search_cases -> compare_cases` and source verification was not run. The older insufficient branch did not retain its scalar metrics; that reporting gap is fixed and tested but was not used to justify another candidate retry. No Phase 28 production backup, migration, restart or switch occurred. Final preflight confirmed the current release remains `/opt/opc/releases/20260726-213258` with unchanged hashes, active services, one loopback-only backend and restored temporary identity counts.
+24,000 Token 预算下，政策查询通过（3 轮、1 工具、11,488 Token、2 引文、30,427 ms），来源核验通过（3 轮、3 工具、15,264 Token、2 引文、49,436 ms），案例比较在 4 轮、3 工具和实际 25,422 Token 后触发 `AGENT_TOKEN_LIMIT`。这批数据用于确定 5 轮、28,000 Token 的幂等配置迁移。
 
-## 2026-07-27 candidate continuation
+扩大预算后，一批候选得到政策 `UNKNOWN_FIELDS`、比较 `TRUNCATED_RESPONSE`，来源核验通过（4 轮、3 工具、23,524 Token、2 引文）。加入受限规划恢复后，下一批出现 `AGENT_TOKEN_LIMIT`、`UNCITED_RECOMMENDATION`、`INVALID_RESEARCH_QUESTIONS`。实际用量只结算一次，预留额度归零，各轮均记录 `release_switched=false`。
 
-The next bounded batches used the same isolated candidate order and never reached production mutation. Under the 24,000-Token budget, policy lookup passed (3 rounds, 1 tool, 11,488 Tokens, 2 citations, 30,427 ms), source verification passed (3 rounds, 3 tools, 15,264 Tokens, 2 citations, 49,436 ms), and comparison failed `AGENT_TOKEN_LIMIT` after 4 rounds, 3 tools and 25,422 actual Tokens. This measured result justified the idempotent five-round/28,000-Token settings migration rather than an unbounded increase.
+仅允许运行到终态的继续规划版本通过本地检查。真实候选在运行三个场景前因 `PROVIDER_CONNECTION_FAILED` 停止，候选资源已清理，生产备份、迁移、重启及切换次数均为零。
 
-With that budget, a later batch produced `UNKNOWN_FIELDS` for policy, `TRUNCATED_RESPONSE` for comparison and a source-verification pass (4 rounds, 3 tools, 23,524 Tokens, 2 citations). Bounded initial/continuation planning recovery then exposed `AGENT_TOKEN_LIMIT`, `UNCITED_RECOMMENDATION` and `INVALID_RESEARCH_QUESTIONS` in the next batch. All returned usage settled once, reservations reached zero and `release_switched=false` remained recorded.
+## 2026-07-27 正式发布准备
 
-The terminal-only continuation build passed local gates, but its candidate stopped at `PROVIDER_CONNECTION_FAILED` before the three scenarios. Cleanup completed and production backup, migration, restart and switching remained zero. This is a real unpassed Provider gate, not a successful candidate result. The next isolated run should occur only after connectivity is plausibly restored; all three scenarios must still run independently and be aggregated before rollout.
+07:08 创建候选 `/opt/opc/releases/20260727-070820`。政策查询使用 `search_policies, search_cases`，4 轮、2 条合法引文、20,747 Token，终态 `settled_actual` 且预留为零。案例比较触发 `CANDIDATE_CASE_COMPARISON_TOOL_SEQUENCE_INVALID`，来源核验独立触发 `CANDIDATE_SOURCE_VERIFICATION_TOOL_SEQUENCE_INVALID`。生产仍为 `/opt/opc/releases/20260726-213258`，临时服务与数据库资源已清理。
 
-## 2026-07-27 final single-deploy preparation
+问题在于终态逻辑采信模型计划的意图，未落实用户问题要求的更完整工具链。随后增加由服务端持有的执行要求、候选和开场用的可选 `requestedIntent`，并规范化 `resolvedIntent`。
 
-The formal deploy started at 07:08 and created candidate `/opt/opc/releases/20260727-070820` without switching production. Policy lookup completed in four model rounds with `search_policies, search_cases`, two legal citations, 20,747 Tokens, `settled_actual` and zero reservation. Case comparison failed `CANDIDATE_CASE_COMPARISON_TOOL_SEQUENCE_INVALID`; source verification independently failed `CANDIDATE_SOURCE_VERIFICATION_TOOL_SEQUENCE_INVALID`. Production remained `/opt/opc/releases/20260726-213258`, and the transient service/database resources were removed.
+探测报告在工具链检查前填充 `expected_tools`、`actual_tool_sequence`、`missing_tools`、`execution_requirements`、模型和服务端意图、终态、轮次、工具数、引用、Token、结束原因、请求 ID、结算与预留额度。三种场景独立执行后合并脱敏记录。失败时按当前尝试的精确版本名清理未切换的候选，保护当前和上一正式版本，保留历史候选 `20260727-070820`。
 
-The root cause was server terminal logic trusting the model-planned intent even when the user's request clearly required a stronger tool chain. The final build adds server-owned execution requirements, optional explicit `requestedIntent` for candidate and Starter requests, and normalized `resolvedIntent`. Model intent can add requirements but cannot lower them.
+本地记录通过 Spring `373`、MySQL `71/71`、Vitest `87/87`、助手 `36/36`、8 项前端脚本、默认 Python `106`、指定 MySQL `7/7`、部署保护 `85/85`，以及 Vite、JAR 构建和仓库检查。
 
-Probe records are now populated before any sequence gate with `expected_tools`, `actual_tool_sequence`, `missing_tools`, `execution_requirements`, safe model/resolved intent, terminal status, rounds, tool count, citations, Token totals, finish reason, request ID, settlement and reservation. All three scenarios execute independently and aggregate their sanitized records. A failed command removes only its own exact unswitched timestamp release after protecting current and previous releases; the historic `20260727-070820` release is not retroactively removed.
+随后一次正式尝试通过部署前核查，三种候选结果如下：
 
-Local gates passed with Spring `373`, MySQL `71/71`, Vitest `87/87`, Assistant `36/36`, all eight frontend scripts, Python default `106`, explicit MySQL `7/7`, deployment hardening `85/85`, Vite/JAR builds and repository checks.
+| 场景 | 结果 |
+| --- | --- |
+| 政策 | `REQUIRED_TOOL_CHAIN_UNSATISFIED`，3 轮、2 个已完成工具、15,679 Token、41,041 ms。因当时报告先检查终态，工具名序列未记录。 |
+| 案例比较 | `search_cases, search_policies, compare_cases`，4 轮、3 工具、6 引文、24,165 Token、68,165 ms。 |
+| 来源核验 | `search_policies, get_source, get_source`，4 轮、3 工具、2 引文、18,257 Token、45,079 ms。 |
 
-Remote preflight passed, then the one permitted deploy ran all three scenarios. Policy failed `REQUIRED_TOOL_CHAIN_UNSATISFIED` after 3 rounds, 2 completed tools, 15,679 Tokens and 41,041 ms; settlement was actual and reservation zero. The pre-fix reporter checked terminal failure before querying the tool names, so this run cannot truthfully provide the policy sequence. Comparison passed `search_cases, search_policies, compare_cases` with 4 rounds, 3 tools, 6 citations, 24,165 Tokens and 68,165 ms. Source verification passed `search_policies, get_source, get_source` with 4 rounds, 3 tools, 2 citations, 18,257 Tokens and 45,079 ms. Both dependent scenarios used current-Run authorized IDs, settled actual usage and released reservation.
+三者均按实际用量结算，预留为零。后两项依赖调用使用当前运行授权的 ID。候选失败后 `release_switched=false`，无残留候选服务、数据库、账号、环境文件及当次候选发布目录，无新增生产备份和回滚产物。生产版本仍为 `/opt/opc/releases/20260726-213258`。后续把工具序列采集移到终态校验之前，部署保护测试通过 `86/86`，Python 共 `107` 项且跳过 7 项。这次报告修复未发布，第二阶段保持开放。
 
-The candidate failure kept `release_switched=false`. Post-failure verification found no candidate service, database/user, environment file or current-attempt release, and no new production backup or rollback artifact. Production remains `/opt/opc/releases/20260726-213258`. A red-to-green deployment test moved sequence collection before terminal validation; deployment hardening now passes `86/86` and Python discovery `107` with seven skips. Per the single-deploy rule, this reporting fix was not deployed and Phase Two remains open.
+## 2026-07-28 受限候选评估
 
-## 2026-07-28 bounded candidate evaluation
+显式意图优先级修复通过本地检查后，候选尝试包含初始批次、模型服务连接失败后的同构建重试，以及两次修复后重试。生产在三个场景全部通过前维持旧版。
 
-The explicit-intent priority fix passed every local gate before remote execution. Candidate accounting was one initial batch, one same-build retry for a transient Provider connection failure, and two code-corrected retries. No batch changed production before all three scenarios were green.
+最终纠正批次使用 `deepseek`、`deepseek-v4-flash` 和 `agent-research-v2`：
 
-The final corrective batch used `deepseek` / `deepseek-v4-flash` and `agent-research-v2`:
+| 场景 | 预期／实际工具 | 结果 |
+| --- | --- | --- |
+| 政策 | 预期 `search_policies`；实际 `search_policies, search_policies, search_cases` | 完成。2 轮、3 工具、2 引文、8,765 Token、25,588 ms。 |
+| 案例比较 | 预期 `search_cases, compare_cases`；实际 `search_cases, search_policies`，缺少 `compare_cases` | `CANDIDATE_CASE_COMPARISON_EVIDENCE_INSUFFICIENT`。3 轮、2 工具、0 引文、16,362 Token、37,852 ms。 |
+| 来源核验 | 预期 `search_policies, get_source`；实际 `search_policies, get_source` | 完成。4 轮、2 工具、2 引文、17,218 Token、42,430 ms。 |
 
-- Policy: completed; expected `search_policies`; actual `search_policies, search_policies, search_cases`; 2 rounds, 3 completed tools, 2 legal citations, 8,765 Tokens, 25,588 ms, actual settlement and zero reservation.
-- Case comparison: failed `CANDIDATE_CASE_COMPARISON_EVIDENCE_INSUFFICIENT`; expected `search_cases, compare_cases`; actual `search_cases, search_policies`; missing `compare_cases`; 3 rounds, 2 completed tools, 0 citations, 16,362 Tokens, 37,852 ms, actual settlement and zero reservation.
-- Source verification: completed; expected `search_policies, get_source`; actual `search_policies, get_source`; 4 rounds, 2 completed tools, 2 legal citations, 17,218 Tokens, 42,430 ms, actual settlement and zero reservation.
-
-The aggregate gate recorded `release_switched=false`. The comparison diagnostic repeated after the narrow correction and exhausted the two corrective retries, so deployment stopped without lowering the gate. Cleanup verification found zero candidate services, databases/users, environment files, port 18082 listeners and current-attempt release directories. No new production backup, dump or rollback path exists; the existing `20260726-213258` production artifacts remain authoritative.
+三种场景均按实际用量结算，预留为零。案例比较再次触发诊断，耗尽两次纠正机会。合并记录为 `release_switched=false`。清理后候选服务、数据库与账号、环境文件、18082 监听及当次版本目录均为零。正式版沿用 `20260726-213258` 的产物和备份。

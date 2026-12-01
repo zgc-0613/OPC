@@ -1,38 +1,38 @@
-# Assistant Research Workspace Delivery
+# 研究助手工作区交付说明
 
-Date: 2026-07-25
+时间: 2026-07-25
 
-## Scope
+## 范围
 
-This pass productizes the existing bounded SoloFirm Agent runtime. It does not replace Vue 3, Spring Boot, MySQL, the provider-neutral model layer, evidence governance, or the four read-only Agent tools.
+这一通行产生的现有有限的 SoloFirm 助手运行时.它不取代Vue 3,Spring Boot,MySQL,提供商中立模型层，证据治理或四个只读的代理工具。
 
-The user experience now follows a research desk rather than a generic chat template:
+现在用户体验是基于研究桌而不是通用聊天模板:
 
-- independent server-backed history rail with desktop collapse and mobile drawer;
-- new research, search, stable cursor loading, date grouping, rename, pin, archive, trash, restore, and permanent content deletion;
-- research profile as an editable pre-send boundary and a read-only historic boundary;
-- open document conversation, fixed composer, safe Markdown, copy, citations, and research-process detail;
-- temporary run progress in the transcript, cancellation, safe retry, `latestRun` restoration, and bounded connection recovery;
-- per-session drafts and selected-session/sidebar state locally, with full history remaining on the server.
+- 独立的服务器支持历史轨道，机桌面崩  和移动抽  ;
+- 新的研究，搜索，稳定地加载导向器，日期组合，更名，印，档案，垃圾，恢复和永久删除内容。
+- 研究资料作为可编辑的发送前界限和仅读历史界限。
+- 开放文件对话，固定作曲家，安全的标记，复制，引用和研究过程细节。
+- 暂时运行转录，取消，安全重新尝试，恢复 `latestRun` 和限制连接恢复的进展。
+- 每次会议的草案和 selected-session/sidebar 状态在本地，完整的历史仍然存储在服务器上。
 
-## Database and retention
+## 数据库和存储
 
-`20260725_assistant_workspace.sql` adds to `ai_agent_sessions`:
+`20260725_assistant_workspace.sql`增加到`ai_agent_sessions`:
 
-- `title_mode` (`auto` or `manual`);
+- `title_mode` (`auto`或`manual`);
 - `pinned_at`;
 - `archived_at`;
 - `deleted_at`;
 - `purge_after`;
 - `purged_at`.
 
-It adds active-history, archived-history, and due-purge indexes. The existing unique `(session_id, sequence_no)` message index remains the stable pagination contract. Existing titles are backfilled as `manual`; repeat execution does not alter new `auto` titles.
+它添加了活跃历史，存档历史和由于清除的索引.现有的独特 `(session_id, sequence_no)`消息索引仍然是稳定的页面合约.现有标题被作为 `manual`后填写。重复执行不会改变新的 `auto`标题。
 
-Trash sets a 30-day purge deadline. Restore clears it. Manual and scheduled purge reject nonterminal runs and explicitly scrub session profile/context, message content, citations, tool arguments/results/evidence hashes, and run result JSON. Minimal run identity, terminal status, provider/model, token totals, latency, diagnostics, and timestamps remain for security and accounting.
+垃圾设置一个 30-day清除截止日期.恢复清除它.手动和计划清除拒绝非终端运行，并明确  选会议 profile/context,消息内容，引用，工具 arguments/results/evidence哈希,运行结果 JSON.最小运行身份，终端状态，provider/model,Token总数，延迟，诊断和时间盖章仍然为安全和会计。
 
 ## API
 
-Existing routes remain compatible. New user routes are:
+现有路线仍然兼容.新用户路线是:
 
 ```text
 GET    /api/ai/research/sessions/history
@@ -46,192 +46,192 @@ GET    /api/ai/research/sessions/{sessionId}/messages
 GET    /api/ai/research/usage
 ```
 
-History accepts `scope=active|archived|trash`, a maximum 100-code-point `q`, a strictly parsed cursor, and `limit` capped at 50. Search escapes wildcard syntax and remains owner-scoped. Details return the latest 50 messages, an older-message cursor, active run, and latest terminal run.
+历史接受`scope=active|archived|trash`,最大 100-code-point `q`,一个严格解析的线程表，并将 `limit`限制在 50.搜索逃离了野生卡语法，并且仍然是所有者范围.详细信息返回最新的 50消息，旧消息线程表，主动运行和最新终端运行。
 
-## First-send behavior
+## 首先发送的行为
 
-“New research” is a local draft. The server session is created only when the first question is sent. The session is selected before message submission; if submission fails, it remains visible and its draft is retained, so the user can safely retry rather than losing an orphaned session.
+ 新研究  是一个本地草案.服务器会话只创建在发送第一个问题时.该会议是在提交消息之前选择的。如果提交失败，则它仍然可见，其稿件被保留，因此用户可以安全尝试一次，而不是失去孤儿会话。
 
-## Security and accessibility
+## 安全和可访问性
 
-- Every API uses existing active-user authentication and owner checks; purged sessions are unreadable.
-- Markdown uses `markdown-it` plus DOMPurify. Raw HTML, scripts, frames, objects, event handlers, executable/data URLs, and unsafe links are rejected.
-- External links are HTTP/HTTPS only and receive `target="_blank"` plus `rel="noopener noreferrer"`.
-- The UI uses semantic status/alert regions, keyboard rename, Enter/Shift+Enter composition, Escape-close drawers, visible focusable commands, 44px mobile targets, and reduced-motion fallbacks.
-- Polling failures keep the last server state, use bounded 1/2/4/8/10-second recovery, and never manufacture a server `failed` state.
+- 每个 API 都使用现有的活跃用户身份验证和所有者检查。清除的会话是不可读的。
+- 标记使用`markdown-it`加上 DOMPurify.原始HTML,脚本，框架，对象，事件处理器，executable/data URLs,以及不安全的链接被拒绝。
+- 只有HTTP/HTTPS的外部链接,并收到 `target="_blank"`加上 `rel="noopener noreferrer"`.
+- 界面使用语义 status/alert区域,键盘更名，Enter/Shift+Enter组合,逃离密切抽  ,可视聚焦命令，44px移动目标和减速后退。
+- 投票失败保持了最后一个服务器状态，使用有限的 1/2/4/8/10-second恢复,从来没有制造过一个服务器 `failed`状态。
 
-## Deployment
+## 部署
 
-The repository deployment script uploads and checksums the Assistant precheck/migration/postcheck files, executes them after the Agent Runtime postcheck, and fails into the existing rollback path on any mismatch. The temporary production Agent probe additionally checks automatic title, `latestRun`, messages, usage, history search, rename/pin, archive/unarchive, trash/restore, authorization, semantic evidence, and cleanup.
+存储处部署脚本上传和检查助理 precheck/migration/postcheck文件,在助手运行时后核查之后执行它们，并且在任何不匹配的情况下失败于现有反弹路径.临时生产代理探测器还会自动检查标题，`latestRun`,消息，使用，历史搜索，rename/pin, archive/unarchive, trash/restore,授权，语义证据和清洁。
 
-Production deployment is recorded only after the repository workflow succeeds with secure environment credentials; the successful release details are recorded below.
+仅在仓库工作流成功使用安全环境凭证后，生产部署才会记录。下面将成功发布的细节记录。
 
-## Verification
+## 验证
 
-- Maven full suite: 287 tests, 0 failures, 0 errors, with 1 opt-in real DeepSeek smoke skipped.
-- MySQL 8.4 Testcontainers: 52 tests, all passed, including first/repeated migration, cursor queries, usage, lifecycle, and content purge.
-- Frontend Vitest: 22 tests across 6 files, all passed; the focused Assistant component run contributes 10 tests.
-- Frontend contract scripts: all 8 repository-defined scripts passed, including Assistant, history applicability, authentication, evidence review, and administrator concurrency checks.
-- Frontend production build: passed with 1,800 transformed modules. The existing main-chunk size warning remains non-blocking.
-- Spring Boot executable JAR: packaged successfully.
-- Python deployment and migration tests: 26 passed; deployment script syntax compilation passed.
-- Repository checks: `git diff --check`, `.codegraph/` ignore, tracked/pending build-artifact scans, and high-confidence secret scan passed. The two secret-pattern candidates are explicit test-only fake keys.
+- 马文全套件: 287测试，0失败，0错误，1选择真实DeepSeek冒烟测试跳过。
+- MySQL 8.4Testcontainers:52测试，所有都通过了，包括first/repeated迁移,缓冲查询，使用，生命周期和内容清除。
+- 前端 Vest : 22 跨 6 文件，所有通过。集中助理组件运行贡献 10 测试。
+- 前端合同脚本:所有 8存储器定义的脚本都通过，包括助理，历史可应用性，身份验证，证据审查和管理员并行检查。
+- 前端生产构建:通过1,800转型模块.现有的主零件尺寸警告仍然是非阻塞的。
+- 弹  启动可执行 JAR:成功包装。
+- 通过26 Python部署和迁移测试。通过部署脚本语法编译。
+- 库检查: `git diff --check`, `.codegraph/`忽略，tracked/pending构建器件扫描和高可靠的秘密扫描通过.
 
-Per user instruction, Playwright was not used; desktop, tablet, and phone visual review remains manual.
+根据用户的指示，Playwright没有使用。桌面，平板电脑和手机视觉审查仍然是手动的。
 
-One dependency audit residual is explicit: six high-severity advisories are confined to the `@vue/test-utils` development-only dependency chain. `npm audit` offers only a downgrade; the production dependency graph is unaffected, so no forced dependency rewrite was applied.
+一个依赖审计残余是明确的:六项高严格性建议仅限于`@vue/test-utils`开发依赖链。 `npm audit`只提供降级。生产依赖图没有受到影响，因此没有强制性的依赖重写。
 
-## Production status
+## 产量状况
 
-Release `/opt/opc/releases/20260725-215634` is live through `/opt/opc/current`. The timestamped database/configuration backup is `/opt/opc/backups/20260725-215634`, the backend rollback artifact is `/opt/opc-backend.rollback.20260725-215634`, and the previous release remains `/opt/opc/releases/20260725-080213`.
+发布 `/opt/opc/releases/20260725-215634` 生命通过 `/opt/opc/current`时间戳 database/configuration 备份是 `/opt/opc/backups/20260725-215634`后端的反弹器件是 `/opt/opc-backend.rollback.20260725-215634`之前的版本仍然存在 `/opt/opc/releases/20260725-080213`.
 
-The Assistant probe completed with a visible partial-evidence result and 2,987 total tokens. The real Agent probe completed with DeepSeek `deepseek-v4-flash`: 3 model rounds, 2 completed tool calls, 1 legal citation, 0 unknown citations, 6,897 total tokens, and 7,916 ms latency. Both public hosts and health returned HTTP 200; anonymous user/admin API requests returned the project's HTTP-200 envelope with business code 401 and null data.
+助理探测器完成了可见的部分证据结果和2,987总Token. 实际的代理探测器完成了 DeepSeek `deepseek-v4-flash`:3模型轮，2完成工具调用，1有效引用，0未知引用，6,897总Token和 7,916 ms延迟。 公共主机和卫生部门都回复了 HTTP 200;匿名的 user/admin API请求返回了该项目的HTTP-200封面，包含商业代码 401 和无效数据。
 
-## Stabilization addendum (2026-07-26)
+## 稳定补充 (2026-07-26)
 
-The next local iteration replaces split first submission with atomic `/sessions/start`, freezes history traversal with signed snapshot cursors, separates active and latest terminal runs, restores retry text from owned persisted messages, and revokes late content writes through a purge generation barrier. The Assistant route now owns the available viewport without the public title band, the profile responds to its container, and the searchable industry combobox shares the select field system while retaining explicit AI suggestion confirmation and full keyboard semantics.
+下一个本地  代取代了分开的首次提交，用原子 `/sessions/start` 进行，通过签署的快照缓冲器将历史传递结冰，分离活跃和最新终端运行，恢复从所有持久消息中复试文本，并撤销通过清除生成屏障编写的晚期内容。 助理路线现在拥有没有公开标题带的可用视频端，个人资料响应其容器，搜索式行业组合框共享了选择领域系统，同时保留明确的AI建议确认和完整的键盘语义。
 
-All local tests and builds passed; exact results and migration/index definitions are in `docs/assistant-workspace-stabilization.md`. The stabilization iteration is deployed in `/opt/opc/releases/20260726-015858`, with backup `/opt/opc/backups/20260726-015858` and previous release `/opt/opc/releases/20260725-215634`. Its real `deepseek-v4-flash` probe completed with 2 model rounds, 1 completed tool call, 1 legal citation, 0 unknown citations, 4,421 total tokens and 7,842 ms latency.
+所有本地测试和构建都通过了。确切的结果和migration/index定义在 `docs/assistant-workspace-stabilization.md`中.稳定  代是在 `/opt/opc/releases/20260726-015858`中部署，备份 `/opt/opc/backups/20260726-015858`和上一版本 `/opt/opc/releases/20260725-215634`.其实际的`deepseek-v4-flash`探测器完成了2模型轮回，1完成工具调用，1有效引用，0未知的引用，4,421总令牌和 7,842 ms延迟。
 
-## Acceptance closure addendum (2026-07-26)
+## 接受关闭附加条款 (2026-07-26)
 
-History pagination now combines its fixed activity snapshot with `platform_users.assistant_history_revision`. Signed cursor v2 remains bound to user, scope and search; rename, pin, archive, trash, restore and purge increment only that user's revision. A later page with an obsolete revision receives business conflict `409` and diagnostic `HISTORY_CURSOR_STALE`. The Vue history client discards obsolete pages and reloads page one once without clearing the selected session or search input. Appending messages does not increment the revision and therefore does not turn normal activity into a stale-cursor loop.
+历史页面化现在将其固定活动快照与 `platform_users.assistant_history_revision`结合在一起。 签署的缓解器 v2仍然与用户，范围和搜索有关。仅将该用户的修改更名，脚本，档案，垃圾，恢复和清除增量。 后面的页面上，已过时修改了`409`和诊断 `HISTORY_CURSOR_STALE`. 视图历史客户端将过时页面丢弃，一次重新加载第一页，而不删除所选的会话或搜索输入。 添加消息不会增加修改，因此不使正常活动变成过时的循环。
 
-The research profile retains its wide six-track layout, uses explicit two-column semantic grouping from 521 through 680 px, and becomes one column at 520 px and below. Industry spans the tablet row; stage pairs with budget and goal pairs with resources. The searchable industry Combobox, AI confirmation, keyboard contract, aligned panel width and mobile 44px targets are preserved.
+研究资料保留了其广泛的六轨布局，使用明确的两列语义组合从 521到 680 px,并成为一个列在 520 px和以下.行业跨越平板电脑排行。预算和目标对与资源的阶段.可搜索的行业Combobox,人工智能确认，键盘合同，一致面板宽度和移动 44px目标被保存。
 
-Permanent-deletion verification now includes two deterministic MySQL concurrency timelines using latches rather than sleeps. One proves an active run follows the product's purge rejection rule without corrupting the still-authorized callback. The other completes terminal purge while a callback is paused, releases the callback, and proves its generation/lease guard cannot restore messages, citations, arguments, results, evidence hashes or run content, cannot settle usage twice, and cannot create a second successful purge audit.
+永久删除验证现在包括使用锁而不是睡觉的两个确定性 MySQL 同步时间表。 一个证明一个活跃的运行遵循产品的清除拒绝规则，另一种系统在调用后停止，将调用后发布，并证明其 generation/lease 监护人不能恢复消息，引用，参数，结果，证据哈希或运行内容，无法解决使用两次，并且无法创建第二次成功的清除审计。
 
-Local acceptance passed with Spring `306` executed (`305` passed and `1` opt-in provider smoke skipped), MySQL 8.4 `62/62`, Vitest `60/60` across 12 files, all 8 frontend scripts, Python default `73` executed (`66` passed and `7` opt-in MySQL skipped), explicit MySQL migration `7/7`, deployment hardening `52/52`, combined deployment/migration `65/65`, frontend production build, executable JAR and repository gates. Playwright was intentionally not used, so desktop, tablet and phone visual combinations still require manual inspection.
+通过本地接受，Spring `306`执行 (`305`通过和 `1`选择提供商烟跳过), MySQL 8.4 `62/62`,Vitest `60/60`在 12文件中，所有 8前端脚本，Python默认 `73`执行 (`66`通过和 `7`选择 MySQL跳过),明确的 MySQL迁移 `7/7`,部署保护 `52/52`,组合 deployment/migration `65/65`,前端生产构建，可执行 JAR 和仓库门。 剧作家是故意没有使用的，所以桌面，平板电脑和手机视觉组合仍然需要人工检查。
 
-Release `/opt/opc/releases/20260726-080227` is live, with backup `/opt/opc/backups/20260726-080227`, database dump `/opt/opc/backups/20260726-080227/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260726-080227`, and previous release `/opt/opc/releases/20260726-015858`. Both domains, health, authorization, stale-cursor behavior, remote hashes, single-process ownership and temporary-account cleanup passed. The real `deepseek-v4-flash` probe completed with finish reason `stop`, 3 rounds, 2 completed tools, 1 legal citation, 0 unknown citations, 7,016 total tokens and 9,943 ms latency.
+版本 `/opt/opc/releases/20260726-080227`是现场，备份 `/opt/opc/backups/20260726-080227`,数据库倾倒 `/opt/opc/backups/20260726-080227/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260726-080227`,和之前的版本 `/opt/opc/releases/20260726-015858`. 两个域，健康，授权，陈旧的  客行为，远程哈希，单个过程的所有权和临时账户清理通过。 实际的`deepseek-v4-flash`探测完成了最终原因 `stop`,3轮子，2完成工具，1有效引用，0未知引用，7,016总Token和 9,943 ms延迟。
 
-## Readiness and first-question closure (2026-07-26)
+## 准备和第一问题关闭 (2026-07-26)
 
-The editable research profile now has two independent reactions. The deep draft watcher only persists the current user's local profile. Evidence validation observes a normalized key made from region ID, canonical industry tag ID and industry text. Venture type, stage, budget, goal and existing resources therefore cannot clear a valid readiness result, display a false verification state, issue a readiness request or disable the first question. Region and industry changes keep the debounce and latest-response guards, and accepting an AI suggestion schedules one readiness request.
+现在可编辑的研究资料有两个独立反应。 密集图表只保留当前用户的本地配置文件。 证据验证观察从区域ID,标准行业标签 ID和行业文本制成的正常化密钥。 因此，企业类型，阶段，预算，目标和现有资源不能清除有效的准备结果，显示虚假的验证状态，发出准备请求或禁用第一问题。 区域和行业变化保持了最新响应的警  ,接受人工智能建议将安排一个准备要求。
 
-New research exposes `提出第一个问题`, a research-specific placeholder and `开始本次研究`; persisted sessions retain `继续研究` and the ordinary message action. Both states use the same single Composer at the bottom of the viewport-owned grid. The profile owns bounded internal scrolling, while the outer Assistant route remains `100vh`/`100dvh` with no second page scroll chain. Coarse-pointer tablet controls use scoped 44 px targets, and Arrow navigation scrolls only the active industry option into its listbox with `block: nearest`.
+新研究揭示了 `提出第一个问题`,一个特定的研究位置保持者和 `开始本次研究`;持续的会议保留`继续研究`和普通信息行动. 两国都使用视角网格底的同一单个组合器. 配置文件具有有限的内部滚动,而外部助理路线仍然存在 `100vh`/`100dvh` 没有第二页滚动链. 粗略指针平板电脑控制器使用范围定制的 44 px目标,而箭头导航只将主动行业选项卷入其列表框中`block: nearest`.
 
-Local acceptance passed with Spring `307` (`306` passed and `1` opt-in Provider smoke skipped), MySQL 8.4 `63/63`, Vitest `65/65` across 13 files, all 8 frontend scripts, Python `74/74`, Vite/JAR builds and repository gates. Playwright was intentionally not used; desktop, tablet, phone and low-height visual combinations remain manual acceptance.
+地方接受通过春天 `307` (`306` 通过和 `1` 选择入境提供商跳烟), MySQL 8.4 `63/63`, 维est `65/65` 横 13 全部文件 8 前端脚本，Python `74/74`, Vite/JAR 剧作家故意不使用。桌面，平板电脑，手机和低高度视觉组合仍然是人工接受的。
 
-Release `/opt/opc/releases/20260726-092000` is live, with backup `/opt/opc/backups/20260726-092000`, database dump `/opt/opc/backups/20260726-092000/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260726-092000`, and previous release `/opt/opc/releases/20260726-080227`. Dual-domain, health, anonymous authorization, readiness, atomic start, subsequent message/history/title, cleanup, hashes and single-process probes passed. The real `deepseek-v4-flash` run completed with 6,956 total tokens, 2 completed tools, 1 legal citation, 0 unknown citations and 8,593 ms latency.
+发布 `/opt/opc/releases/20260726-092000`是现场，备份 `/opt/opc/backups/20260726-092000`,数据库倾倒 `/opt/opc/backups/20260726-092000/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260726-092000`,和之前的版本 `/opt/opc/releases/20260726-080227`.双域，健康，匿名授权，准备，原子启动，随后 message/history/title,清理，哈希和单过程探测通过.真正的 `deepseek-v4-flash`运行完成了6,956总Token, 2完成工具，1有效引用，0未知的引文和 8,593 ms延迟。
 
-## Evidence workspace and bounded-height closure (2026-07-26)
+## 证据工作区和限度高度关闭 (2026-07-26)
 
-The Assistant route, content shell, workspace and research desk now form one explicit height chain. The research desk is a vertical flex container: Header, research conditions, notices and Composer are non-shrinking rows, while `AssistantConversation` owns the remaining height and its vertical scroll. This prevents the low-height case where the user reached the end of page scroll but the Composer remained below the viewport. Safe-area and coarse-pointer rules remain scoped to mobile/tablet controls.
+助理路线，内容外层，工作区和研究桌面现在形成了一个明确的高度链。 研究桌子是一个垂直的柔性容器:头条，研究条件，通知和作曲是不缩小的行列，而`AssistantConversation`拥有其余的高度及其垂直卷。 这可以防止用户在页面滚动的最后达到低高度的情况下，但编曲器仍然位于视频端下。 安全区域和粗  指标规则仍然适用于 mobile/tablet控制.
 
-Command affordances follow the local Prisma Light hierarchy. Primary send/new actions remain ink-filled; fork/retry/recover/load/copy/evidence/process/return commands use paper backgrounds and neutral 1 px borders; cancellation uses a restrained deep-red border and text. Focus-visible, active, disabled and 44 px coarse-pointer behavior are explicit, and icon commands retain accessible names.
+命令允许遵循本地Prisma Light等级.主要的 send/new操作仍然是墨水填满的;fork/retry/recover/load/copy/evidence/process/return命令使用纸质背景和中性 1 px边界。取消使用限制深红色边界和文本.重点可见，活跃，禁用和 44 px粗略指针行为明确，图标命令保留可访问的名字。
 
-`AssistantEvidencePanel` presents current Run research material separately from process telemetry. It groups cases, policies and sources, shows the bounded brief, region, industry or type, match reason, publisher and current evidence state, and exposes only controlled internal detail links and safe HTTP(S) originals with `noopener noreferrer`. Citation numbers are carried from the validated Run references. Loading, empty, unavailable and error states remain user-visible without exposing raw tool arguments/results.
+`AssistantEvidencePanel` 呈现了目前的运行研究材料，与过程遥测分开。 它组分了案例，政策和来源，显示了有限的简介，地区，行业或类型，相匹配理由，出版商和当前证据状态，并只暴露了控制的内部细节链接和安全 HTTP(S) 原始与 `noopener noreferrer`. 引用号码是从验证的运行参考中进行的。 载荷，空置，不可用和错误状态仍然可见于用户而不会暴露原材料 arguments/results.
 
-Local verification is recorded in `docs/assistant-research-quality-closure.md`. Playwright was not used; manual viewport acceptance remains required at `1366x768`, `1280x600`, `1024x768` and `390x844`.
+在 `docs/assistant-research-quality-closure.md` 记录了本地验证.没有使用剧作家。仍然需要在 `1366x768`, `1280x600`, `1024x768` 和 `390x844` 手动视频口接受。
 
-The strengthened real research gate rejected invalid candidates and restored `/opt/opc/releases/20260726-092000` until every contract held. Synthesis now receives the exact legal source allowlist; server normalization excludes every unowned number from user-visible and persisted source fields while retaining a mandatory legal citation. Planning validation exposes fixed content-free diagnostic branches without logging raw model content. Hubei exact-tag retrieval also gained a controlled canonical-name and alias fallback for legacy Wuhan/Hubei cases with AI text evidence but no direct canonical relation.
+强化真正的研究门拒绝了无效的候选环境，并恢复`/opt/opc/releases/20260726-092000`直到每个合同都得到批准。 合成现在收到了准确的法律源权限列表。服务器正常化排除了所有未属于用户可见和持续的源字段中的每个无所有数字，同时保留强制性的有效引用。 规划验证将暴露固定内容免于检测的分支，而不记录原始模型内容。 湖北精确标签检索也获得了控制的正规名称和  号，用于遗产 Wuhan/Hubei 案例，AI 文本证据但没有直接正义关系。
 
-The final local run executed 322 Spring tests (`321` passed and one opt-in Provider smoke was skipped), including MySQL 8.4 `67/67`; Vitest remained `73/73`, all 8 frontend scripts passed, both production builds passed and repository gates stayed green. The last rejected candidate reproduced a 2,000-token compact-synthesis truncation; a red-to-green request contract corrected synthesis to 3,200 under the configured aggregate Run limit.
+最后本地运行已执行 322 春季测试(`321` 包括: MySQL 8.4 `67/67`;Vestest 留下来 `73/73`, 全部 8 最后一名被否决的候选人转载了 2,0-token 重绿色请求合同经更正后 3,200 运行限制。
 
-Release `/opt/opc/releases/20260726-162930` is live, with backup `/opt/opc/backups/20260726-162930`, database dump `/opt/opc/backups/20260726-162930/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260726-162930`, and previous release `/opt/opc/releases/20260726-092000`. The real `deepseek-v4-flash` probe completed with 3 rounds, 2 tools, 5 case items, 2 policy items, 4 legal citations, 0 unknown citations, 11,039 tokens and 46,160 ms latency. Independent preflight confirmed the artifact hashes, three active services, one backend process, loopback-only listening and restored temporary-account counts.
+版本 `/opt/opc/releases/20260726-162930`是现场，备份 `/opt/opc/backups/20260726-162930`,数据库倾倒 `/opt/opc/backups/20260726-162930/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260726-162930`,和之前的版本 `/opt/opc/releases/20260726-092000`. 实际的`deepseek-v4-flash`调查完成了3轮子，2工具，5案例项目，2政策项目，4有效引用，0未知的引用，11,039Token和 46,160 ms延迟。 独立的飞行前确认了人工件哈希，三个活跃服务，一个后端进程，
 
-## Phase 28 independent Assistant workspace
+## 阶段 28独立助理工作区
 
-`/assistant` is now a lazy top-level protected route under `AssistantLayout`, rather than a child of `MainLayout`. Direct anonymous access retains `/assistant` as the login redirect with reason `ai-login-required`; refresh and session selection remain owned by `AssistantView`. The public archive sidebar, public page heading and public back-to-top control no longer render inside the Assistant.
+`/assistant`现在是`AssistantLayout`下一个  惰的顶级保护路线，而不是`MainLayout`的孩子.直接匿名访问保留`/assistant`作为登录重定向理由`ai-login-required`;更新和会议选择仍然属于`AssistantView`.公开档案侧行，公共页面标题和公共回头控制不再在助理内呈现。
 
-The lightweight workspace topbar contains one return-to-index command, the current research title, one materials command and an account entry. Desktop keeps one Assistant history rail, the bounded conversation/Composer surface and an on-demand evidence drawer. Tablet and phone use mutually exclusive focus-managed drawers; Escape closes the active drawer and restores the opening control. The existing history, drafts, citations, polling, retry and first-message behavior remain in `AssistantView`.
+轻量级工作区上行包含一个返回索引命令，当前研究标题，一个材料命令和一个帐户输入。 桌面存储一个助理历史轨道，有界限的 conversation/Composer表面和按需证据抽  . 电脑和平板电话使用相互排斥的焦点控制抽  ;逃跑关闭活跃抽  并恢复开放控制。 现有历史，草案，引用，投票，重新尝试和首次消息行为仍然存在 `AssistantView`.
 
-Evidence presentation now distinguishes available from historical total material. It displays `可用 X 项，共 Y 项`; an all-unavailable result displays `当前资料已失效，请重新检索`. Unavailable items retain their status explanation but are not labeled or linked as citations. Inline evidence and the drawer use separate DOM identity prefixes while sharing `runId`, `sourceId` and `citationId` semantics.
+证据区把当前可用资料和历史总数分开，显示 `可用 X 项，共 Y 项`。全部失效时显示 `当前资料已失效，请重新检索`。已失效资料保留状态说明，引用入口随状态关闭。正文证据和抽屉分别使用不同的 DOM ID 前缀，共用 `runId`、`sourceId` 和 `citationId`。
 
-The layout remains SoloFirm Prisma Light and uses a `100vh` fallback plus `100dvh`, bounded flex/grid children, independent conversation scrolling, safe-area Composer padding and 44 px coarse-pointer commands. Playwright is intentionally not used. Manual checks remain required at `1366x768`, `1280x600`, `1024x768`, `390x844` and the requested 375 px phone width.
+布局仍然是SoloFirmPrisma Light,使用`100vh`倒退加上 `100dvh`,有界限的 flex/grid儿童,独立对话滚动，安全区域作曲填充和 44 px粗略指针命令.剧作家故意不使用.手工检查仍需要在 `1366x768`, `1280x600`, `1024x768`, `390x844` 和请求的 375 px电话宽度。
 
-Final Phase 28 frontend verification passed 83 Vitest tests across 16 files, all eight package scripts and the production build. The public synchronous main chunk is `428.22 kB`; lazy Assistant chunks are `1.37 kB` for the layout and `203.61 kB` for the view. The independent workspace was not deployed because the mandatory real Provider candidate stopped at case-comparison evidence insufficiency. Manual viewport acceptance therefore applies to the eventual deployed release, not the current production baseline.
+最后阶段 28前端验证通过83快速测试在 16文件，所有八个包脚本和生产构建。 公共同步的主要部分是 `428.22 kB` 惰的助手块是 `1.37 kB` 对于布局和 `203.61 kB` 为了观景。 独立工作区没有部署，因为实际提供商的强制性候选环境在相比证据不足时停止了。 因此，手动视窗接收适用于最终部署的版本，而不是目前生产基线。
 
-## Phase 29 workspace verification
+## 工作场所验证阶段 29
 
-The independent route and visual ownership remain unchanged while Agent compatibility fixes continue. The current frontend suite passes `85/85`, including the Assistant component subset `35/35`, all eight package scripts and the production build. The public synchronous bundle remains approximately 428 kB and `AssistantView` remains a lazy approximately 203 kB route chunk, so the public home does not synchronously load the Assistant workspace.
+独立的路线和视觉所有权保持不变，目前的前端套件通过`85/85`,包括助理组件子集 `35/35`,所有八个包脚本和生产构建。 公共同步捆绑仍然大约 428 kB 和 `AssistantView` 有点懒惰 203 kB 路线部分，所以公寓不同步加载助理工作区。
 
-No Phase 29 production rollout occurred because the three-scenario Provider candidate is not green. Manual inspection remains required on the eventual release at `1366x768`, `1280x600`, `1024x768`, `390x844` and 375 px width for single-topbar hierarchy, evidence drawer exclusivity, focus restoration, long-conversation Composer access and safe-area behavior.
+没有一个阶段 29生产推出，因为三场景提供商候选环境不是绿色的.在最终发布时仍然需要手动检查`1366x768`,`1280x600`,`1024x768`,`390x844`和375 px宽度，单顶层等级，证据抽  专属性，重点恢复，长对话作曲家访问和安全区域行为。
 
-## Phase 31 deployment status
+## 阶段 31部署状态
 
-No Assistant component or layout change was required for the intent-priority repair. The independent lazy `AssistantLayout`, Starter `requestedIntent` behavior, one-topbar workspace and evidence drawer remain covered by Vitest `87/87`, the Assistant subset `36/36`, all eight package scripts and the Vite production build. The public entry remains `428.22 kB` and the lazy Assistant view remains `204.03 kB`.
+没有需要协助组件或布局更改来修复意图优先级.独立  惰的 `AssistantLayout`,启动器 `requestedIntent`行为，单顶行工作区和证据抽  仍然被Vitest `87/87`,助理子集 `36/36`,所有八个包脚本和Vite生产构建覆盖.公开输入仍然是`428.22 kB`而  惰的助手视觉仍然是`204.03 kB`.
 
-The final candidate did not pass all three Agent scenarios, so these already-built Assistant assets were not switched into production. Manual viewport acceptance still applies to the eventual deployed release; current production remains `/opt/opc/releases/20260726-213258`.
+最后的候选环境没有通过所有三种代理场景，因此这些已经构建的助理资产并未转换到生产中.手动视频端接受仍然适用于最终部署的版本。目前的生产仍在 `/opt/opc/releases/20260726-213258`.
 
-## Phase Four research workbench visual delivery (2026-08-10)
+## 第四阶段研究工作台视觉交付 (2026-08-10)
 
-The Assistant now uses a dedicated history rail, one bounded research-document column, and an Inspector that is absent until the user opens research conditions, materials, citations, process, or reports. `AssistantResearchStarter` owns local new-research intent and only creates a persisted session at the first valid submit. `AssistantComposer` is therefore unambiguously a current-session continuation control. Existing history search/pagination/lifecycle APIs, per-session drafts, polling/retry/cancel states, evidence/citation authorization, reports, profile, quota, and response contracts remain unchanged.
+助理现在使用专门的历史轨道，一个有界限的研究文档列和检查员，直到用户打开研究条件，材料，引用，过程或报告。 `AssistantResearchStarter` 具有本地新研究意图，在首次有效提交时只创建持续的会议。 `AssistantComposer` 因此，无疑是当前会议的延续控制。 现有历史search/pagination/lifecycle APIs,每次会议草案，polling/retry/cancel状态, evidence/citation授权,报告，配置文件，配额和响应合同保持不变。
 
-The route no longer depends on `100vh`. `100dvh`, `minmax(0, 1fr)`, shrinking flex/grid children, safe-area Composer padding, and a single intended scroll owner eliminate bottom clipping and competing page/conversation scroll. Desktop uses 276px history plus an 880px document measure and optional 300-360px Inspector; tablet and phone use focus-managed drawers with Escape restoration and 44px touch targets. Long Markdown, URLs, tables, code, and mixed-language data remain bounded.
+路线不再依赖于 `100vh`. `100dvh`, `minmax(0, 1fr)`,缩小的 flex/grid儿童,安全区域作曲填充，以及单个预期卷轴所有者消除底部剪辑和竞争page/conversation卷轴. 桌面使用276px历史以及 880px文档测量和可选的 300-360px检查器。平板电脑和手机使用重点管理抽  ,具有逃脱恢复和 44px触摸目标。 长时间的标记，URLs,表格，代码和混合语言数据仍然有限。
 
-Motion is restricted to purposeful, reduced-motion-safe state feedback. There are no infinite spinner/pulse effects, `transition: all`, `ease-in`, layout-property animations, or unguarded hover styles. No Playwright was used. Full Phase Four evidence, including exact test/build commands, the initial visual release `/opt/opc/releases/20260810-112153`, the later 500ms continuity release `/opt/opc/releases/20260810-155624`, backup/rollback paths, independent postflight, and manual checks, is in `docs/assistant-workspace-phase-four.md`.
+运动仅限于有目的的，减少动作安全状态反  .没有无限的spinner/pulse效果, `transition: all`, `ease-in`,布局属性动画或未监护的悬浮风格.没有使用戏剧家.包括准确的test/build命令,初始视觉发布 `/opt/opc/releases/20260810-112153`,后来的500ms连续版本 `/opt/opc/releases/20260810-155624`,backup/rollback路径,独立飞行后和手动检查在 `docs/assistant-workspace-phase-four.md`中进行了完整的四阶段证据。
 
-### Local motion refinement
+### 地方运动精炼
 
-The subsequent local-only motion pass gives existing controls clearer physical feedback without changing the workbench structure: pointer-opened menus and drawers fade/translate from their trigger edge, the Inspector and its close command have a matching exit, toasts and run-stage changes cross-fade, and buttons use restrained hover/press feedback only on fine pointers. Desktop history folding now uses a transform-driven mask over the extended rail, preserving the same 64px icon column as the settled collapsed state without animating its layout dimensions. Keyboard-triggered changes stay immediate and reduced-motion suppresses spatial movement. This refinement passed the focused `15/15` layout/history Vitest subset and retains the completed `109/109` motion, `198/198` full frontend, script, and Vite-build evidence; it is not a new production deployment.
+随后的本地移动通行只能在工作台结构中改变现有控制器的物理反  ,而不会更清晰:指针开放的菜单和抽   fade/translate从触发边缘,检查员及其接近命令具有匹配的出口，吐司和运行阶段变化交叉时代，按  使用限制的 hover/press反  只有在细节指针上。 桌面历史折叠现在使用了转换驱动的面具在扩展轨道上，保留与定位崩  状态相同的 64px标志列，而不会动化其布局尺寸。 键盘引发的变化保持了即时，运动减少抑制空间移动。 这种改进通过了重点的`15/15` layout/history Vitest子集，并保留了完成的 `109/109` 运动，`198/198` 全面端，脚本和Vite-构建证据。它不是一个新的生产部署。
 
-### Motion deployment
+### 动作部署
 
-The approved guarded release subsequently switched `/opt/opc/current` to `/opt/opc/releases/20260810-130518`. The previous `/opt/opc/releases/20260810-112153`, backup `/opt/opc/backups/20260810-130518`, database dump `/opt/opc/backups/20260810-130518/opc_platform.sql.gz`, and backend rollback artifact `/opt/opc-backend.rollback.20260810-130518` are retained. Postflight passed public, Assistant, admin, health, and production-static-asset checks; active services, the loopback backend listener, `opc` service user, and zero candidate residues were independently confirmed.
+随后已被批准的监护释放 `/opt/opc/current` 至 `/opt/opc/releases/20260810-130518`上一个 `/opt/opc/releases/20260810-112153`备份 `/opt/opc/backups/20260810-130518`数据库倾弃 `/opt/opc/backups/20260810-130518/opc_platform.sql.gz`后端滚动器件 `/opt/opc-backend.rollback.20260810-130518` 通过后飞行公开，助理，管理员，健康和生产静态资产检查。活动服务，循环背端听者，`opc` 服务用户，零候选残留独立确认。
 
-### 500ms motion continuity release
+### 500ms 运动连续性释放
 
-The desktop history collapse no longer interpolates the workspace grid. The grid changes to its target geometry once, while a staged cover on the history rail and a matching translation on the research desk supply the 500ms visual continuity. This keeps the central research manuscript from reflowing on every animation frame and makes the rail boundary and its contents move as one surface. The compact 64px command rail remains visually present throughout.
+桌面历史崩  不再对工作区格式进行交互。 网格一次改变其目标几何，而历史轨道上的阶段覆盖和研究桌上相匹配的翻译提供了500ms视觉连续性。 这使得中央研究手稿不会在每一个动画框架上重新流动，紧  的 64px指挥轨道在整个视觉中仍然存在。
 
-Mobile history-row selection now carries its pointer event to the drawer close path, so its close choreography matches the explicit close and backdrop interactions. Extended desktop-history content remains mounted until the animation finishes but is `inert` and `aria-hidden` during the hidden phase. Keyboard changes remain immediate, fine-pointer hover remains conditional, and reduced motion removes spatial movement.
+移动历史行选择现在将其指针事件带到抽  接近路径，因此它的近距离编程与明确的近距离和背景交互匹配.扩展桌面历史内容仍然安装直到动画完成，但是在隐藏阶段中是`inert`和 `aria-hidden` .键盘变化保持立即，细节指针悬浮仍然有条件，减少运动消除了空间运动。
 
-The formal release switched `/opt/opc/current` to `/opt/opc/releases/20260810-155624`. Backup `/opt/opc/backups/20260810-155624`, database dump `/opt/opc/backups/20260810-155624/opc_platform.sql.gz`, rollback `/opt/opc-backend.rollback.20260810-155624`, and previous `/opt/opc/releases/20260810-130518` are retained. Targeted history/workspace Vitest passed `20/20`; full frontend Vitest passed `32/32` files and `203/203` tests; the eight frontend scripts, Vite build (`1836` modules), Spring Boot `547` tests (`0` failures, `0` errors, `1` skip) and package, MySQL 8.4, Python (`126` passed, `7` skipped), and repository gates passed before deployment. Public, Assistant, admin, health, and production static assets returned HTTP 200 after the atomic switch.
+官方发布的时间已从 `/opt/opc/current`转换为 `/opt/opc/releases/20260810-155624`. 备份 `/opt/opc/backups/20260810-155624`,数据库倾倒 `/opt/opc/backups/20260810-155624/opc_platform.sql.gz`,回滚 `/opt/opc-backend.rollback.20260810-155624`和之前的 `/opt/opc/releases/20260810-130518`都保留。 目标 history/workspace Vitest通过`20/20`;全端前端 Vitest通过`32/32`文件和`203/203`测试。八个前端脚本，Vite构建 (`1836`模块),Spring Boot `547`测试 (`0`故障，`0`错误，`1`跳转) 和包，MySQL 8.4,Python (`126`通过，`7`跳过),以及存储器门在部署之前通过。 核交换后，公共，助理，管理者，卫生和生产静态资产返回HTTP 200.
 
-### Inspector And Motion Finish
+### 检查员和运动完成
 
-An inline source hash now opens the current Run's real citation Inspector only when the target is authorized Run evidence. It does not synthesize citation data or capture ordinary external links, which retain their normal destination behavior. The report Inspector's top spacing now follows the shared Inspector layout. The desktop history rail retains the 500ms continuity choreography, but its in-flight visual boundary is exclusively a pseudo-element; the static border becomes transparent during motion to avoid a split or doubled edge.
+现在，一个线源哈希只能在目标被授权时打开当前运行的真实引用检查器。 它不合成引用数据或捕获普通外部链接，这些链接保留了它们的正常目的地行为。 报告的最高距离现在遵循了共同的检查器布局。 桌面历史轨道保留500ms连续性编程，但其飞行中视觉边界是完全伪元素。静态边界在运动过程中变得透明以避免分裂或双边。
 
-Public behavior tests were written RED then made GREEN for the authorized source-hash route. Final verification passed frontend Vitest `32` files / `206` tests, seven npm scripts, Vite (`1836` modules), Spring `547` (`0` failures/errors, `1` skipped) including MySQL 8.4 `80/80`, JAR packaging, Python `133` with `7` skips, explicit MySQL `7/7`, and syntax/diff/secret/artifact/`.codegraph/` checks. A single frontend-only atomic release switched `/opt/opc/current` to `/opt/opc/releases/20260810-183007` with frontend hash `4ba885...c54b`; `/opt/opc/releases/20260810-155624` is retained for atomic rollback. No SQL, JAR, API, migration, or new database backup was required. Public, `/assistant`, administrator login/settings, `/api/health`, and the new JavaScript/CSS returned HTTP 200; services are active, Nginx is valid, and 8082 is loopback-only.
+公共行为测试RED写下，然后为授权的源-hash路线进行GREEN. 最终验证通过了前端Vitest `32`文件 / `206`测试，七个npm脚本，Vite (`1836`模块),春季 `547` (`0` failures/errors, `1`跳过) 包括 MySQL 8.4 `80/80`, JAR包装，Python `133`与 `7`跳过，明确的 MySQL `7/7`和 syntax/diff/secret/artifact/`.codegraph/`检查。 单个前端仅释放的原子转换为 `/opt/opc/current` 到 `/opt/opc/releases/20260810-183007`,以前端哈希 `4ba885...c54b`;`/opt/opc/releases/20260810-155624`保留用于核回滚。 没有 SQL, JAR, API需要移动或新的数据库备份。 公众，`/assistant`,管理员 login/settings, `/api/health`和新的 JavaScript/CSS返回HTTP 200;服务是活跃的，Nginx有效的，并且8082仅循环反转。
 
-### 2026-08-11 Release Gate Follow-up
+### 2026-08-11 释放门的跟踪
 
-The next guarded release carries the persisted unpin fix and the deployment-probe correction, not a new Assistant API. A citation hash still opens only the current Run's authorized Inspector data. The production terminal probe now uses `source_verification` explicitly, verifies one source returned by its own policy search, and requires source evidence from that same Run. Broader policy and case-comparison coverage remains in the isolated candidate stage.
+后一个安全版本包含了持续的不  固定和部署探测器纠正，而不是新的助理 API. 引用哈希仍然只会打开当前运行的授权检查员数据。 生产终端探测器现在使用`source_verification`明确，通过自己的政策搜索验证一个返回的源头，并需要从同一运行中获得来源证据。 更多政策和案例比较覆盖面仍处于孤立的候选阶段。
 
-The real MySQL runner was updated when the unpin regression raised its integration test count to 81. It now uses one shared expected-count constant so the progress marker and final verdict cannot drift. The final controlled MySQL run passed `81/81` with zero owned-container leak. The current release is `/opt/opc/releases/20260811-003256`, with backup `/opt/opc/backups/20260811-003256`, dump `/opt/opc/backups/20260811-003256/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260811-003256`, and prior release `/opt/opc/releases/20260810-183007`.
+实际的 MySQL运行者在未  缩回归将其集成测试数量提高到 81时更新.它现在使用了一个共享预期计数常态，因此进步标记和最终判决无法漂移.最后控制的 MySQL运行通过`81/81`零所有容器泄漏.目前版本是`/opt/opc/releases/20260811-003256`,备份 `/opt/opc/backups/20260811-003256`,倾倒 `/opt/opc/backups/20260811-003256/opc_platform.sql.gz`,后端滚动 `/opt/opc-backend.rollback.20260811-003256`,上一版本 `/opt/opc/releases/20260810-183007`.
 
-## Ordered History Control And Responsive Delivery (2026-08-11)
+## 订购历史控制和响应性交付 (2026-08-11)
 
-Desktop collapse now changes the New Research command into its 44px plus-only control before the history rail moves: a 120ms preparation stage hides the label and settles the icon, then the real `276px` to `64px` grid track runs for 500ms. The rail's native divider moves with that track; no pseudo boundary or fixed-width sidebar overlay remains.
+桌面崩  现在将新研究命令更改为历史轨道移动之前的44px加上控制:一个 120ms准备阶段隐藏标签并定位图标，然后实际的 `276px` 到 `64px`电网轨道运行在 500ms.该轨道的本土分区与该轨道一起移动。没有伪边界或固定宽度侧条覆盖。
 
-At `<=840px`, history is always a full drawer (including when a desktop collapse preference was saved), which covers 375px phones and 768px tablets. At `<=1023px`, Inspector is an overlay drawer; the persistent desktop rail and Inspector arrangement begins at 1024px. This retains 44px targets, focus-managed drawers, safe-area padding, immediate keyboard behavior, and reduced-motion behavior.
+在 `<=840px`,历史总是一个完整的抽   (包括当存储桌面崩盘偏好时),涵盖375px手机和768px平板电脑.在 `<=1023px`,检查器是一个叠加抽  ;持续的桌面轨道和检查器安排开始于 1024px.这保留44px目标，焦点管理抽  ,安全区域填充，即时键盘行为和运动减少行为的。
 
-The frontend-only delivery passed targeted layout/history tests `96/96`, full Vitest `32/212`, all eight package scripts, and Vite (`1836` modules). Production is `/opt/opc/releases/20260811-014621`, with backup `/opt/opc/backups/20260811-014621`, dump `/opt/opc/backups/20260811-014621/opc_platform.sql.gz`, backend rollback `/opt/opc-backend.rollback.20260811-014621`, and prior release `/opt/opc/releases/20260811-012139`. Public, Assistant, admin, health, and new Assistant assets returned HTTP 200.
+仅在前端的交付通过了目标 layout/history 测试 `96/96`,全胜 `32/212`其他国家，包括中国和欧洲。`1836` 生产是: `/opt/opc/releases/20260811-014621`,加上备份 `/opt/opc/backups/20260811-014621`,倾弃 `/opt/opc/backups/20260811-014621/opc_platform.sql.gz`后端回滚 `/opt/opc-backend.rollback.20260811-014621`,并事先释放 `/opt/opc/releases/20260811-012139`公共，助理，管理者，卫生和新助理资产返回 HTTP 200.
 
-## Recorded Sidebar Motion Closure (2026-08-11)
+## 记录了侧边  运动关闭 (2026-08-11)
 
-The desktop history rail has one pointer-only sequence designed to preserve spatial continuity without exposing a fluid-width control inside a narrowing rail:
+桌面历史轨道仅具有一个指针序列，旨在保持空间连续性，而不会暴露在缩小的轨道内液体宽度控制:
 
-| Moment | Collapse | Expand |
+| 现在，| 崩  | 扩展 |
 | --- | --- | --- |
-| Initial interaction | The wide New Research command fades out and the fixed 44px plus command takes semantic ownership. | The fixed 44px plus command remains active while the rail opens. |
-| 120ms | The actual `276px` to `64px` grid rail transition begins; title, search, and list have already left the visible/accessibility surface. | No separate geometry delay is applied. |
-| 320ms | The compact command remains the only visible command. | Wide command, title, search, and history list regain visual and semantic access together. |
-| Final state | The compact rail is the only history surface. | The wide history workspace is fully available. |
+| 首次相互作用 | 广  的新研究命令消失，而固定 44px加上命令则占有语义权。 | 固定的 44px加上命令在铁轨开放时仍然活跃。 |
+| 120ms | 实际上`276px`到 `64px`的网铁轨转型开始。标题，搜索和列表已经离开了visible/accessibility表面. | 没有单独的几何延迟。 |
+| 320ms | 紧  的命令仍然是唯一可见的命令。 | 广  的命令，标题，搜索和历史列表将重新获得视觉和语义访问。 |
+| 终极状态 | 紧  的轨道是唯一历史表面。 | 历史工作区完全可用。 |
 
-This is intentionally a narrow rendering fix. Session grouping/search, pin/archive/trash actions, drafts, citations, reports, run states, Inspector behavior, and all API shapes remain unchanged. On phones and tablets (`<=840px`), history remains an independent full drawer even with a persisted desktop collapse preference. Inspector is an overlay through `1023px`; desktop begins at `1024px`. Focus, Escape, 44px targets, safe areas, long-content overflow, keyboard immediacy, fine-pointer hover gating, and reduced-motion rules remain intact.
+这故意是狭窄的  染。 会议 grouping/search, pin/archive/trash行动,草案，引用，报告，运行状态，检查员行为以及所有API形状都没有改变。 在手机和平板电脑上`<=840px`,历史仍然是一个独立的完整抽  ,即使持久的桌面崩  偏好。 检查器是通过 `1023px` 的叠加。桌面开始于 `1024px`. 焦点，逃跑，44px目标，安全区域，长内容溢出，键盘即时性，细针悬挂门和运动减速规则仍然完整。
 
-Verification completed without Playwright: targeted Assistant tests `101/101`, full Vitest `32/218`, all eight frontend package tests, Vite build (`1836` modules), full Spring `549` (`0` failures/errors, `1` skip), controlled MySQL 8.4 `81/81` with no owned container leak, JAR package, Python `126` passed plus `7` skips and explicit migration `7/7`, Python syntax, diff, high-confidence credential, artifact, motion, and `.codegraph/` checks. One frontend-only atomic deployment switched `/opt/opc/current` to `/opt/opc/releases/20260811-032203`; the retained rollback release is `/opt/opc/releases/20260811-014621`. No database mutation or backup was necessary. HTTP 200 was independently verified for the public site, `/assistant`, administrator login/settings, `/api/health`, and the current Assistant JavaScript asset.
+验证没有Playwright完成:目标助理测试 `101/101`,完整的Vitest `32/218`,所有八个前端包测试，Vite构建 (`1836`模块),完整的春天 `549` (`0` failures/errors, `1`跳转，控制 MySQL 8.4 `81/81`没有拥有容器泄漏，JAR包，Python `126`通过以及 `7`跳转和明确迁移 `7/7`,Python语法，diff,高信任凭证，文物，运动和 `.codegraph/`检查。 只有一个前端的原子部署转换为 `/opt/opc/current` 到 `/opt/opc/releases/20260811-032203`;保留后续放映是 `/opt/opc/releases/20260811-014621`. 没有必要进行数据库突变或备份。 根据 HTTP 200的公开网站，`/assistant`,管理员 login/settings, `/api/health` 和当前助理 JavaScript资产独立验证。
 
-## Continuous History Rail Refinement (2026-08-11)
+## 连续历史铁路改造 (2026-08-11)
 
-The original Phase Four information architecture remains unchanged: desktop has one history rail, one research-document reading column, and an Inspector only when requested; `<=840px` history and `<=1023px` Inspector remain independent focus-managed drawers. The refinement corrects only the desktop fold, after a frame-by-frame recording review showed that the earlier compact-control handoff made content disappear before the rail moved.
+基本的四期信息架构是不变的:桌面上只有一个历史轨道，一条研究文件阅读列，只需要检查员。`<=840px`历史和 `<=1023px`检查员仍然是独立的焦点管理抽  .
 
-### Rendering Rule
+###  染规则
 
-The history rail and its black New Research command are now one visual geometry. The actual grid track interpolates from `276px` to `64px` over 500ms, and the button remains the same DOM control with `overflow: hidden`: its single-line label is clipped/faded inside the button while the icon recentres. The title, search, and grouped history rows remain rendered behind the contracting track and fade only in the final 100ms. Expansion reverses from the current transition state without blanking visible content first.
+历史轨道和黑色的新研究指挥现在是一个视觉几何。 实际的网路轨道从 `276px` 至 `64px` 超过 500ms按  仍然是相同的 DOM 控控有 `overflow: hidden`单行标签: clipped/faded 在按  内，而图标则重新集中。 标题，搜索和组合历史行仍然在收购轨道后面呈现出来，只有在最后 100ms时消失。 扩展从当前的过渡状态下转移，而不是首先空白可见内容。
 
-This retains the existing components and contracts: `AssistantHistorySidebar`, `AssistantView`, history search/grouping/menu actions, drafts, citations, reports, run progress, Inspector focus handling, and every current API shape. Keyboard invocation and `prefers-reduced-motion` remain immediate; fine-pointer hover remains gated, and phone/tablet commands retain 44px targets. No external content, evidence, user history, or model state is fabricated.
+这保留了现有的组件和合同: `AssistantHistorySidebar`, `AssistantView`,历史 search/grouping/menu行动,草案，引用，报告，运行进展，检查器焦点处理以及每一个当前的API形状.键盘调用和`prefers-reduced-motion`仍然是立即的。细针悬挂仍然关闭，phone/tablet命令保留44px目标.没有外部内容,证据，用户历史或模型状态被伪造。
 
-### Verification And Delivery
+### 检查和交付
 
-Focused Assistant behavior tests passed `106/106`; complete frontend Vitest passed `32` files / `223` tests; all eight frontend package scripts and the Vite production build passed. Existing Spring Boot, MySQL 8.4, JAR, Python deployment/migration (`120` passed), syntax, diff, high-confidence credential, artifact, and `.codegraph/` ignore gates passed. Playwright was not used.
+专注助理行为测试通过`106/106`;完整的前端Vitest通过 `32`文件 / `223`测试。所有八个前端包脚本和Vite制作构建都通过.现有的Spring Boot, MySQL 8.4, JAR,Python deployment/migration (`120`通过),语法，diff,高信心凭证，文物，和 `.codegraph/`忽略门通过.剧作家没有被使用。
 
-One formal frontend-only atomic release switched production to `/opt/opc/releases/20260811-035739`, frontend hash `2fe7f6b790a2d42900496f7b86a1ce41a841ec7bf4880981ffea0d4d9467980b`. The atomic rollback release is `/opt/opc/releases/20260811-032203`; no database migration or backup was created because no server or data change shipped. Postflight returned HTTP 200 for the public site, `/assistant`, administration, `/api/health`, and the deployed Assistant asset. Human review remains appropriate for the desktop 1024px/1440px fold and the 375px/768px drawer paths.
+一个正式的前端仅原子版本将生产转换为 `/opt/opc/releases/20260811-035739`,前端哈希 `2fe7f6b790a2d42900496f7b86a1ce41a841ec7bf4880981ffea0d4d9467980b`.原子滚动版是 `/opt/opc/releases/20260811-032203`;由于没有服务器或数据更改出货，没有创建数据库迁移或备份.航班后返回HTTP 200用于公共网站，`/assistant`,管理，`/api/health`,以及部署的助理资产.人类审查仍然适合桌面 1024px/1440px折叠和 375px/768px抽  路径。
 
-## Public Archive Follow-up Boundary (2026-09-01)
+## 公文档后续界限 (2026-09-01)
 
-The subsequent high-density public-home and `06 高校 OPC` work does not alter this Assistant workspace. `AssistantLayout`, `AssistantView`, history/session APIs, per-session drafts, Composer behavior, Inspector/citation authorization, research profile, run state machine, report behavior, quota handling, and mobile drawers remain outside its file and behavior scope.
+随后的高密度公用家庭和 `06 高校 OPC`工作不会改变这个助理工作区。 `AssistantLayout`, `AssistantView`, history/session APIs,每次会议草案，作曲者行为，Inspector/citation授权,研究配置文件，运行状态机，报告行为，配额处理以及移动抽  仍然不在其档案和行为范围之外。
 
-The public change adds client-side pagination and a closeable menu group to the existing archive route only. It neither calls an AI Provider nor changes Assistant evidence, citations, reports, or routes. Its current local/deployment status is tracked separately in `docs/university-opc-phase-six.md`; the initial public release reached `/opt/opc/releases/20260901-235819`, the bilingual navigation closure reached `/opt/opc/releases/20260902-003155`, the mobile rail correction reached `/opt/opc/releases/20260902-081330`, and the shared navigation typography correction is current at `/opt/opc/releases/20260902-235323` with `/opt/opc/releases/20260902-081330` retained for rollback. The unavailable local Docker/Testcontainers prerequisite remains a public-release residual risk rather than affecting Assistant behavior.
+公共变化只将客户端页面和一个可以关闭的菜单组添加到现有档案路线。 它既不调用AI提供商，也不改变助理证据，引用，报告或路线。 它目前的 local/deployment状态在 `docs/university-opc-phase-six.md`中单独跟踪。最初的公开发布达到 `/opt/opc/releases/20260901-235819`,双语导航关闭达 `/opt/opc/releases/20260902-003155`,移动铁路纠正达 `/opt/opc/releases/20260902-081330`,共享导航类型校正是当前在 `/opt/opc/releases/20260902-235323`和`/opt/opc/releases/20260902-081330`保留用于滚动。 现有本地 Docker/Testcontainers的前提仍然是一个公开释放的余额风险,而不是影响助理行为。

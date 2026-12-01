@@ -1,90 +1,92 @@
-# SoloFirm Agent 产品第三阶段交付记录
+# 研究助手第三阶段产品交付
 
-## MySQL 8.4 Testcontainers lifecycle closure (2026-08-09)
+以下为历史开发与验收记录。版本号、测试结果和线上状态对应各条记录当时的环境。
 
-`PhaseOneMySqlIntegrationTest` keeps its early static startup because the current Spring `DynamicPropertySource` resolves `MYSQL.getJdbcUrl()` during context condition evaluation. Ownership is now explicit: each run receives a validated UUID v4 through `-Dopc.phase-one.mysql.run-id`, the container carries `com.opc.phase-one.run-id`, and an idempotent `@AfterAll` stop closes the normal JVM path. The runner performs exact label/image queries and cleanup only for that UUID; generic `org.testcontainers=true` sessions are never selected.
+## MySQL 8.4测试集装箱生命周期关闭 (2026-08-09)
 
-Acceptance evidence: the real labeled single test passed `1/1` with zero current-run containers; the complete labeled MySQL 8.4 suite passed `80/80` in `903.203s` (`885.353s` Surefire), with current-run container count `0` and `resource_leak_detected=false`. The six preexisting MySQL container records were unchanged. Runner tests passed `6/6`, Python discovery `133` tests with seven opt-in MySQL skips, focused backend `67/67`, non-MySQL Spring `467`, and JAR packaging passed. No production deployment was performed because these changes are test-only.
+`PhaseOneMySqlIntegrationTest` 由于目前的春季 `DynamicPropertySource` 平方 `MYSQL.getJdbcUrl()` 现在所有权已明确:每次运行都获得了验证的 UUID v4 通过 `-Dopc.phase-one.mysql.run-id`,集装箱运载 `com.opc.phase-one.run-id`和无能的，`@AfterAll` 停止关闭正常 JVM 跑步者执行了精确的 label/image 查询和清理仅为此 UUID; 通用 `org.testcontainers=true` 会议从来没有被选中。
 
-## Source-verification orchestration and MySQL test closure (2026-08-09)
+接受证据:实标记单个测试通过 `1/1`,零电流运行容器。全标签的 MySQL 8.4套件通过 `80/80`在 `903.203s` (`885.353s` Surefire),当前运行的容器数量 `0` 和 `resource_leak_detected=false`. 六个已经存在的 MySQL 集装箱记录没有变化。 运行者测试通过`6/6`,Python发现 `133`测试通过了七个选择式MySQL跳转，重点后端 `67/67`,非MySQL春季 `467`,和JAR包装。 由于这些变化仅是试验，没有进行生产部署。
 
-The final source-verification seam is covered at the real orchestrator boundary. `final` plus unresolved-only `verificationClaims` is server-derived as `insufficient` and settles as `evidence_insufficient`; a deterministic poisoned fixture proves that legacy factual answer, Markdown, findings, recommendations, risks, assumptions, uncertainties, questions and citations do not persist. The source-free unresolved methodology reason remains available, and the historical-payload Vue defense remains active.
+## 源验证编排和测试关闭 MySQL (2026-08-09)
 
-`PhaseOneMySqlIntegrationTest` is not a 120-second test: its 80 MySQL 8.4 methods rebuild schema state and repeat real forward migrations. Cached-image controlled runs passed `80/80` in `808.2s` (`786.796s` Surefire) and `766.953s` (`753.237s` Surefire). Container/Spring readiness was below 37 seconds; sampled JVM stacks showed active MySQL DDL, not deadlock or unbounded wait. `scripts/run_phase_one_mysql_test.py` is the durable execution command: it uses a 1,200-second external bound, stages, fresh Surefire report checks, redacted thread dumps and exact test-container cleanup on failure. The prior 900-second diagnostic stop was not counted as a pass.
+最终的源验证接口在真正的管弦仪边界被覆盖。 `final`加上未解决的`verificationClaims`是服务器衍生于 `insufficient`和定位为 `evidence_insufficient`;一个确定性毒物固定证明了遗留事实答案，Markdown,发现，建议，风险，假设，不确定性，问题和引用没有持续下去。 源无解决方法的原因仍然可用，而历史有效载荷Vue防御仍在活跃。
 
-Final local closure passed backend source-verification tests `67/67`, Vue `10/10`, full non-MySQL Spring `467` (zero failures/errors, one existing skip), Vitest `173/173`, eight frontend contract scripts, MySQL `80/80` twice, Vite, JAR, Python migration `17/17`, deployment hardening `103/103` and repository gates. The guarded candidate and one production release passed. Current release `/opt/opc/releases/20260809-193452`, previous `/opt/opc/releases/20260809-150138`, backup `/opt/opc/backups/20260809-193452`, dump `/opt/opc/backups/20260809-193452/opc_platform.sql.gz`, rollback `/opt/opc-backend.rollback.20260809-193452`. Postflight confirmed public, Assistant, admin and health routes plus anonymous AI/admin `code=401` envelopes. No new migration was introduced.
+`PhaseOneMySqlIntegrationTest`不是120-second测试:其80 MySQL 8.4方法重建方案状态并重复实际的前向迁移。 通过缓存图像控制的运行 `80/80` 内 `808.2s` (`786.796s` 以及 `766.953s` (`753.237s` (停火) Container/Spring准备时间低于 37秒。采样的JVM堆  显示了活跃的 MySQL DDL,没有停滞或无限等待。 `scripts/run_phase_one_mysql_test.py`是持久执行命令:它使用1,200-second外部界限，阶段，新鲜的 Surefire 报告检查，删除线程排放和Testcontainers清洁在故障时。 前一 900-second 诊断停止并不是通过。
 
-## Source-verification and publisher closure (2026-08-09)
+最后的本地关闭通过了后端源验证测试 `67/67`,Vue `10/10`,完整非MySQL春季 `467` (零 failures/errors,一个现有跳转),Vitest `173/173`,八个前端合同脚本，MySQL `80/80`两次，Vite, JAR,Python迁移 `17/17`,部署保护 `103/103`和仓库门。 保护的候选环境和一个生产发布通过。 现在的版本 `/opt/opc/releases/20260809-193452`,之前的`/opt/opc/releases/20260809-150138`,备份 `/opt/opc/backups/20260809-193452`,倾倒 `/opt/opc/backups/20260809-193452/opc_platform.sql.gz`,回滚 `/opt/opc-backend.rollback.20260809-193452`. 飞行后确认公众，助理，管理员和健康路线加上匿名 AI/admin `code=401` 封面。 没有新的迁移。
 
-This section records the final semantic correction for the deployed Phase Three user-facing v1 / partial release.
+## 源验证和出版商关闭 (2026-08-09)
 
-| Contract | Server behavior | Evidence |
+本节记录了部署的第三阶段用户面向v1 /部分发布的最终语义纠正.
+
+| Contract | 服务器行为 | Evidence |
 |---|---|---|
-| `insufficient` | No authorized claims, unresolved-only claims, or no usable authorized evidence. `evidenceStatus=insufficient`; no factual claim is synthesized. | `PhaseThreeStructuredResultAssemblerTest` and focused Agent/report suite |
-| `supports` | Supports-only authorized relations. `evidenceStatus=sufficient`. | Same focused suite |
-| `partially_supports` | Supports plus unresolved claims or qualified partial coverage. `evidenceStatus=partial`. | Same focused suite |
-| `does_not_support` | Authorized contradicts-only relation. Unresolved is never treated as contradiction. `evidenceStatus=sufficient`. | Same focused suite |
-| `conflicting` | Supports and contradicts for the same key claim. Conflicting source IDs remain visible. `evidenceStatus=conflicting`. | Same focused suite |
+| `insufficient` | 没有授权的索赔，未解决的索赔或可使用的授权证据。 `evidenceStatus=insufficient`;没有综合的事实索赔。 | 专注于 `PhaseThreeStructuredResultAssemblerTest` 和 Agent/report套件 |
+| `supports` | 支持只有授权关系。 `evidenceStatus=sufficient`. | 专注的套房 |
+| `partially_supports` | 支持加上未解决的索赔或合格部分覆盖 `evidenceStatus=partial`. | 专注的套房 |
+| `does_not_support` | 没有解决的关系永远不会被视为矛盾。 `evidenceStatus=sufficient`. | 专注的套房 |
+| `conflicting` | 支持和矛盾相同的关键要求.冲突来源IDs仍然可见。 `evidenceStatus=conflicting`. | 专注的套房 |
 
-`publisherAssessment` is generated by the server from the current Run's authorized evidence bundle. A non-blank publisher creates a stable `publisher_<sourceId>` fact item with the authorized source ID and fixed server confidence. If no authorized source has publisher metadata, the status is `unknown` with a clear caveat and an empty item list. Model-provided publisher assessments are not trusted, and title, URL or user text are never used to infer a publisher.
+`publisherAssessment`由服务器从当前的运行授权证据捆绑中生成.一个非空发出版商创建了一个稳定的`publisher_<sourceId>`实况项目，具有授权源 ID和固定服务器信任.如果没有授权来源拥有发布者元数据，状态是`unknown`有明确警告和空置项列表.提供模型的发布者评估不值得信赖，标题，URL或用户文本永远不会用于推断发布者。
 
-The local closure gate recorded four new RED boundary assertions before implementation. GREEN passed focused assembler `21/21`, `AgentOrchestratorTest` `44/44`, focused Agent/assembler/report `80/80`, frontend Vitest `172/172`, all eight frontend contract scripts, Vite build, Spring `545` (zero failures/errors, one explicit opt-in provider skip), independent MySQL 8.4 `80/80`, JAR package, Python migration `17/17`, deployment hardening `103/103`, syntax, diff, secret, artifact and ignore checks.
+在实施之前，本地关门记录了四项新的 RED边界声明。 GREEN通过了重点组装器 `21/21`, `AgentOrchestratorTest` `44/44`,重点Agent/assembler/report `80/80`,前端Vitest `172/172`,所有八个前端合同脚本，Vite build,春季 `545` (零 failures/errors,一个明确的选择提供商跳转),独立 MySQL 8.4 `80/80`, JAR包，Python迁移 `17/17`,部署保护 `103/103`,语法，diff,秘密，文物和忽略检查。
 
-The guarded release workflow rejected a transient Provider `503/ack_empty` candidate and a separate pre-switch case-comparison `AGENT_TIMEOUT`; production stayed on the previous release and all candidate resources were cleaned after both. A same-build isolated candidate and the final formal deploy passed all three research scenarios without changing Provider or runtime budgets. Production now points to `/opt/opc/releases/20260809-133127`; previous release `/opt/opc/releases/20260809-024820`; backup `/opt/opc/backups/20260809-133127`; database dump `/opt/opc/backups/20260809-133127/opc_platform.sql.gz`; backend rollback `/opt/opc-backend.rollback.20260809-133127`. Independent postflight confirmed matching hashes, active services, valid Nginx, one loopback backend and zero candidate units, listeners, environment files, databases or users.
+监控发布工作流程拒绝了暂时提供商 `503/ack_empty`候选环境和一个独立的前交换案例比较`AGENT_TIMEOUT`;生产仍然在之前的版本上，所有候选资源都被清除后。 一个同样构建的孤立候选环境和最终正式部署通过了所有三个研究场景，而不改变提供商或运行时间预算。 现在的生产指的是`/opt/opc/releases/20260809-133127`;上一版本 `/opt/opc/releases/20260809-024820`;备份 `/opt/opc/backups/20260809-133127`;数据库倾倒 `/opt/opc/backups/20260809-133127/opc_platform.sql.gz`;后端推翻 `/opt/opc-backend.rollback.20260809-133127`. 独立后飞行证实匹配哈希，活跃服务，有效的Nginx,一个循环背端和零候选单元，听者，环境文件，数据库或用户。
 
-The guarded production probe exercised the authorized source-verification workflow. It did not independently generate all four synthetic verdict branches or both publisher known/unknown branches, so those are reported as local deterministic test coverage rather than live probe coverage. No new migration was required, and this release remains a Phase Three user-facing v1 / partial release. Formal technology/revenue statistics and browser-based manual acceptance remain open boundaries.
+监控生产探测器使用授权的源验证工作流程。 它并没有独立生成所有四个合成判决分支或两家出版商 known/unknown分支,因此这些都被报告为本地确定性测试覆盖而不是现场探测覆盖。 没有新的迁移需要，这份发布仍然是一个第三阶段面向用户的v1 /部分版本. 官方的 technology/revenue统计数据和基于浏览器的手动接受仍然是开放的边界.
 
-## Final closure correction (2026-08-08 22:59 CST)
+## 终结关闭纠正 (2026-08-08 22:59 CST)
 
-This entry supersedes the earlier 16:26 release record for the current worktree. It records the final local gate and the controlled production release completed in this round. The release remains **Phase Three user-facing v1 / partial release**, not a claim that every longer-term Phase Three target is complete.
+这项报名取代了目前的工作树上之前的 16:26发布记录.它记录了本轮完成的最终局部门和控制生产版本.该版本仍然是**第三阶段面向用户v1 /部分发布**,并不是说每个更长期的第三阶段目标都完整。
 
-| Boundary | Executed evidence | Result |
+| Boundary | 执行的证据 | Result |
 |---|---|---|
-| Frontend | `npx vitest run --reporter=dot`, all eight repository npm contract scripts, `npm run build` | 28 files / 171 tests passed; all eight scripts passed; Vite production build passed (1,822 modules). |
-| Backend | `PhaseOneMySqlIntegrationTest`, `.\\mvnw.cmd test`, `.\\mvnw.cmd -DskipTests package` | MySQL 8.4 Testcontainers 80/80; Spring 532 tests, 0 failures/errors, 1 explicit opt-in provider smoke skip; executable JAR built. |
-| Python/repository gates | `py_compile`, migration test, deployment hardening test, `git diff --check`, secret/artifact/ignore checks | Python syntax passed; migration 17/17; deployment hardening 103/103; diff, high-confidence secret scan, build-artifact and `.codegraph`/`.local-secrets` ignore checks passed. |
-| Candidate gate | `.codex_deploy_opc.py deploy` | Policy, case-comparison and source-verification scenarios completed with authorized citations, bounded tool chains and settled actual usage. |
-| Production switch | Same guarded deployment command | Additive migration precheck/migration/postcheck, timestamped backup and atomic switch passed. Current: `/opt/opc/releases/20260808-225959`; previous: `/opt/opc/releases/20260808-162621`. |
-| Production probes | Same command plus independent `curl.exe` checks | Authorized research/report/export, preference, feedback CAS, Analytics snapshot ownership and admin authorization passed; probe data cleaned. Public/health/admin pages returned HTTP 200 and anonymous user/admin APIs returned the established 401 envelope. |
+| Frontend | `npx vitest run --reporter=dot`,所有八个仓库npm合同脚本 `npm run build` | 28 文件 / 171 通过测试。所有八个脚本都通过。Vite 生产结构通过 (1,822 模块) |
+| Backend | `PhaseOneMySqlIntegrationTest`, `.\\mvnw.cmd test`, `.\\mvnw.cmd -DskipTests package` | MySQL 8.4Testcontainers 80/80;春季532测试，0 failures/errors, 1明确选择提供商烟跳。执行式JAR建造。 |
+| Python/repository gates | `py_compile`移动测试，部署保护测试 `git diff --check`, secret/artifact/ignore 支票检查 | 通过了Python语法。迁移 17/17;部署保护 103/103;diff,高可靠的秘密扫描，构建-文物和`.codegraph`/`.local-secrets`忽略检查。 |
+| 候选环境门 | `scripts/deploy_opc.py deploy` | 政策，案例比较和源经验场景，以授权引用，有限的工具链以及确定的实际使用完成。 |
+| 生产版本切换 | 警卫部署的指挥量相同 | 补充迁移 precheck/migration/postcheck时间印记备用和原子开关通过. `/opt/opc/releases/20260808-225959`; 前一条: `/opt/opc/releases/20260808-162621`. |
+| 生产探测器 | 同样的命令加上独立的 `curl.exe`检查 | 授权 research/report/export,偏好，反  CAS,分析快照所有权和管理员授权通过。探测数据清除。 Public/health/admin页面返回 HTTP 200和匿名 user/admin APIs返回已建立的 401封筒。 |
 
-Backup: `/opt/opc/backups/20260808-225959`; database dump: `/opt/opc/backups/20260808-225959/opc_platform.sql.gz`; backend rollback: `/opt/opc-backend.rollback.20260808-225959`.
+备份: `/opt/opc/backups/20260808-225959`;数据库垃圾填充: `/opt/opc/backups/20260808-225959/opc_platform.sql.gz`;后端滚动: `/opt/opc-backend.rollback.20260808-225959`.
 
-No new database migration was added in this closure round; deployment reran the existing additive Phase Three migration bundle with its precheck/postcheck guards. Technology taxonomy and revenue remain `unavailable` because the repository has not reached the formal verified-data threshold, so no synthetic charts or zero-filled statistics were introduced. Desktop/tablet/mobile, keyboard and assistive-technology acceptance remains a manual user check.
+没有新数据库迁移加入了这一关闭轮。部署将现有的附加第三阶段迁徙包装与其 precheck/postcheck 技术类别和收入仍然存在 `unavailable` 因为仓库尚未达到正式的验证数据门  ,因此没有引入合成图表或零填充统计。 Desktop/tablet/mobile通过手机,使用者可以检查键盘和辅助技术的应用。
 
-## Production release evidence (2026-08-08)
+## 产品释放证据 (2026-08-08)
 
-This section supersedes only the former local-only deployment status in this document. It records a successful Phase Three user-facing v1 / partial production release, not a claim that every longer-term Phase Three specification item is complete.
+本节仅取代本文中的前任局部部署状态.它记录了成功的第三阶段用户面对 v1 /部分生产发布,而不是说每个更长期的第三阶段规范项目都是完整的。
 
-| Boundary | Executed evidence | Result |
+| Boundary | 执行的证据 | Result |
 |---|---|---|
-| Frontend acceptance | `npx vitest run`, all eight repository frontend test scripts, `npm run build` | Passed: 26 files / 157 tests, all scripts, and Vite production build. |
-| Backend acceptance | `PhaseOneMySqlIntegrationTest`, full Maven test, `-DskipTests package` | Passed: MySQL 8.4 `80/80`; Spring `509` with 0 failures/errors and one expected opt-in provider smoke skip; executable JAR built. |
-| Deployment-script acceptance | Python syntax, migration test, deployment-hardening test, `git diff --check` | Passed: syntax, `17/17`, `103/103`, and whitespace validation. |
-| Candidate gate | Guarded production script, before release switch | Policy, case comparison, and source verification completed with authorized citations and settled usage. |
-| Production migration and switch | `.codex_deploy_opc.py deploy` | Precheck, additive migration, postcheck, timestamped backup, and atomic release switch passed. Current: `/opt/opc/releases/20260808-162621`; previous: `/opt/opc/releases/20260807-173031`. |
-| Guarded production probes | Same deployment command | Authorized research, reports/export, cross-user isolation, preference consent/delete, feedback CAS, Analytics snapshot ownership, and administrator quality authorization passed; probe data was cleaned. |
+| 接收前端 | `npx vitest run`其他类型的测试脚本，`npm run build` | 通过: 26文件 / 157测试，所有脚本和Vite生产构建。 |
+| 后端接受 | `PhaseOneMySqlIntegrationTest`完全的马文测试，`-DskipTests package` | 通过: MySQL 8.4 `80/80`;春季 `509` 与 0 failures/errors 和一个预期的选择提供商烟跳。执行式 JAR建造。 |
+| 部署脚本的接受 | 字符串语法，迁移测试，部署保护测试 `git diff --check` | 通过:语法，`17/17`, `103/103`和白空间验证。 |
+| 候选环境门 | 发布前的保护生产脚本 | 政策，案例比较和源头验证完成了授权引用和定制使用。 |
+| 生产迁移和转换 | `scripts/deploy_opc.py deploy` | 预检，添加物迁移，后检，时间印记备份和原子释放开关通过。 `/opt/opc/releases/20260808-162621`; 前一条: `/opt/opc/releases/20260807-173031`. |
+| 保护生产探针 | 同样的部署命令 | 授权的研究，reports/export,跨用户隔离，偏好 consent/delete,反  CAS,分析快照所有权和管理员质量授权通过。探测器数据被清除。 |
 
-Backup: `/opt/opc/backups/20260808-162621`; database dump: `/opt/opc/backups/20260808-162621/opc_platform.sql.gz`; backend rollback: `/opt/opc-backend.rollback.20260808-162621`.
+备份: `/opt/opc/backups/20260808-162621`;数据库垃圾填充: `/opt/opc/backups/20260808-162621/opc_platform.sql.gz`;后端滚动: `/opt/opc-backend.rollback.20260808-162621`.
 
-The honesty boundary remains unchanged: `overview` and `industry.case_count` remain the released verified-data slice; the new technology/revenue/region/trend/drilldown endpoints expose their documented availability contracts and never synthesize data. Technology and revenue remain unavailable rather than drawing synthetic charts because their formal data-quality threshold is not satisfied. Final browser checks of desktop, tablet, mobile, keyboard navigation, and assistive technology remain manual acceptance work.
+诚实界限保持不变: `overview`和 `industry.case_count`仍然是发布的验证数据片段。新的 technology/revenue/region/trend/drilldown终接口暴露了他们的记录可用性合同,从来没有合成数据。 技术和收入仍然无法获得，而不是绘制合成图表，因为他们的正式数据质量门  还没有满足。 终止浏览器检查桌面，平板电脑，手机，键盘导航和辅助技术仍然是手动接受工作。
 
-## Verification correction (2026-08-06)
+## 验证纠正 (2026-08-06)
 
-This dated note supersedes only the numerical command evidence recorded earlier in section 7.2. It does not claim a production deployment, production probe, real DeepSeek request, completed database migration, or browser-based visual acceptance.
+这一注释仅取代了在 7.2节前记录的数值命令证据.它不要求生产部署，生产探测器，实际的 DeepSeek请求，完成数据库迁移或基于浏览器的视觉接受。
 
-| Boundary | Command evidence from this correction | Result |
+| Boundary | 根据此修正的指令证据 | Result |
 |---|---|---|
-| Assistant terminal-detail synchronization | `npm exec -- vitest run --reporter=dot` | Passed: 25 test files, 148 tests. The focused AssistantView suite passed 60 tests; RunProgress and Conversation passed 13 tests. |
-| Frontend production artifact | `npm run build` in `opc-frontend` | Passed: Vite 7.3.6 built 1,819 modules. |
-| Agent runtime regression | Maven focused Agent suite | Passed: 50 tests across `AgentOrchestratorTest`, `AgentRunFinalizerTest`, `AgentRunLifecycleServiceTest`, and `AgentRunDispatcherTest`. |
-| All Agent tests | Maven `-Dtest='*Agent*Test' test -DfailIfNoTests=false` | Passed: 163 run, 0 failures, 0 errors; 1 expected opt-in `AgentDeepSeekSmokeTest` skip. No real provider request was made. |
-| Spring Boot artifact | Maven `-DskipTests package` | Passed: executable JAR produced locally. |
-| Python migration/deployment checks | `python scripts/test_ai_stabilization_migration.py`; `python scripts/test_deployment_hardening.py`; `python -m py_compile ...` | Passed: 17 migration checks, 94 deployment-hardening checks, and Python syntax compilation. |
-| MySQL 8.4 Testcontainers | `-Dtest=PhaseOneMySqlIntegrationTest test -DfailIfNoTests=false` | Not accepted as passing: 1 startup error because Docker Desktop Linux Engine was stopped and `//./pipe/dockerDesktopLinuxEngine` did not exist. The test itself remains enabled and unchanged. |
+| 辅助终端细节同步 | `npm exec -- vitest run --reporter=dot` | 通过: 25测试文件，148测试.专注的 AssistantView套件通过60测试。RunProgress和谈话通过13测试。 |
+| 前端生产工艺品 | `npm run build` in `opc-frontend` | 通过:Vite 7.3.6建造的1,819模块。 |
+| 助手运行时回归 | 专注于马文的代理套件 | 通过: 50测试在 `AgentOrchestratorTest`, `AgentRunFinalizerTest`, `AgentRunLifecycleServiceTest`,和 `AgentRunDispatcherTest`. |
+| 所有的代理测试 | Maven `-Dtest='*Agent*Test' test -DfailIfNoTests=false` | 通过: 163运行，0失败，0错误。1预期选择进入 `AgentDeepSeekSmokeTest`跳转.没有真正的供应商请求。 |
+| Spring Boot件 | Maven `-DskipTests package` | 通过:本地生产的可执行 JAR. |
+|  源 migration/deployment检查 | `python scripts/test_ai_stabilization_migration.py`; `python scripts/test_deployment_hardening.py`; `python -m py_compile ...` | 通过: 17迁移检查，94部署保护检查和Python语法编译。 |
+| MySQL 8.4 Testcontainers | `-Dtest=PhaseOneMySqlIntegrationTest test -DfailIfNoTests=false` | 没有被接受通过: 1启动错误，因为Docker Desktop Linux Engine已停止并`//./pipe/dockerDesktopLinuxEngine`不存在.测试本身仍然是启用和未改变的。 |
 
-The terminal-detail recovery slice adds a run-bound `terminalSync` state. A server terminal status is retained while session detail synchronization is pending or failed; a failed detail fetch is neither rewritten as `failed` nor retried indefinitely. The user can explicitly synchronize the existing run result, and success refreshes the session messages, usage, and history without creating a new run, model request, token reservation, or session. Generation/request gates discard responses after session changes or component unmount.
+终端细节恢复片段添加了运行限制状态 `terminalSync`. 服务器终端状态保留在会议细节同步正在等待或失败。未能获取细节的数据既不会被重写为 `failed` 也无法无限时间重新尝试。 用户可以明确同步现有运行结果，成功更新了会议消息，使用和历史记录，而不需要创建新的运行，模型请求，Token预订或会议。 Generation/request门在会议变更或部件卸载后丢弃响应.
 
-The earlier `444 / 76 / 119` values remain historical records from a prior execution; they are not the acceptance evidence for this 2026-08-06 correction. MySQL integration acceptance remains blocked until Docker is started and `PhaseOneMySqlIntegrationTest` can run against MySQL 8.4.
+较早时间 `444 / 76 / 119` 它们是以前执行的历史记录。2026-08-06 更正。 MySQL 在Docker启动之前，`PhaseOneMySqlIntegrationTest` 可运行于 MySQL 8.4.
 
 > 记录日期：2026-08-01
 >
@@ -218,10 +220,10 @@ The earlier `444 / 76 / 119` values remain historical records from a prior execu
 
 | 对象 | 保存的事实 | 运行时/读取语义 |
 |---|---|---|
-| task context | canonical JSON、`task_context_hash`、版本。 | 任务边界只在 start 冻结；新消息不能重写它。 |
-| Run evidence version | `AgentToolContext` 以运行时 evidence hash 与授权 source ID 计算 SHA-256。 | 用于结果与报告的证据版本标识；本文件不将其等同于规划中完整实体/link Canonical evidence ledger。 |
+| 任务背景 | canonical JSON、`task_context_hash`、版本。 | 任务边界只在 start 冻结；新消息不能重写它。 |
+| 运行证据版本 | `AgentToolContext` 以运行时 evidence hash 与授权 source ID 计算 SHA-256。 | 用于结果与报告的证据版本标识；本文件不将其等同于规划中完整实体/link Canonical evidence ledger。 |
 | Analytics dataVersion | Analytics overview 的 counts + eligible version stamps SHA-256。 | 只绑定 Analytics snapshot Run；普通研究没有被自动赋予该版本。 |
-| Analytics snapshot | metric、空 filters、bucket、payload、hash、owner、TTL、idempotency key、run link。 | 用户拥有、服务端重建；过期后不能新建研究，但已接受的历史记录可读取。 |
+| 分析快照 | metric、空 filters、bucket、payload、hash、owner、TTL、idempotency key、run link。 | 用户拥有、服务端重建；过期后不能新建研究，但已接受的历史记录可读取。 |
 | 报告 | frozen result、citation manifest、evidenceVersion、可空 dataVersion、revision、状态、删除计划。 | 读取时重新检测证据漂移，不修改冻结内容；回收站 30 天后由调度器尝试永久清除。 |
 | 反馈 | owner、run、rating/reason、已清理 comment、revision。 | owner-bound upsert；管理员聚合只读聚合行，设计上不返回用户自由文本。 |
 
@@ -312,14 +314,14 @@ The earlier `444 / 76 / 119` values remain historical records from a prior execu
 
 本文件的完成条件是“交付边界和证据来源已被准确记录”，而不是替代上面列出的测试、迁移、权限和上线验收。
 
-## Phase 43 local closure evidence (2026-08-09)
+## 阶段 43局部关闭证据 (2026-08-09)
 
-The source-verification boundary is server-owned end to end. A final provider response without verification claims, or with unresolved-only claims, is persisted as `insufficient`; legacy factual text and citations are discarded before citation normalization and Markdown rendering. The saved message, structured result, history refresh and final citation list therefore agree. Historical malformed payloads are also suppressed by the Assistant result component.
+源-验证界限是服务器所有的端到端。 没有验证索赔的最终供应商响应，或者仅有未解决索赔，仍然存在`insufficient`;在引用正常化和Markdown  染之前丢弃了旧事实文本和引述。 因此，保存的消息，结构化结果，历史更新和最终引用列表一致。 历史性错误的有效载荷也被助理结果组件压制。
 
-This round added no migration and made no Provider request. Local gates passed: non-MySQL Spring `465` tests (zero failures/errors, one existing skip), MySQL 8.4 `80/80`, Vitest `173/173`, all eight frontend npm scripts, Vite build, Spring Boot package, migration `17/17`, deployment hardening `103/103`, and repository diff/ignore checks. Guarded production deployment and postflight remain a separate credentialed action.
+这轮没有增加迁移，并没有提供商请求.本地验证通过了:非MySQL春季 `465`测试 (零 failures/errors,一个现有跳转), MySQL 8.4 `80/80`,Vitest `173/173`,所有八个前端npm脚本，Vite构建，春季启动包，迁移 `17/17`,部署保护 `103/103`,和仓库 diff/ignore检查.保卫生产部署和后飞仍然是单独的认证行动.
 
-## Phase 44 production release evidence (2026-08-09)
+## 生产期 44的释放证据 (2026-08-09)
 
-The guarded candidate gate passed and the production release switched atomically to `/opt/opc/releases/20260809-150138`, from `/opt/opc/releases/20260809-133127`. Retained recovery assets are `/opt/opc/backups/20260809-150138`, `/opt/opc/backups/20260809-150138/opc_platform.sql.gz`, and `/opt/opc-backend.rollback.20260809-150138`.
+保护的候选门通过，生产版本从 `/opt/opc/releases/20260809-150138`转向`/opt/opc/releases/20260809-133127`.保留恢复资产为 `/opt/opc/backups/20260809-150138`, `/opt/opc/backups/20260809-150138/opc_platform.sql.gz`,和 `/opt/opc-backend.rollback.20260809-150138`.
 
-Postflight passed the public and administrator domains, Assistant route, health endpoint, anonymous `code=401` envelopes, local/deployed frontend hash parity, active services, loopback-only backend and candidate cleanup. The source-verification probe completed with the authorized tool sequence and no unknown citations. This is a partial Phase Three user-facing release, not a claim that all broader product or data-governance work is complete.
+飞行后通过了公众和管理者域，助理路线，健康终点，匿名 `code=401`封  , local/deployed前端哈希平衡,活跃服务，仅循环背后端和候选环境清洁.源-验证探测器完成了授权的工具序列和没有未知的引用.这是一个部分第三阶段面向用户发布，不是说所有更广泛的产品或数据治理工作是完整的。

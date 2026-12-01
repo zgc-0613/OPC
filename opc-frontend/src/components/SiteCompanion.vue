@@ -127,6 +127,9 @@ const materialLabels = {
   policy_reprint: '政策转载全文',
   policy_summary: '政策摘要',
   case_summary: '已核验案例资料',
+  university_verified: '已核验高校资料',
+  platform_directory: '平台目录',
+  platform_pending: '平台目录线索（待核验）',
   news_report: '新闻报道',
   press_conference: '发布会实录',
 }
